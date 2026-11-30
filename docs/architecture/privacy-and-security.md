@@ -40,6 +40,15 @@ Ownership of traveler records: [travelers-trips-and-sharing.md](travelers-trips-
 - Hard privacy boundaries live in services, not in Gate hooks (L124).
 - Personal data stays out of embeddings, MCP, webhooks, media metadata, caches and error reports (L258).
 
+### 4.1a Caches
+
+| Cache | Rule |
+| --- | --- |
+| Shared or server-side caches (model cache, response cache, query results) | **No personal data.** Model caching never covers users, visitors, traveler data, approvals, logs or security models; response caching never covers authenticated, session, personal, consent, share, mutation or panel routes ([SPEC][spec] L258, L295) |
+| Owner-isolated offline itinerary cache on the owner's device | The **one explicitly authorized exception** (L303–305): the current owner's minimal itinerary view, partitioned by owner and purged on logout, owner switch, deletion and claim |
+
+The offline exception is narrowly bounded. It is not permission to cache private notes, transcripts, sensitive preferences, tokens or any share page. No share page is cached, including the owner's own shares (P-D12). Detail: [pwa-and-offline-storage.md](pwa-and-offline-storage.md).
+
 ### 4.2 Encryption and key rotation
 
 - Message bodies, sensitive needs and private notes are encrypted with Laravel encryption ([SPEC][spec] L258): `conversation_messages.content_ciphertext`, `traveler_profiles.accessibility_needs`, `traveler_profiles.sensitive_diets`, `trips.notes_ciphertext`, `trip_items.note_ciphertext`.
@@ -98,9 +107,12 @@ GeoIP is transient and city-level from a local GeoLite2 database; browser locati
 - Restricted access; case notes redacted.
 - `result_ref` points to a **private, expiring object**; exports **never** go through the public CDN.
 - Exports exclude third-party data and internal secrets.
-- Ownership and claim effects: **OQ-22**.
+- Access and export requests are verified and owner-isolated; requester semantics (user or visitor) are OQ-22.
+- Ownership and claim effects: **OQ-22**. SPEC gives `privacy_requests` both owner columns but defines **no** XOR constraint for it; none is assumed, and no privacy-request ownership or erasure-evidence constraint is introduced here.
 
-**Amendment A-07 — export isolation.** Exports contain only the requesting owner's records: profile, trips (with days, items, destinations), saved items, conversations, consents, own privacy requests, and — after Stage 5 — the owner's own widget attribution metadata, never widget configuration or other owners' data. Claimed data appears under its new owner only. Erased data is not resurrected into exports. Sensitive arrays are exported to the **owner** (not to admins). Issue S4-T10; widget extension S5-T01.
+**Amendment A-07 — export isolation.** Exports contain only the requesting owner's records: profile, trips (with days, items, destinations), saved items, conversations, consents, own privacy requests, and — after Stage 5 — the owner's own widget attribution metadata, never widget configuration or other owners' data. Claimed data appears under its new owner only. Erased data is not resurrected into exports. Issue S4-T10; widget extension S5-T01.
+
+**Encrypted sensitive preferences in exports.** `accessibility_needs` and `sensitive_diets` are **never exported to administrators** (L214), unconditionally. SPEC separately says they are absent from exports (L401) without distinguishing a verified owner's own access or export request. This architecture therefore claims neither that the arrays are included in every owner export nor that they are permanently unavailable to their owner. Their handling in verified owner access and export requests is unresolved: **OQ-58** (S4-T10, coordinated with S4-T07 and the OQ-34 legal review). No legal or data-access decision is made here.
 
 ## 6. Account deletion and erasure
 
@@ -155,7 +167,16 @@ Integrity and legal holds: **OQ-20b**. S4-T12 owns retention and purge behaviour
 
 **Contract** ([SPEC][spec] L260): CSRF, output escaping, strict validation, trusted proxies and hosts, secure cookies, rate limits, CSP, upload inspection. AI never fetches arbitrary URLs or follows injected instructions; every recommendation uses a verified catalog ID. Markdown rendered with raw HTML and unsafe links stripped. Business contact links allow approved protocols and reviewed URLs only.
 
-Secret management: secrets and provider/model identifiers stay in env, never in Filament, exports, MCP or backups (L279). Hosting and secret-management products: **OQ-27**.
+Secret management: secrets and provider/model **selection** stay in env, never in Filament, exports, MCP or backups (L279). Hosting and secret-management products: **OQ-27**.
+
+**Configuration versus processing provenance (source tension, OQ-57).** L279 keeps provider/model identifiers out of Filament, exports, MCP and backups. SPEC also requires provider/model **provenance** on records: `conversations.provider` and `model` (L232), provider/model in `conversation_messages.safe_metadata` (L234), `embeddings.provider` and `model` (L264), and provider and model filters for embedding administration (L333). This architecture does not resolve the tension. It preserves:
+
+- environment-only provider/model selection and credentials;
+- the source-defined provenance columns, unchanged;
+- the source-defined administrative embedding-status requirements;
+- secrets never exposed through settings, exports, MCP or backups.
+
+Whether provenance values may be displayed, filtered, exported or included in backups, and under what redaction, is **OQ-57** (S4-T05, S5-T02, S5-T05, S6-T01, S6-T07 and the Stage 7 release reviews). No metadata-exposure, filtering or backup-redaction policy is introduced.
 
 Authentication controls: [identity-and-authorization.md](identity-and-authorization.md). Webhook signing and SSRF: [infrastructure-and-integrations.md](infrastructure-and-integrations.md).
 
@@ -167,11 +188,11 @@ Authentication controls: [identity-and-authorization.md](identity-and-authorizat
 
 ## 12. Planned verification
 
-Privacy erasure deletes all child rows, invalidates sessions and caches, anonymizes logs; sensitive data never reaches persisted prompts, indexes, analytics, webhooks, debug output or backups beyond policy ([SPEC][spec] L399); encrypted needs written only with consent, nulled on withdrawal, absent from admin views, exports, audits and embeddings; need stats contain no person reference and hide < 10 (L401); backup restore with deletion replay (VER-10); log privacy (VER-15). Release review S7-T02. None has run.
+Privacy erasure deletes all child rows, invalidates sessions and caches, anonymizes logs; sensitive data never reaches persisted prompts, indexes, analytics, webhooks, debug output or backups beyond policy ([SPEC][spec] L399); encrypted needs written only with consent, nulled on withdrawal, absent from admin views, exports, audits and embeddings; need stats contain no person reference and hide < 10 (L401); no personal data in shared caches, and the offline cache limited to the owner's minimal itinerary (L295, L303–305); abuse-protection packages (disposable email, honeypot) persist no IP (L371, OQ-32); backup restore with deletion replay (VER-10); log privacy (VER-15). Release review S7-T02. These checks verify engineering controls only; none establishes legal compliance or accessibility certification. None has run.
 
 ## 13. Applicable unresolved decisions
 
-OQ-11f, OQ-11k, OQ-19, OQ-20a, OQ-20b, OQ-20c, OQ-20d, OQ-21, OQ-22, OQ-23, OQ-24, OQ-27, OQ-32, OQ-33, OQ-34, OQ-41 (Stage 4 blocker), OQ-44b-PRV, OQ-48, OQ-50, OQ-51.
+OQ-11f, OQ-11k, OQ-19, OQ-20a, OQ-20b, OQ-20c, OQ-20d, OQ-21, OQ-22, OQ-23, OQ-24, proposed OQ-24b, OQ-27, OQ-32, OQ-33, OQ-34, OQ-41 (Stage 4 blocker), OQ-44b-PRV, OQ-48, OQ-50, OQ-51, proposed OQ-57 (provider/model provenance visibility, export and backup boundaries), proposed OQ-58 (encrypted sensitive preferences in verified owner access and export requests).
 
 ## 14. Related documents and sources
 

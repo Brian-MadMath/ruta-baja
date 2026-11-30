@@ -30,11 +30,11 @@ Column definitions: [data-model.md](data-model.md#users). Panel/resource convent
 | `app:super-admin {email} [--revoke]` | Audited privileged CLI | S1-T03 |
 | `AdminPanelProvider`, `BusinessPanelProvider`, `AccountPanelProvider` | Panel admission and auth surfaces | S1-T04 |
 | `BusinessContext`, `OwnerContext`, `PanelContext` | Ownership resolution and presentation context | S1-T04/S1-T05; S4-T01 |
-| Core auth (password, reset, verification, Turnstile, rate limits, disposable-email blocking, CSRF, session rotation) | Authentication foundation | S1-T06 |
-| Google sign-in (dutchcodingcompany/filament-socialite) | OAuth | S1-T07 |
-| Passkeys (marcelweidum/filament-passkeys) | WebAuthn | S1-T08 |
-| Magic link (package OQ-05b) | Passwordless | S1-T09 |
-| Auth event log (package OQ-05c) | Authentication audit | S1-T10 |
+| Core auth (password, reset, verification, Turnstile, rate limits, disposable-email blocking, honeypot, CSRF, session rotation) | Authentication foundation | S1-T06 |
+| Google sign-in (dutchcodingcompany/filament-socialite, status T) | OAuth | S1-T07 |
+| Passkeys (marcelweidum/filament-passkeys, status T) | WebAuthn | S1-T08 |
+| Magic link (package OQ-05b; SPEC status T/H "until exact packages are chosen") | Passwordless | S1-T09 |
+| Auth event log (package OQ-05c; SPEC status T/H) | Authentication event logging across all methods | S1-T10 |
 | Activity log (spatie/laravel-activitylog) | Security and business events | S1-T14 |
 | Admin user and role management | Admin surfaces | S1-T13 |
 
@@ -107,12 +107,13 @@ Method contracts ([SPEC][spec] L111, L134):
 
 **Contract** ([SPEC][spec] L134, L136):
 
-- Turnstile (l3aro/filament-turnstile) on login and registration.
+- Turnstile (l3aro/filament-turnstile, status T) on login and registration.
 - Rate limits on authentication endpoints.
-- Disposable-email blocking at registration (wallacemartinss/filament-security; no IP persistence — OQ-32 privacy verification).
+- Disposable-email blocking at registration and honeypot protection, both from wallacemartinss/filament-security ([SPEC][spec] L371, status T, "no IP persistence"; privacy verification OQ-32).
 - CSRF on all forms; session rotation on login and privilege change.
 - Sessions live in Redis.
 - **Sessions are revoked on role, type or status change.** Mechanism with Redis sessions: **OQ-46**, verification VER-16.
+- **Fail-closed authorization, independent of OQ-46.** Session invalidation is not the only safeguard. A session that survives a delayed or failed invalidation must not authorize anything the user's current `type`, active status, verification, roles and permissions would deny: panel admission is rechecked on direct routes and Livewire requests ([§4.3](#43-panel-admission)), type and role isolation hold ([§4.2](#42-roles-and-permissions)), and the permission cache resets after role changes. No delay in invalidation may grant stale elevated access. OQ-46 selects the mechanism only.
 - Registration input can never assign roles.
 
 ### 4.7 Recent authentication
@@ -121,7 +122,13 @@ Sensitive system actions (e.g. backup download, role changes, exports, super-adm
 
 ### 4.8 Authentication event logging
 
-Auth logs are configured not to store IP address or user agent ([SPEC][spec] L111). Package OQ-05c. Issue S1-T10. Admin read surface: Admin / System "auth log" ([SPEC][spec] L92).
+Auth logs are configured not to store IP address or user agent ([SPEC][spec] L111). Package OQ-05c. Admin read surface: Admin / System "auth log" ([SPEC][spec] L92).
+
+Sequencing:
+
+- **S1-T10 completes authentication event logging across all authentication methods** (password, passkey, Google, magic link) for all three panels.
+- Earlier authentication issues (S1-T06…S1-T09) do not depend on an unimplemented logging package, and none of them introduces a competing temporary authentication-log implementation.
+- The complete Stage 1 authentication system must satisfy the logging requirement (all methods covered, no IP or user agent) before deployment acceptance.
 
 ### 4.9 Activity logging foundation (amendment)
 
@@ -169,7 +176,7 @@ Registration contract:
 
 ### 7.1 Login (all panels)
 
-Actor: unauthenticated user. Validate Turnstile and rate limit; authenticate with a panel-allowed method; reject disabled or unverified users; rotate session; record auth event (S1-T10); if a guest session is present, run the guest-claim hook ([§7.4](#74-guest-claim-integration)).
+Actor: unauthenticated user. Validate Turnstile and rate limit; authenticate with a panel-allowed method; reject disabled or unverified users; rotate session; record the auth event once S1-T10 provides it ([§4.8](#48-authentication-event-logging)). For **traveler** authentication and registration only, and only from S4-T09 onwards, an eligible guest session triggers the guest claim ([§7.4](#74-guest-claim-integration)). Admin and business authentication never trigger a claim.
 
 ### 7.2 Type, role or status change
 
@@ -181,12 +188,22 @@ Actor: CLI operator. Validate target is an active admin-type user; set/clear `is
 
 ### 7.4 Guest-claim integration
 
-**Amendment A-07.** When a visitor with an active guest session authenticates or registers as a traveler (any traveler method: Google, passkey, magic link, password), the authentication flow invokes `ClaimVisitorData` with the verified session token. The claim contract (verification, row locking, atomic transfer, deduplication, single use, idempotency) is owned by [travelers-trips-and-sharing.md](travelers-trips-and-sharing.md#guest-claims). Graph: S4-T09 depends on S1-T06, S1-T07, S1-T08, S1-T09. Consent and share-token effects: OQ-24. Privacy-request ownership: OQ-22.
+**Amendment A-07.** When a visitor with an active guest session authenticates or registers as a **traveler** (`type=user`; any traveler method: Google, passkey, magic link, password), the authentication flow invokes `ClaimVisitorData` with the verified session token. The claim contract (verification, row locking, atomic transfer, owner XOR, deduplication, single use, idempotent retry, guest-credential invalidation) is owned by [travelers-trips-and-sharing.md](travelers-trips-and-sharing.md#guest-claims).
+
+| Rule | Contract |
+| --- | --- |
+| Eligible flows | Traveler authentication and traveler registration only |
+| Admin and business authentication | Never invoke a claim and never receive traveler-owned records, even when a guest session is present |
+| Stage 1 | Authentication (S1-T06…S1-T09) works completely without `visitors` tables or Stage 4 claim services; no claim stub or placeholder is required |
+| Stage 4 | S4-T09 introduces the claim integration into the applicable existing traveler authentication and registration flows |
+| Graph | S4-T09 depends on S1-T06, S1-T07, S1-T08, S1-T09 (unchanged) |
+
+Consent and share-token effects: OQ-24. Retry and invalidation mechanics: OQ-24b. Privacy-request ownership: OQ-22.
 
 ## 8. Failure and concurrency boundaries
 
 - Role sync and type change are atomic; a failure leaves both unchanged.
-- Session revocation and permission-cache reset run after commit; their failure must be observable and retried, and must not leave a user with stale elevated access beyond the revocation mechanism's guarantee (OQ-46).
+- Session revocation and permission-cache reset run after commit; their failure must be observable and retried. A delayed or failed invalidation never grants stale elevated access: authorization fails closed on the user's current type, status, verification and roles ([§4.6](#46-abuse-protection-and-session-security)). OQ-46 selects the revocation mechanism, not this guarantee.
 - OAuth callback replay is rejected by state verification.
 - Magic-link reuse is rejected (single-use).
 
@@ -204,7 +221,7 @@ Google OAuth, Turnstile, mail transport (verification, reset, magic link), Redis
 
 ## 11. Planned verification
 
-From [SPEC][spec] L387, L397: direct-route and cross-panel isolation; guessed IDs, relation managers, bulk actions, Livewire requests and media endpoints across businesses; type or role drift cannot grant panel access; super-admin flag not writable through UI, API or MCP. Plus: Shield keys across panels (VER-05), shortcut restrictions (VER-17), Redis session revocation (VER-16), OAuth state/subject verification, magic-link single-use, and enforcement of the OQ-28 decision at release (S7-T04). None has run.
+From [SPEC][spec] L387, L397: direct-route and cross-panel isolation; guessed IDs, relation managers, bulk actions, Livewire requests and media endpoints across businesses; type or role drift cannot grant panel access; super-admin flag not writable through UI, API or MCP. Plus: Shield keys across panels (VER-05), shortcut restrictions (VER-17), Redis session revocation (VER-16) including fail-closed behaviour when invalidation is delayed or fails, OAuth state/subject verification, magic-link single-use, authentication events recorded for every method without IP or user agent (S1-T10), honeypot and disposable-email protection without IP persistence (OQ-32), admin and business logins never triggering guest claims (S4-T09), and enforcement of the OQ-28 decision at release (S7-T04). None has run.
 
 ## 12. Applicable unresolved decisions
 
@@ -214,8 +231,9 @@ From [SPEC][spec] L387, L397: direct-route and cross-panel isolation; guessed ID
 | OQ-05c | Auth event-log package | S1-T10 |
 | OQ-05d | Impersonation approach (outcome of S6-T13) | S6-T17 |
 | OQ-07 | Admin Google-domain whitelist and configuration | S1-T07 |
+| OQ-24b | Guest-claim retry and guest-credential invalidation mechanics (proposed) | S4-T09 |
 | OQ-28 | Production admin authentication hardening | S7-T04, S7-T05 |
-| OQ-32 | Abuse-protection package privacy behaviour (verification) | S1-T06 |
+| OQ-32 | Abuse-protection package privacy behaviour (disposable email, honeypot; verification) | S1-T06 |
 | OQ-36 | Recent-authentication window | S1-T13 and sensitive actions |
 | OQ-37 | Business-signup request creation timing | S1-T11, S1-T18 |
 | OQ-39 | Registration and business address fields | S1-T11 |

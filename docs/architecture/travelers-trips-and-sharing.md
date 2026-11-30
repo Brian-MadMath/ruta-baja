@@ -113,7 +113,7 @@ Allowlisted catalog targets; unique per owner and target via two partial indexes
 | Never shown | Private notes, conversations/transcripts, owner identity, budget (unless `share_show_budget`) |
 | Indexing | `noindex` |
 | Rate limiting | Yes |
-| Caching | Excluded from the response cache (so revocation is immediate); **never cached offline by the PWA, including the owner's own shares** (P-D12) |
+| Caching | Excluded from the response cache (so revocation is immediate); **never cached offline by the PWA, including the owner's own shares** (P-D12). The owner-isolated offline itinerary cache is a separate, narrowly bounded exception that never includes share pages ([pwa-and-offline-storage.md](pwa-and-offline-storage.md#42-cache-eligibility-and-exclusions)) |
 
 Share pages read catalog data through `PublishedCatalog`. Sharing settings (e.g. defaults) are introduced by S4-T04 as a first consumer of persistent settings (A-05) only if source-required fields are approved; no keys are invented.
 
@@ -123,14 +123,19 @@ Share pages read catalog data through `PublishedCatalog`. Sharing settings (e.g.
 
 | Aspect | Contract |
 | --- | --- |
-| Trigger | A visitor with a guest session authenticates or registers as a traveler, via any traveler method (Google, passkey, magic link, password) — integrated into those flows (S1-T06…S1-T09) |
+| Trigger | A visitor with a guest session authenticates or registers as a **traveler** (`type=user`), via any traveler method (Google, passkey, magic link, password). S4-T09 integrates the claim into those existing traveler flows, which S1-T06…S1-T09 deliver without any claim dependency |
+| Exclusions | Admin and business authentication never claim traveler-owned records |
 | Verification | The session token is verified against `visitors.token_hash`; the visitor must be unexpired |
 | Locking | Guest rows locked before transfer |
-| Atomicity | One transaction transfers ownership (`visitor_id` → `user_id`) for every claimable record |
+| Atomicity | One transaction transfers ownership (`visitor_id` → `user_id`) for every claimable record; owner XOR holds at every point |
 | Deduplication | Saved items deduplicated against the user's existing rows (partial unique indexes) |
 | Single use | A claimed visitor cannot be claimed again |
-| Idempotency | Repeating the same claim (e.g. retry after timeout) yields the same result without duplication |
+| Guest-credential invalidation | After a successful claim, the guest credential no longer grants access to any transferred record |
+| Idempotent retry | The **same** authenticated traveler retrying the **same** claim (for example after a timeout) receives the same successful outcome, with no duplication and no second transfer |
+| Unauthorized replay | Presenting the guest credential after the claim has completed and the credential was invalidated — by anyone other than the claiming traveler, or by that traveler outside an idempotent retry of the same claim — transfers nothing and reveals nothing about the claimed records |
 | Scope | Only authorized data transfers (L248) |
+
+How a retry is recognized as the same claim, and how the guest credential is invalidated, are unresolved: **OQ-24b** (proposed sub-question of OQ-24). No claim journal, visitor field, token-persistence structure or transfer algorithm is selected here.
 
 **Claimable inventory** (guest-owned tables and children):
 
@@ -167,7 +172,7 @@ Claim effects on offline storage: the local owner cache is cleared on visitor cl
 
 ## 8. Failure and concurrency
 
-- Concurrent claims of the same visitor: the lock and single-use marker allow exactly one; others are idempotent no-ops or fail cleanly.
+- Concurrent claims of the same visitor: the row lock and the single-use rule allow exactly one transfer. A concurrent or repeated attempt by the same traveler resolves as an idempotent retry; any other attempt after invalidation is an unauthorized replay and fails without disclosure (mechanics OQ-24b).
 - Owner XOR holds at every point inside the claim transaction.
 - Revocation is effective as soon as the transaction commits.
 
@@ -184,11 +189,11 @@ Authentication flows (S1-T06…S1-T09), `PublishedCatalog` (S3-T07), retention j
 
 ## 11. Planned verification
 
-Guest claims single-use and idempotent; owner XOR always holds; linked trip same owner (L399); share links revoked/expired → 404; share page field exclusions; tokens stored only as hashes (L400); Traveler A cannot reach Traveler B or guest data (L397). None has run.
+Guest claims single-use and idempotent; successful retry distinguished from unauthorized replay; admin and business logins never claim; owner XOR always holds; linked trip same owner (L399); share links revoked/expired → 404; share page field exclusions; tokens stored only as hashes (L400); Traveler A cannot reach Traveler B or guest data (L397). None has run.
 
 ## 12. Applicable unresolved decisions
 
-OQ-11e (pace, party_type), OQ-19 (learned semantics), OQ-22 (privacy-request ownership, claim effects), OQ-24 (claim effects on consents and share tokens), OQ-48 (offline purge), OQ-49 (widget FK deletion), OQ-50 (admin support metadata), proposed OQ-54 (locale domains).
+OQ-11e (pace, party_type), OQ-19 (learned semantics), OQ-22 (privacy-request ownership, claim effects), OQ-24 (claim effects on consents and share tokens), proposed OQ-24b (claim retry and guest-credential invalidation mechanics), OQ-48 (offline purge), OQ-49 (widget FK deletion), OQ-50 (admin support metadata), proposed OQ-54 (locale domains).
 
 ## 13. Related documents
 

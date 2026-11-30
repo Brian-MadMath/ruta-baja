@@ -45,6 +45,8 @@ Owns the contract for the single installable PWA at `/`: its Phase 1 functionali
 
 Even in the cacheable itinerary view, private notes are excluded unless a later approved decision says otherwise — the minimal view carries no sensitive fields.
 
+**Scope of the exception.** Personal data is otherwise kept out of caches ([SPEC][spec] L258), and shared server-side model and response caches never hold it (L295). The owner-isolated minimal itinerary cache on the owner's own device is the one explicitly authorized, narrowly bounded exception (L303–305). It does not permit caching private notes, transcripts, sensitive preferences, tokens or share pages. No share page is cached, including the owner's own shares (P-D12).
+
 ### 4.3 Owner isolation
 
 - Cached data is partitioned by owner; a device switching owner never reads another owner's cache.
@@ -69,6 +71,8 @@ Purge mechanism and retention expiry: **OQ-48**.
 ### 4.5 Disconnected-device limitation
 
 An offline device cannot be remotely and immediately erased. Server-side revocation (share links, sessions, deletion) is immediate **on the server**; a disconnected device keeps its local copy until it reconnects and purges, or until its TTL expires. This limitation is documented for privacy notices (OQ-34) and is not hidden.
+
+**Offline catalog staleness.** A disconnected device cannot perform live eligibility checks. Catalog details in a cached itinerary may refer to items that have since been unpublished, suspended or changed. The cached view is a stale snapshot, never a statement of current eligibility. On reconnection the view refreshes with eligibility rechecked through `PublishedCatalog`, and anything that must be purged is purged.
 
 ### 4.6 Share revocation
 

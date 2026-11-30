@@ -68,6 +68,7 @@ Status meaning (contract-level): `staged` — uploaded to private storage, not y
 
 - Localized **cover alt text is required before publication**.
 - Conversion readiness is checked in the approval transaction (L181).
+- Image readiness and localized cover alt text are **publication prerequisites**. SPEC does not make them submission-time requirements, and this architecture does not either.
 
 ### 4.4 Attribution, alt text and AI description
 
@@ -95,7 +96,20 @@ Admin-only `logo` and `cover` for widgets (S5-T01). Widget media uses the same s
 4. Approved database references change **atomically**.
 5. Promotion failures have defined **compensation and recovery** contracts.
 6. **Publication eligibility** and **asynchronous CDN invalidation** remain distinct: a record's eligibility is decided by committed data; CDN invalidation follows after commit and may lag without making unapproved content reachable.
-7. **Old approved media remains available** where the non-disruptive update contract requires it (a pending edit never disturbs live media).
+7. **Old approved media remains available** while an edit is pending and after that edit is rejected (a pending edit never disturbs live media).
+8. **No public eligibility before media safety.** A record never becomes publicly eligible with references to media whose required safety guarantees are unmet (processed, metadata-stripped, decode-validated, verified, and — for covers — localized alt text present). Whatever ordering OQ-14b selects between promotion and the eligibility-granting commit must preserve this.
+9. **Concurrency covers shared records.** Locking one approval request does not by itself serialize separate approvals that reference the same subject or the same media records. Concurrency protection must cover the shared subject and media records; its form is part of OQ-14b.
+
+The promotion protocol has four distinct concerns, which a protocol may order differently but must not conflate:
+
+| Concern | Contract |
+| --- | --- |
+| Publication prerequisites | Conversion readiness, verification and localized cover alt text, checked in the approval transaction (L181, L200) |
+| Approved database reference changes | Switched atomically, inside the approval transaction (L202) |
+| External processing and promotion | Conversion, verification and object promotion are external operations outside any database transaction; they are recoverable, with defined compensation (L73, L202) |
+| CDN invalidation | Follows after commit through outbox consumers; may lag, never widens reachability (L202) |
+
+OQ-14b is not resolved here. No database lock implementation, additional persistence structure, external storage product or promotion algorithm is selected.
 
 Related: OQ-14a (Bunny storage availability/region and conditional S3 adapter) may require a separately approved storage scope amendment and must not silently replace Bunny.
 
@@ -127,15 +141,17 @@ Media endpoints are included in cross-business isolation tests (L397). Serving o
 
 1. **Upload** (`AttachMedia`): authorize owner; derive `business_id`; validate MIME/decode/pixels; store **privately**; `status=staged`.
 2. **Process** (post-commit job, queue `media`): WebP original, EXIF/GPS strip, conversions; verify; `status=ready`.
-3. **Stage in approval**: media membership recorded in the approval payload (S3-T10); never touches public collections before approval.
+3. **Associate with a request**: for an `update` request, media membership is recorded in the approval payload (S3-T10); the payload is update-only (L170). For `business_signup` and `publish` requests, which carry no update payload, SPEC defines columns that may carry the association (subject morph and `approval_request_id`, L190) but not their use; the association and identification mechanism is OQ-52 / OQ-14b. In every kind, staged media never touches public collections before approval.
 4. **Promote and switch** within the approval workflow, under OQ-14b and the invariants above.
 5. **Retire** old approved media when no longer required; cleanup later.
+
+Unapproved objects must never become publicly reachable, including through a directly obtained URL.
 
 ## 8. Failure and concurrency
 
 - Conversion failure keeps media `staged`/not ready; approval refuses non-ready media.
 - Promotion failure triggers compensation (OQ-14b); the decision's visibility must never expose unapproved objects.
-- Concurrent approvals referencing the same media are serialized by the approval row lock.
+- Separate approvals referencing the same subject or media records are **not** serialized merely by locking an approval request; protection of the shared subject and media records is required and its protocol is OQ-14b (invariant 9).
 
 ## 9. Integration dependencies
 
@@ -154,7 +170,7 @@ Upload attacks (L402); WebP output and metadata stripping (VER-08); Bunny adapte
 
 ## 12. Applicable unresolved decisions
 
-OQ-13 (avatar storage, moderation, generated-avatar precedence), OQ-14a (Bunny availability, conditional S3), **OQ-14b (promotion protocol — material)**, OQ-44b-MED (media settings fields), OQ-20a (backup retention), OQ-49 (widget FK deletion).
+OQ-13 (avatar storage, moderation, generated-avatar precedence), OQ-14a (Bunny availability, conditional S3), **OQ-14b (promotion protocol, shared-record locking, compensation and recovery — material)**, OQ-52 (media identification for payload-less requests), OQ-44b-MED (media settings fields), OQ-20a (backup retention), OQ-49 (widget FK deletion).
 
 ## 13. Related documents
 

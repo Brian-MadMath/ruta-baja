@@ -63,6 +63,8 @@ No cross-environment collisions. Redis is not a system of record; no database-ba
 
 **Contract** ([SPEC][spec] L279): Spatie settings classes **General, Localization, AI, Privacy, Moderation, Media, Analytics** live under the Admin / Settings cluster with explicit permissions and audit (audit mechanism **OQ-44a**). Secrets and provider/model identifiers stay in env, never in Filament, exports, MCP or backups. Public analytics IDs may be settings; consent applies.
 
+This governs provider/model **selection**: no setting can choose or display the live provider or model. SPEC separately requires provider/model **provenance** on processed records (L232, L234, L264) and provider/model filters for embedding status (L333). That source tension is unresolved as **OQ-57**; the provenance fields stay as defined and no exposure, filtering or backup-redaction policy is introduced here.
+
 **Amendments P-D18, P-D24, A-05 — first-consumer ownership.** S1-T15 installs the settings infrastructure once. Each settings class and field is introduced alongside its first actual consumer; S6-T01 completes the administrative Settings cluster. No settings key, default or editable field is invented; unresolved fields remain under their OQ.
 
 | Settings class | First consumer(s) | Fields |
@@ -89,6 +91,8 @@ Source-listed environment variables ([SPEC][spec] L282–290): `AI_PROVIDER`, `O
 - Invalidation **after commit**, including dependents; raw SQL and bulk changes invalidate explicitly.
 - Permission cache resets after role changes.
 - **Response cache** (spatie/laravel-responsecache) only on explicitly cacheable anonymous public routes, varied by locale, filters, widget and safe parameters; **never** authenticated, session, personal, consent, share, mutation or panel routes.
+- **No personal data in shared caches** (L258). The owner-isolated minimal offline itinerary cache on the owner's device is a separate, narrowly bounded PWA exception ([pwa-and-offline-storage.md](pwa-and-offline-storage.md#42-cache-eligibility-and-exclusions)); it is not a server-side cache and never holds share pages (P-D12).
+- **Eligibility immediacy.** Caching must never extend public visibility past the loss of eligibility: suspension hides all of a business's content immediately (L184), and unpublished content must not be served. Asynchronous invalidation lag is therefore not an acceptable window for eligibility-sensitive cached content. The precise mechanism is unresolved: proposed **OQ-25b** (related to OQ-25 compatibility verification and OQ-43 event mapping). No mechanism is selected here.
 - Issue S6-T02 (consumes outbox for invalidation).
 
 ## Transactional outbox
@@ -122,8 +126,10 @@ Unresolved: status values (OQ-11h); status lifecycle, unregistered consumers, re
 | `content.published` | S3-T05 | search/embeddings (S5-T05), cache/CDN (S6-T02, S3-T09), webhooks (S6-T05), notifications (S6-T06) |
 | `content.updated` | S3-T06 | same |
 | `content.unpublished` | S3-T13 | same, plus removal |
-| `business.approved` | S3-T04 | notifications, webhooks, cache |
-| `business.suspended` | S3-T04 | eligibility removal in search/cache, notifications, webhooks |
+| `business.approved` | S3-T04 | search/embeddings — index the business and its eligible content (S5-T05), notifications, webhooks, cache |
+| `business.suspended` | S3-T04 | removal from search/embeddings (S5-T05) and cache, notifications, webhooks |
+
+These five names are the complete source-defined catalog (L297); no event name is added. Business reinstatement, published business-profile changes, approved taxonomy and accessibility changes, AI-approved note changes and other dependent refreshes have no dedicated source event; their mapping onto this catalog is **OQ-43** together with the owning issues ([ai-search-and-mcp.md](ai-search-and-mcp.md#72-eligibility-events-and-index-lifecycle)). Asynchronous consumers never determine eligibility: read-time `PublishedCatalog` checks do.
 
 Stage 3 owns moderation-specific event creation and applicable media/publication consumers. Stage 6 completes notification, webhook, cache, scheduling, monitoring and recovery capabilities (S6-T04 scheduler and outbox operations).
 
@@ -185,7 +191,7 @@ Other conditional / deferred items:
 
 - Worker timeout < `retry_after` prevents duplicate concurrent execution of the same job.
 - Outbox processing tolerates crashes between dispatch and status update by idempotent consumers keyed on `event_id`.
-- Cache invalidation runs after commit; a missed invalidation is repaired by TTL or explicit invalidation, never by caching personal routes.
+- Cache invalidation runs after commit. A missed invalidation of ordinary cached data may be repaired by explicit invalidation or TTL, never by caching personal routes. TTL expiry is **not** an acceptable safeguard for loss of eligibility (suspension, unpublication), which must take effect immediately (OQ-25b).
 
 ## 18. Security and privacy
 
@@ -197,7 +203,7 @@ Cache isolation; worker restart; failover; backup restore; dependency audit (L40
 
 ## 20. Applicable unresolved decisions
 
-OQ-01, OQ-02, OQ-03, OQ-04, OQ-05a, OQ-05d, OQ-05e, OQ-11h, OQ-13, OQ-14a, OQ-20a, OQ-25, OQ-26, OQ-27, OQ-29, OQ-30, OQ-31, OQ-35, OQ-38, OQ-41, OQ-42, OQ-43, OQ-44a, OQ-44b-*, OQ-53.
+OQ-01, OQ-02, OQ-03, OQ-04, OQ-05a, OQ-05d, OQ-05e, OQ-11h, OQ-13, OQ-14a, OQ-20a, OQ-25, proposed OQ-25b (eligibility-safe cache invalidation), OQ-26, OQ-27, OQ-29, OQ-30, OQ-31, OQ-35, OQ-38, OQ-41, OQ-42, OQ-43 (including event mapping for reinstatement and dependent refreshes), OQ-44a, OQ-44b-*, OQ-53, proposed OQ-57 (provider/model provenance boundaries).
 
 ## 21. Related documents and sources
 

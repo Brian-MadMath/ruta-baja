@@ -103,7 +103,7 @@ Stored as indexed text with a DB CHECK. **No destinations table.** SPEC refers t
 
 - Catalog: `accessibility_features` grouped `mobility`/`vision`/`hearing`/`cognitive`/`sensory` ([SPEC][spec] L160). Examples from SPEC: step-free entrance, accessible toilet, tactile signage, sensory-friendly hours, assistance-animal policy. Initial data source: OQ-40.
 - Assignment: `accessibility_featurables` morph to Business, Place, Experience, Event with status `yes`/`partial`/`no`/`unknown` (L162).
-- **Businesses describe; admins verify.** Any business edit clears verification and goes through approval (staged in the approval payload).
+- **Businesses describe; admins verify.** **Any edit** to an assignment clears verification and goes through approval ([SPEC][spec] L162), whoever makes it; for published content it is staged in the `update` payload. Verification itself (setting `verified_at`/`verified_by`) is a distinct admin act, not an edit of the assignment.
 - **Absent data never implies accessibility.** "Unknown" and absent are both "not known", never "accessible".
 - Traveler accessibility needs are stored separately and encrypted — see [privacy-and-security.md](privacy-and-security.md#sensitive-preferences). Venue data stays separate from traveler needs (L312).
 

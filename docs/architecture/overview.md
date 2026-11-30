@@ -111,7 +111,7 @@ SPEC v1.2 is "v1.1 with the review resolutions applied" (L5). The resolutions (L
 | --- | --- | --- |
 | Transactional outbox: outbox events are persisted atomically **inside** the domain transaction; external side effects run after commit (P-D15, P-D20, A-01) | SPEC §8 step 3 (L182) "Commit. Record the activity, then write outbox events" | [moderation-and-publication.md](moderation-and-publication.md), [infrastructure-and-integrations.md](infrastructure-and-integrations.md) |
 | No offline caching of **any** share page, including the current owner's (P-D12) | SPEC §15 L304 "share pages of other owners" | [pwa-and-offline-storage.md](pwa-and-offline-storage.md) |
-| Minimum business, category and admission foundations in Stage 1 (P-D14) | SPEC §18 L388 (businesses and categories in Stage 2) | [catalog-and-taxonomy.md](catalog-and-taxonomy.md) |
+| Complete source-defined business schema, business-category foundation and admission foundation in Stage 1 (S1-T17); profile behaviour and interfaces in Stage 2 (S2-T07) (P-D14) | SPEC §18 L388 (businesses and categories in Stage 2) | [catalog-and-taxonomy.md](catalog-and-taxonomy.md) |
 | Complete `approval_requests` schema in Stage 1, only `business_signup` activated (P-D21, A-02) | SPEC §18 L389 (approval_requests in Stage 3) | [moderation-and-publication.md](moderation-and-publication.md) |
 | Activity logging established before first security-sensitive use (P-D17) | SPEC §18 L389 (audits and events in Stage 3) | [identity-and-authorization.md](identity-and-authorization.md) |
 | Persistent settings infrastructure early; domain settings with first consumers (P-D18, P-D24, A-05) | SPEC §18 L392 (settings in Stage 6) | [infrastructure-and-integrations.md](infrastructure-and-integrations.md) |
@@ -236,7 +236,7 @@ No network uploads, object copies, webhook calls or other external operations oc
 
 #### OwnerContext
 
-**Contract** ([SPEC][spec] L78): an explicit user **or** guest (visitor) identity. The Account panel always uses the authenticated user. Guest claims verify the session token and lock rows before transfer. Planned: S4-T01; claims in S4-T09. Detail: [travelers-trips-and-sharing.md](travelers-trips-and-sharing.md).
+**Contract** ([SPEC][spec] L78): an explicit user **or** guest (visitor) identity. The Account panel always uses the authenticated user. Guest claims verify the session token and lock rows before transfer. Claims apply only to traveler authentication and registration; admin and business logins never claim traveler-owned records. Planned: S4-T01; claims in S4-T09, integrated into the existing Stage 1 traveler flows. Detail: [travelers-trips-and-sharing.md](travelers-trips-and-sharing.md#guest-claims).
 
 #### PanelContext
 
@@ -244,7 +244,7 @@ No network uploads, object copies, webhook calls or other external operations oc
 
 #### PublishedCatalog
 
-**Contract** ([SPEC][spec] L79, L39, L44): the single query/projection used by public pages, AI retrieval, the (deferred) sitemap, trip share pages and the future API. It enforces: live (published) state; approved owner, or public place; not soft-deleted; valid dates and availability. Internal operational queries stay separate. Suspending a business removes all its content from eligibility immediately (L184). Exact date and availability eligibility rules: OQ-17. Planned: S3-T07. Detail: [moderation-and-publication.md](moderation-and-publication.md#publishedcatalog-eligibility).
+**Contract** ([SPEC][spec] L79, L39, L44): the single query/projection used by public pages, AI retrieval, the (deferred) sitemap, trip share pages and the future API. It enforces: live (published) state; approved owner, or public place; not soft-deleted; valid dates and availability. Internal operational queries stay separate. Suspending a business removes all its content from eligibility immediately (L184). Every online retrieval rechecks eligibility and version before returning results (L272); caches and asynchronous invalidation never extend visibility past the loss of eligibility (mechanism OQ-25b). Exact date and availability eligibility rules: OQ-17. Planned: S3-T07. Detail: [moderation-and-publication.md](moderation-and-publication.md#publishedcatalog-eligibility).
 
 ### 4.7 PostgreSQL and Redis roles
 
@@ -274,7 +274,8 @@ Additional cross-cutting invariants from the amendments:
 
 7. Unapproved media is never reachable by unauthorized users, including through direct object URLs (P-D23, A-04).
 8. Early interface delivery never exposes an action whose underlying service and safeguards do not yet exist (P-D22, A-03).
-9. Secrets and provider/model identifiers live in environment configuration, never in editable settings (P-D18; [SPEC][spec] L279).
+9. Secrets and provider/model selection live in environment configuration, never in editable settings (P-D18; [SPEC][spec] L279). Source-required provider/model **provenance** fields (L232, L234, L264) are preserved; their visibility, export and backup boundaries are OQ-57.
+10. Personal data stays out of shared and server-side caches (L258, L295). The owner-isolated minimal offline itinerary cache is the one narrowly bounded exception (L303–305), and no share page is ever cached (P-D12).
 
 ## 6. Ownership and authorization
 
@@ -284,7 +285,8 @@ Ownership domains:
 | --- | --- | --- |
 | Business and its catalog, media, submissions | The single business user | `BusinessContext` |
 | Public places and admin-managed entities | Admin (null `business_id`) | Admin permissions |
-| Trips, saved items, conversations, consents, privacy requests | A user or a visitor (XOR) | `OwnerContext` |
+| Trips, saved items, conversations, consents | A user or a visitor (XOR CHECK, [SPEC][spec] L210, L232, L238) | `OwnerContext` |
+| Privacy requests | Carries `user_id?` and `visitor_id?`; SPEC defines no XOR for this table (L240) — ownership semantics **OQ-22** | Requester resolution per OQ-22; restricted admin workflow |
 | Traveler profile | A registered user only (`traveler_profiles.user_id` unique) | Authenticated user |
 | System, settings, MCP | Admins with explicit permissions | Shield permissions |
 
@@ -304,14 +306,20 @@ Authorization layers, all required: panel admission (`users.type`, active, verif
 
 ## 8. Failure and concurrency boundaries
 
-- Concurrency control for moderation uses row locks plus `base_version` / `content_version` checks; stale writes are rejected, never silently merged ([SPEC][spec] L180).
+- Concurrency control for moderation uses locks on the request and its subject plus `base_version` / `content_version` checks; stale versions are rejected and newer edits are never silently overwritten ([SPEC][spec] L180). Approval merges never overwrite instant-edited availability values (L186). Whether an approval can safely proceed after an availability-only instant edit is **OQ-56**; until then a stale `base_version` fails the approval ([moderation-and-publication.md](moderation-and-publication.md#43-moderation-concurrency-and-instant-edits)).
 - Every queued job and outbox consumer is idempotent and version-aware (L273, L297).
-- External failures (storage promotion, CDN purge, webhook delivery, provider calls) never roll back an already-committed domain decision; they are retried or compensated according to their owning contract. Media promotion compensation is OQ-14b.
+- External failures (storage promotion, CDN purge, webhook delivery, provider calls) never roll back an already-committed domain decision; they are retried or compensated according to their owning contract. Media promotion, the protection of shared subject and media records, and compensation are OQ-14b.
 - Missing or stale embeddings degrade to keyword search, never to a different vector space (L272).
 
 ## 9. Integration dependencies
 
-External systems: Bunny storage/CDN, OpenAI and Gemini, Google OAuth, Cloudflare Turnstile, mail transport, webhook receivers, GeoLite2 data, consent-gated analytics providers. All are reached only after commit, through fakes or mocks in tests, and never with real credentials during PRE-003. Detail: [infrastructure-and-integrations.md](infrastructure-and-integrations.md).
+External systems: Bunny storage/CDN, OpenAI and Gemini, Google OAuth, Cloudflare Turnstile, mail transport, webhook receivers, GeoLite2 data, consent-gated analytics providers.
+
+- No external I/O occurs inside a domain database transaction ([SPEC][spec] L73).
+- Side effects of a committed domain change (uploads and promotion, CDN purges, webhooks, notifications, index refresh) run after commit through the outbox and queued jobs.
+- Some external interactions are safe preconditions with their own timing, outside any domain transaction. Examples: Turnstile verification and OAuth callback exchange before authentication, and query embedding during retrieval. They are not post-commit side effects.
+
+Tests use fakes or mocks; no real credentials are used during PRE-003. Detail: [infrastructure-and-integrations.md](infrastructure-and-integrations.md).
 
 ## 10. Security and privacy requirements
 
@@ -349,8 +357,16 @@ The approved plan has 94 issues: 88 mandatory, 3 capability evaluations (S6-T11,
 | OQ-27 | Hosting, secret management, worker supervision | S6-T03, S6-T16 |
 | OQ-38 | Feature-flag mechanism | Package enablement issues |
 | OQ-53 | Laravel skeleton migration ownership | S0-T02, S1-T01, S1-T06 |
+| OQ-55a–g | Physical representations not fixed by SPEC (ULID storage, integer widths, elevation, discount value, policy version, trip-item time) — proposed | [data-model.md](data-model.md#36-unresolved-physical-representations-oq-55) |
+| OQ-56 | Moderated-update concurrency with instant edits — proposed | S2-T06, S3-T03, S3-T05, S3-T06, S3-T13 |
+| OQ-57 | Provider/model provenance visibility, export and backup boundaries — proposed | S4-T05, S5-T02, S5-T05, S6-T01, S6-T07, Stage 7 release reviews |
+| OQ-24b | Guest-claim retry and guest-credential invalidation mechanics — proposed | S4-T09 |
+| OQ-25b | Eligibility-safe cache invalidation — proposed | S3-T07, S6-T02 |
+| OQ-58 | Encrypted sensitive preferences in verified owner access and export requests — proposed | S4-T10 (with S4-T07, OQ-34) |
+| OQ-59 | Reapplication and resubmission after rejection — proposed | S3-T04, S3-T05 |
+| OQ-60 | `question_logs` bucket column composition — proposed | S5-T07 |
 
-Domain-specific OQs are listed in each domain document.
+Domain-specific OQs are listed in each domain document. Proposed identifiers (OQ-24b, OQ-25b, OQ-54, OQ-55a–g, OQ-56…OQ-60) are implementation-readiness blockers awaiting the central register; they are not approved answers.
 
 ## 13. Related architecture documents
 

@@ -23,17 +23,17 @@ Where the source does not define an exact type, length, value set, default, null
 | SPEC notation ([SPEC][spec] L105) | Meaning in this dictionary |
 | --- | --- |
 | `id` | `bigint GENERATED … AS IDENTITY PRIMARY KEY` (identity flavour — `ALWAYS` vs `BY DEFAULT` — is an implementation decision of S1-T16, constrained by Laravel's migration builder) |
-| `public_id` | Unique, immutable ULID. Never changes after insert. **Storage representation (e.g. 26-char text vs native `uuid`) is not fixed by SPEC — proposed OQ-55.** |
+| `public_id` | Unique, immutable ULID. Never changes after insert. **Physical storage representation is not fixed by SPEC — OQ-55a** (columns below show "ULID" as the logical type) |
 | `ts` | `created_at timestamptz`, `updated_at timestamptz` |
 | `sd` | `deleted_at timestamptz NULL` (soft delete) |
 | `FK` | Foreign key **with a supporting index** |
 | `tr` | `jsonb` keyed `es`/`en`/`fr` via Spatie Translatable. Approved Spanish required at publication; other languages optional with fallback |
-| `?` | Nullable. Columns without `?` are `NOT NULL` |
+| `?` | Nullable — the source's explicit nullable marker (L105). A column the source lists **without** `?` is `NOT NULL`; this dictionary never marks such a column as of unspecified nullability |
 | enum values | `text` with a CHECK constraint where practical; PHP backed enums; Spatie state classes own transitions |
 | timestamps | UTC `timestamptz` |
 | civil dates | `date` |
 | timezones | IANA names stored as `text` |
-| money | Integer minor units + `currency` text (MXN/USD/EUR); paired-null CHECK; `amount >= 0`. Integer width (`integer` vs `bigint`) is not fixed by SPEC except where stated — OQ-55 |
+| money | Integer minor units + `currency` text (MXN/USD/EUR); paired-null CHECK; `amount >= 0`. Integer width is not fixed by SPEC — OQ-55b. Columns below show "integer (OQ-55b)" as the logical type |
 | geography | `geography(Point,4326)`, longitude first, with GiST index where SPEC lists one |
 | `destination` | `text` with CHECK over the fixed `DestinationCode` values (see [§3.3](#33-shared-value-domains)) |
 
@@ -51,7 +51,7 @@ Where the source does not define an exact type, length, value set, default, null
 | Currency | `MXN`, `USD`, `EUR` | L164 | — |
 | Catalog `state` | `draft`, `in_review`, `published`, `rejected`, `archived` | L140 | — |
 | `availability_status` | not listed | L142–150 | OQ-11a |
-| Other locale columns (`trips.locale`, `conversations.locale`, `widgets.default_locale`, `question_logs.locale`, `embeddings.locale`) | not listed | — | **Proposed OQ-54** (content-language set vs regional UI locale set) |
+| Other locale columns (`trips.locale`, `conversations.locale`, `widgets.default_locale`, `question_logs.locale`, `embeddings.locale`) | not listed | — | **OQ-54** (exact representation and normalization per column). Source constraints preserved: content languages are es/en/fr (L42, L105, L279); embeddings are generated per **published** content locale (L272), so `embeddings.locale` holds a content language. No storage or normalization rule is selected for any locale column |
 
 ### 3.4 Owner XOR pattern
 
@@ -61,6 +61,22 @@ Where the source does not define an exact type, length, value set, default, null
 
 All polymorphic `*_type` columns store **stable allowlisted morph aliases**, never PHP class names ([SPEC][spec] L170, L226). The alias strings are an implementation decision of S1-T16 (model conventions); the allowed target set per column is source-defined and listed with each table.
 
+### 3.6 Unresolved physical representations (OQ-55)
+
+OQ-55 is the parent reference for scalar representations SPEC does not fix. It is split into the sub-questions below. Each is a Class B implementation-readiness blocker for its first consumer, not an approved answer. Explicit source types (for example `bigint` counters, `smallint` price level, `boolean`, `date`, `timestamptz`, `jsonb`, geography) are **not** reopened.
+
+| ID | Topic | Fields | First consumer → later owners |
+| --- | --- | --- | --- |
+| OQ-55a | Physical ULID representation | every `public_id`; `outbox_events.event_id` | S1-T01 → all ULID-bearing tables (S1-T17, S1-T18, S1-T19, S2-T03, S2-T05, S2-T06 with S2-T08…S2-T11, S3-T08, S4-T01, S4-T02, S4-T03, S4-T05, S4-T10, S5-T01) |
+| OQ-55b | Width of monetary minor-unit integers | `experiences.price_amount_minor`, `offers.amount_minor`, `offers.original_amount_minor`, `events.price_amount_minor`, `traveler_profiles.budget_min_minor`, `budget_max_minor`, `trips.budget_minor`, `trip_items.estimated_amount_minor` | S2-T01 (money value type) → S2-T09, S2-T10, S2-T11, S4-T02, S4-T07 |
+| OQ-55c | Width of ordering, position, attempt, counter and similar integers | `business_categories.sort_order` (S1-T17); other category `sort_order` (S2-T03); `accessibility_features.sort_order` (S2-T05); `experiences.duration_minutes`, `min_group_size`, `max_group_size` (S2-T09); `traveler_profiles.party_size` (S4-T07); `trip_destinations.position`, `trip_days.day_number`, `trip_items.position` (S4-T02); `conversation_messages.sequence_no` (S4-T05); `widgets.rate_limit_per_minute` (S5-T01); `embeddings.chunk_index`, `dimensions` (S5-T05); `outbox_events.attempts` (S1-T19) | Each field's own table owner, as listed |
+| OQ-55d | Elevation representation | `elevation_m` on businesses, places, experiences, events | S1-T17 → S2-T08, S2-T09, S2-T10 |
+| OQ-55e | Discount-value representation | `offers.discount_value` | S2-T11, coordinated with OQ-11c |
+| OQ-55f | Policy-version representation | `consents.policy_version` | S4-T06 |
+| OQ-55g | Trip-item civil-time representation | `trip_items.start_time`, `end_time` (with separate `timezone`) | S4-T02 |
+
+Not in OQ-55: `traveler_need_stats.count`, `question_logs.count` and every catalog/business `content_version` are source-defined `bigint`; `places.price_level` is source-defined `smallint`. `approval_requests.base_version` and `embeddings.content_version` are not separately typed by SPEC; they record a `content_version` value and therefore carry its `bigint` type (labelled where they appear).
+
 ## 4. Table inventory
 
 ### 4.1 Application-owned tables
@@ -68,8 +84,8 @@ All polymorphic `*_type` columns store **stable allowlisted morph aliases**, nev
 | Table | Domain | Owning issue | Stage | Later additive changes |
 | --- | --- | --- | --- | --- |
 | [users](#users) | Identity | S1-T01 | 1 | — |
-| [businesses](#businesses) | Catalog / Identity | S1-T17 | 1 | Profile columns completed by S2-T07; `search_*` (S5-T04, OQ-16) |
-| [business_categories](#category-tables) | Taxonomy | S1-T17 | 1 | Admin management S2-T03 |
+| [businesses](#businesses) | Catalog / Identity | S1-T17 (complete source-defined schema) | 1 | `search_*` (S5-T04, OQ-16). Profile behaviour and management interfaces S2-T07 (no schema split) |
+| [business_categories](#category-tables) | Taxonomy | S1-T17 (schema, cycle prevention, deletion guards) | 1 | Admin management UI S2-T03 |
 | [place_categories](#category-tables) | Taxonomy | S2-T03 | 2 | — |
 | [experience_categories](#category-tables) | Taxonomy | S2-T03 | 2 | — |
 | [offer_categories](#category-tables) | Taxonomy | S2-T03 | 2 | — |
@@ -110,7 +126,7 @@ Totals: 31 application-owned tables (the five category tables share one definiti
 | Social identities | dutchcodingcompany/filament-socialite | Unique (provider, provider_subject) constraint requirement | S1-T07 | [§7.2](#72-authentication-tables) |
 | Passkeys | marcelweidum/filament-passkeys | Public-key-only requirement | S1-T08 | [§7.2](#72-authentication-tables) |
 | Magic-link tokens | Not yet selected (OQ-05b) | Hash/expiry/single-use/purpose requirements | S1-T09 | [§7.2](#72-authentication-tables) |
-| Authentication events | Not yet selected (OQ-05c) | No IP / user agent | S1-T10 | [§7.2](#72-authentication-tables) |
+| Authentication events | Not yet selected (OQ-05c) | No IP / user agent; all authentication methods | S1-T10 | [§7.2](#72-authentication-tables) |
 | `notifications` | Laravel framework | None | S6-T06 (OQ-42, OQ-53) | [§7.3](#73-notifications) |
 | [activity_log](#activity_log) | spatie/laravel-activitylog | None (configuration only) | S1-T14 | §6 |
 | [audits](#audits) | owen-it/laravel-auditing | None (redaction configuration) | S3-T02 | §6 |
@@ -138,7 +154,7 @@ Totals: 31 application-owned tables (the five category tables share one definiti
 | Column | Type | Null | Default | Notes |
 | --- | --- | --- | --- | --- |
 | id | bigint identity | no | identity | PK |
-| public_id | ULID (OQ-55) | no | generated | unique, immutable |
+| public_id | ULID (OQ-55a) | no | generated | unique, immutable |
 | email | text | no | — | normalized, **unique**; normalization rule defined by S1-T01 |
 | name | text | yes | — | display alias; no legal name required |
 | password | text | yes | — | hashed; nullable (passwordless travelers, Google/passkey/magic link) |
@@ -155,14 +171,14 @@ Totals: 31 application-owned tables (the five category tables share one definiti
 - Write restrictions: `type` and `is_super_admin` change only through the authorized admin or CLI flow (L107, L126). Registration input never assigns roles or type beyond the registration flow's fixed type (L136).
 - Sensitivity: personal (email, name). Export: own data only. Erasure: hard delete or irreversible anonymization after grace ([privacy-and-security.md](privacy-and-security.md)).
 - Avatar: `User` media collection `avatar` (single) — [media](#media).
-- Open: OQ-44b-LOC (default locale), OQ-55, OQ-20d, OQ-46 (session revocation), OQ-53.
+- Open: OQ-44b-LOC (default locale), OQ-55a, OQ-20d, OQ-46 (session revocation), OQ-53.
 
 ### businesses
 
 | | |
 | --- | --- |
 | Purpose | The one business owned by one business login ([SPEC][spec] L109, AG 5–8) |
-| Domain / issue / stage | Catalog & Identity / **S1-T17** (P-D14) / Stage 1; profile behaviour and remaining profile columns completed additively by S2-T07 |
+| Domain / issue / stage | Catalog & Identity / **S1-T17** (P-D14) / Stage 1 — the complete source-defined schema. S2-T07 owns profile behaviour and management interfaces. Later approved additive change: `search_*` (S5-T04) |
 | Soft delete | Yes (`sd`) |
 
 | Column | Type | Null | Default | Notes |
@@ -173,14 +189,14 @@ Totals: 31 application-owned tables (the five category tables share one definiti
 | business_category_id | bigint | no | — | FK → business_categories (RESTRICT) |
 | name | jsonb `tr` | no | — | translated |
 | slug | text | no | — | **unique**; stable after publication (redirects OQ-10) |
-| summary | jsonb `tr` | no | — | translated |
-| description | jsonb `tr` | no | — | translated Markdown |
+| summary | jsonb `tr` | no | — | translated; NOT NULL (no `?` in L109) |
+| description | jsonb `tr` | no | — | translated Markdown; NOT NULL (no `?` in L109) |
 | status | text | no | not specified | CHECK `pending`/`approved`/`rejected`/`suspended`; admission |
 | publication_state | text | no | not specified | values and coordination with `status`: **OQ-08** |
 | destination | text | no | — | `DestinationCode` CHECK |
 | address fields | — | yes | — | **field set unresolved: OQ-39** |
 | location | geography(Point,4326) | yes | — | GiST |
-| elevation_m | numeric type not specified (OQ-55) | yes | — | optional altitude |
+| elevation_m | representation OQ-55d | yes | — | optional altitude |
 | timezone | text (IANA) | no | not specified | — |
 | public_email | text | yes | — | public contact consented for the listing |
 | public_phone | text | yes | — | public contact |
@@ -192,17 +208,18 @@ Totals: 31 application-owned tables (the five category tables share one definiti
 | created_at, updated_at, deleted_at | timestamptz | — | — | `ts`, `sd` |
 
 - Indexes: unique(public_id), unique(user_id), unique(slug), (status, destination), (business_category_id), GiST(location).
-- Stage sequencing constraint (P-D14): S1-T17 must create every NOT NULL column needed to insert a row at registration; the remaining profile columns may be added by S2-T07 additively. The final schema must equal the source-defined schema. Which registration fields the user supplies vs. which are system-derived is **OQ-39**; `summary` and `description` are NOT NULL in SPEC, so registration must satisfy them (OQ-39, OQ-47).
-- Initial data: a registration requires at least one active `business_categories` row. The production data source is **OQ-40**; S1-T11 is the first consumer. Stage 1 verification uses factories only.
+- Stage sequencing (P-D14): S1-T17 creates the **complete** source-defined `businesses` schema. There is no division of profile columns between S1-T17 and S2-T07; S2-T07 owns profile behaviour and management interfaces only. Later explicitly approved additive changes (for example `search_*`, S5-T04) remain additive.
+- `summary` and `description` are NOT NULL in SPEC (L109). Registration input and system-derived values must together satisfy the approved schema (**OQ-39**; pre-approval editing OQ-47). These columns are never made nullable, and no default content is invented to fill them.
+- Initial data: a registration requires at least one active `business_categories` row. The production data source is **OQ-40**; S1-T11 is the first consumer. Stage 1 verification uses factories only. Factories do not activate real registration, which needs approved active category data (OQ-40).
 - Publication: public only when approved and profile published per `PublishedCatalog` (OQ-08, OQ-17). A business sees its own pending profile without public exposure (L109).
 - Media collections: `logo` (single), `cover` (single), `gallery` (max 20).
 - Accessibility morph target: yes. Approval morph target: yes. Embeddable: yes (published).
 - Lifecycle: admission and closure — closure is **OQ-21**; not part of `DeleteTravelerAccount`.
-- Open: OQ-08, OQ-10, OQ-21, OQ-39, OQ-40, OQ-47, OQ-55.
+- Open: OQ-08, OQ-10, OQ-21, OQ-39, OQ-40, OQ-47, OQ-55a, OQ-55d.
 
 ### Category tables
 
-`business_categories`, `place_categories`, `experience_categories`, `offer_categories`, `event_categories` share one definition ([SPEC][spec] L154). `business_categories` is delivered by **S1-T17** (Stage 1); the other four by **S2-T03** (Stage 2). Admin management of all five: S2-T03.
+`business_categories`, `place_categories`, `experience_categories`, `offer_categories`, `event_categories` share one definition ([SPEC][spec] L154). `business_categories` is delivered by **S1-T17** (Stage 1), including its cycle prevention and deletion guards; the other four tables, with their integrity rules, by **S2-T03** (Stage 2). Admin management UI of all five: S2-T03. Required business-category integrity is never deferred to Stage 2.
 
 | Column | Type | Null | Default | Notes |
 | --- | --- | --- | --- | --- |
@@ -214,14 +231,14 @@ Totals: 31 application-owned tables (the five category tables share one definiti
 | description | jsonb `tr` | yes | — | — |
 | icon | text (representation OQ-11j) | yes | — | — |
 | color | text (representation OQ-11j) | yes | — | — |
-| sort_order | integer type not specified (OQ-55) | no | `0` | — |
+| sort_order | integer (width OQ-55c) | no | `0` | — |
 | is_active | boolean | no | `true` | — |
 | created_at, updated_at, deleted_at | timestamptz | — | — | `ts`, `sd` |
 
 - Indexes: unique(public_id), unique(slug), (parent_id, sort_order), (is_active).
-- Constraints: CHECK `parent_id <> id`; cycles rejected (mechanism — trigger or validated action — is an S2-T03 implementation decision; hierarchy depth is not limited by SPEC); deletion blocked while referenced (RESTRICT from content and children).
+- Constraints: CHECK `parent_id <> id`; cycles rejected; deletion blocked while referenced (RESTRICT from content and children). The cycle-prevention mechanism is an implementation decision of the table's owner — S1-T17 for `business_categories`, S2-T03 for the other four. SPEC does not limit hierarchy depth.
 - One primary category per record; other descriptors are tags.
-- Open: OQ-11j, OQ-40 (initial data), OQ-55.
+- Open: OQ-11j, OQ-40 (initial data), OQ-55a, OQ-55c.
 
 ### Shared catalog content columns
 
@@ -261,7 +278,7 @@ Owning issue **S2-T08**, Stage 2 ([SPEC][spec] L142). Shared columns plus:
 | postal_code | text | yes | — | — |
 | country_code | text | no (default given) | `MX` | — |
 | location | geography(Point,4326) | yes | — | GiST |
-| elevation_m | not specified (OQ-55) | yes | — | — |
+| elevation_m | representation OQ-55d | yes | — | — |
 | timezone | text (IANA) | no | `America/Tijuana` | — |
 | opening_hours | jsonb | yes | — | local weekly hours plus exceptions; validated with Spatie Opening Hours |
 | public_phone, public_email, website_url, booking_url, whatsapp | text | yes | — | public contact; URL protocol rules |
@@ -279,15 +296,15 @@ Owning issue **S2-T09** ([SPEC][spec] L144). Shared columns plus:
 
 | Column | Type | Null | Default | Notes |
 | --- | --- | --- | --- | --- |
-| place_id | bigint | yes | — | FK → places; same business or public Place, eligible |
+| place_id | bigint | yes | — | FK → places; same business or public Place, eligible (L144) |
 | meeting_point | geography(Point,4326) | yes | — | GiST |
-| elevation_m | not specified (OQ-55) | yes | — | — |
+| elevation_m | representation OQ-55d | yes | — | — |
 | meeting_instructions | jsonb `tr` | yes | — | — |
 | timezone | text (IANA) | no | not specified | — |
 | schedule | jsonb | yes | — | local weekly hours plus exceptions |
-| duration_minutes | integer (width OQ-55) | yes | — | non-negative CHECK per convention |
-| min_group_size, max_group_size | integer (OQ-55) | yes | — | non-negative; order CHECK (min ≤ max) per convention |
-| price_amount_minor | integer (OQ-55) | yes | — | ≥ 0; paired with currency |
+| duration_minutes | integer (width OQ-55c) | yes | — | non-negative CHECK per convention (L105) |
+| min_group_size, max_group_size | integer (width OQ-55c) | yes | — | non-negative per convention (L105); a min ≤ max CHECK is not stated by SPEC — S2-T09 decides |
+| price_amount_minor | integer (OQ-55b) | yes | — | ≥ 0; paired with currency |
 | currency | text | yes | — | MXN/USD/EUR |
 | price_basis | text | yes | — | values **OQ-11b** |
 | booking_url | text | yes | — | — |
@@ -296,6 +313,7 @@ Owning issue **S2-T09** ([SPEC][spec] L144). Shared columns plus:
 | availability_updated_at | timestamptz | yes | — | — |
 
 - Indexes: GiST(meeting_point), (place_id, state), (destination, availability_status) plus shared.
+- `place_id` may stay null (the source permits it). A non-null `place_id` must reference an eligible Place (L144). Stage 2 introduces no temporary bypass of that rule: an ineligible Place is never accepted as a stand-in before Stage 3 publication and `PublishedCatalog` (S3-T07) exist ([catalog-and-taxonomy.md](catalog-and-taxonomy.md#43-ownership-and-reference-rules)).
 
 ### offers
 
@@ -307,11 +325,11 @@ Owning issue **S2-T11** ([SPEC][spec] L146). Shared columns plus:
 | experience_id | bigint | yes | — | FK → experiences |
 | event_id | bigint | yes | — | FK → events |
 | starts_at, ends_at | timestamptz | yes | — | CHECK ends_at ≥ starts_at |
-| amount_minor | integer (OQ-55) | yes | — | ≥ 0; paired with currency |
+| amount_minor | integer (OQ-55b) | yes | — | ≥ 0; paired with currency |
 | currency | text | yes | — | — |
-| original_amount_minor | integer (OQ-55) | yes | — | ≥ 0 |
+| original_amount_minor | integer (OQ-55b) | yes | — | ≥ 0 |
 | discount_type | text | yes | — | values **OQ-11c** |
-| discount_value | numeric type not specified (OQ-11c, OQ-55) | yes | — | — |
+| discount_value | representation OQ-55e (with OQ-11c) | yes | — | — |
 | conditions | jsonb `tr` | **no** | — | — |
 | redemption_instructions | jsonb `tr` | yes | — | — |
 | booking_url | text | yes | — | — |
@@ -333,11 +351,11 @@ Owning issue **S2-T10** ([SPEC][spec] L148). Shared columns plus:
 | venue_name | jsonb `tr` | yes | — | — |
 | address_line | text | yes | — | — |
 | location | geography(Point,4326) | yes | — | GiST |
-| elevation_m | not specified (OQ-55) | yes | — | — |
+| elevation_m | representation OQ-55d | yes | — | — |
 | timezone | text (IANA) | no | — | — |
 | start_at, end_at | timestamptz | yes | — | UTC; CHECK end_at ≥ start_at |
 | recurrence_rule | text (format **OQ-12**) | yes | — | — |
-| price_amount_minor | integer (OQ-55) | yes | — | ≥ 0; paired |
+| price_amount_minor | integer (OQ-55b) | yes | — | ≥ 0; paired |
 | currency | text | yes | — | — |
 | booking_url | text | yes | — | — |
 | conditions | jsonb `tr` | yes | — | — |
@@ -376,7 +394,7 @@ Owning issue **S2-T05** ([SPEC][spec] L160).
 | description | jsonb `tr` | yes | — | — |
 | group | text | no | — | CHECK `mobility`/`vision`/`hearing`/`cognitive`/`sensory`. `group` is an SQL reserved word; quoting is an implementation detail |
 | icon | text | yes | — | — |
-| sort_order | integer (OQ-55) | no | not specified | — |
+| sort_order | integer (width OQ-55c) | no | not specified | — |
 | is_active | boolean | no | not specified | — |
 | created_at, updated_at, deleted_at | timestamptz | — | — | `ts`, `sd` |
 
@@ -400,7 +418,7 @@ Owning issue **S2-T05** ([SPEC][spec] L162).
 | created_at, updated_at | timestamptz | — | — | — |
 
 - Indexes: unique(accessibility_feature_id, featurable_type, featurable_id), (featurable_type, featurable_id).
-- Any business edit clears verification and goes through approval (staged in `approval_requests.payload`). Absent data never implies accessibility. Unencrypted, so venue matching filters in SQL.
+- Businesses describe features; admins verify (`verified_at`, `verified_by`). **Any edit** to an assignment clears verification and goes through approval (L162), whoever makes it; for published content the change is staged in the `update` payload. Verification itself is a distinct admin act, not an edit of the assignment. Absent data never implies accessibility. Unencrypted, so venue matching filters in SQL.
 
 ### approval_requests
 
@@ -415,12 +433,12 @@ Owning issue **S1-T18** (P-D21, A-02), Stage 1 — complete source-defined schem
 | approvable_id | bigint | no | — | — |
 | business_id | bigint | yes | — | FK → businesses |
 | requested_by | bigint | yes | — | FK → users (OQ-51) |
-| base_version | bigint | yes | — | `content_version` the request was based on |
-| payload | jsonb | yes | — | **update only**: validated proposed fields, `schema_version`, staged tags, accessibility and media membership; schemas and allowlists **OQ-52** |
+| base_version | bigint (type not stated by SPEC; records a `content_version`) | yes | — | `content_version` the request was based on |
+| payload | jsonb | yes | — | **update only** (L170): validated proposed fields, `schema_version`, staged tags, accessibility and media membership; not used for `business_signup` or `publish`; schemas and allowlists **OQ-52** |
 | base_snapshot | jsonb | yes | — | snapshot for diff review |
 | state | text | no | not specified | CHECK `draft`/`pending`/`approved`/`rejected`/`withdrawn`/`superseded` |
 | assigned_to | bigint | yes | — | FK → users |
-| reviewed_by | bigint | yes | — | FK → users; ≠ requester (no self-review, OQ-09) |
+| reviewed_by | bigint | yes | — | FK → users; ≠ requester (no self-review, L176, absolute; admin-authored workflow OQ-09) |
 | review_notes | text | yes | — | — |
 | submitted_at | timestamptz | yes | — | — |
 | decided_at | timestamptz | yes | — | — |
@@ -431,7 +449,8 @@ Owning issue **S1-T18** (P-D21, A-02), Stage 1 — complete source-defined schem
 - Immutability: a submitted payload is immutable; further changes mean withdraw and resubmit.
 - Stage 1 activation: only `business_signup` functionality needed for registration and pending admission. Whether the request is created at registration or at application submission: **OQ-37**.
 - `media.approval_request_id` references this table, so S1-T18 precedes S3-T08.
-- Open: OQ-09, OQ-37, OQ-52, OQ-51.
+- `base_version` and the subject's `content_version` are the source-defined concurrency inputs. Their interaction with instant edits is **OQ-56**; no additional version or snapshot field is defined ([moderation-and-publication.md](moderation-and-publication.md#43-moderation-concurrency-and-instant-edits)).
+- Open: OQ-09, OQ-37, OQ-52, OQ-51, OQ-55a, OQ-56.
 
 ### visitors
 
@@ -458,17 +477,17 @@ Owning issue **S4-T07** ([SPEC][spec] L214). **User-owned only** (`user_id` uniq
 | --- | --- | --- | --- | --- |
 | id | bigint identity | no | identity | PK |
 | user_id | bigint | no | — | FK → users, **unique** (true dependent) |
-| budget_min_minor, budget_max_minor | integer (OQ-55) | yes | — | ≥ 0; order CHECK per convention |
+| budget_min_minor, budget_max_minor | integer (OQ-55b) | yes | — | ≥ 0; a min ≤ max CHECK is not stated by SPEC — S4-T07 decides |
 | currency | text | yes | — | paired with budget amounts |
 | pace | text | yes | — | values **OQ-11e** |
 | party_type | text | yes | — | values **OQ-11e** |
-| party_size | integer (OQ-55) | yes | — | positive |
+| party_size | integer (width OQ-55c) | yes | — | non-negative per convention (L105); a stricter bound is not stated by SPEC |
 | learned | jsonb | no | `{}` | semantics **OQ-19** |
 | accessibility_needs | encrypted text (Laravel encryption) | yes | — | encrypted array of accessibility_feature IDs; **sensitive** |
 | sensitive_diets | encrypted text | yes | — | encrypted array of `SensitiveDiet` codes (celiac, allergy codes, halal, kosher — full code list **OQ-11f**); **sensitive** |
 | created_at, updated_at | timestamptz | — | — | — |
 
-- Encrypted columns: written only with active `sensitive_preferences` consent; nulled on withdrawal; never indexed, cached, audited, embedded or exported to admins.
+- Encrypted columns: written only with active `sensitive_preferences` consent; nulled on withdrawal; never indexed, cached, audited, embedded or exported to admins. Handling in verified owner access/export requests: **OQ-58**.
 - Interests and lifestyle diets use plain tags (types `interest`, `diet`) via taggables.
 - No birth date, address, phone or legal name.
 
@@ -486,7 +505,7 @@ Owning issue **S4-T08** ([SPEC][spec] L216).
 | count | bigint | no | not specified | — |
 | created_at, updated_at | timestamptz | — | — | — |
 
-- Unique bucket **NULLS NOT DISTINCT** (VER-13). SPEC does not enumerate the bucket columns; the natural reading is the non-count dimensions (day, accessibility_feature_id, diet_code, destination) — confirm in S4-T08 under OQ-23.
+- **UNIQUE bucket with NULLS NOT DISTINCT** (L216; support VER-13) — source requirement, preserved. SPEC does **not** enumerate the bucket's column composition. It is unresolved under **OQ-23** (need-stat bucket semantics), and no index definition is approved here.
 - Never linked to a person. Reports hide buckets under 10. Increment/rollup semantics **OQ-23**.
 
 ### trips
@@ -502,10 +521,10 @@ Owning issue **S4-T02**; share columns **S4-T04**; `widget_id` **S5-T01** ([SPEC
 | widget_id | bigint | yes | — | FK → widgets, Stage 5 (OQ-49) |
 | title | text | yes | — | — |
 | start_date, end_date | date | yes | — | CHECK date order |
-| budget_minor | integer (OQ-55) | yes | — | ≥ 0; paired with currency |
+| budget_minor | integer (OQ-55b) | yes | — | ≥ 0; paired with currency |
 | currency | text | yes | — | — |
 | status | text | no | not specified | CHECK `draft`/`planned`/`completed`/`archived` |
-| locale | text | no | — | value domain proposed OQ-54 |
+| locale | text | no | — | representation OQ-54 |
 | notes_ciphertext | text | yes | — | encrypted private notes; **sensitive** |
 | share_token_hash | text | yes | — | **unique**; only the hash |
 | share_enabled_at | timestamptz | yes | — | — |
@@ -526,7 +545,7 @@ Owning issue **S4-T02** (AD28; [SPEC][spec] L220).
 | id | bigint identity | no | PK |
 | trip_id | bigint | no | FK → trips, **CASCADE** (explicit) |
 | destination | text | no | DestinationCode |
-| position | integer (OQ-55) | no | — |
+| position | integer (width OQ-55c) | no | — |
 | created_at, updated_at | timestamptz | — | — |
 
 - Unique (trip_id, destination) and (trip_id, position).
@@ -539,7 +558,7 @@ Owning issue **S4-T02** ([SPEC][spec] L222).
 | --- | --- | --- | --- |
 | id | bigint identity | no | PK |
 | trip_id | bigint | no | FK → trips (true dependent: CASCADE per convention) |
-| day_number | integer (OQ-55) | no | CHECK > 0 |
+| day_number | integer (width OQ-55c) | no | CHECK > 0 ("positive", L222) |
 | date | date | yes | undated itineraries allowed |
 | title | text | yes | — |
 | created_at, updated_at | timestamptz | — | — |
@@ -557,18 +576,18 @@ Owning issue **S4-T02** ([SPEC][spec] L224).
 | trip_day_id | bigint | no | FK → trip_days (true dependent: CASCADE per convention) |
 | itemable_type | text | yes | catalog morph allowlist (published catalog types; exact allowlist confirmed in S4-T02) |
 | itemable_id | bigint | yes | — |
-| position | integer (OQ-55) | no | — |
-| start_time, end_time | time (local) | yes | — |
+| position | integer (width OQ-55c) | no | — |
+| start_time, end_time | civil time of day; representation **OQ-55g** | yes | local times interpreted with `timezone` |
 | timezone | text (IANA) | yes | — |
 | title_snapshot | text | yes | retained when the catalog item becomes unavailable |
 | note_ciphertext | text | yes | encrypted; **sensitive** |
-| estimated_amount_minor | integer (OQ-55) | yes | ≥ 0; paired |
+| estimated_amount_minor | integer (OQ-55b) | yes | ≥ 0; paired |
 | currency | text | yes | — |
 | created_at, updated_at | timestamptz | — | — |
 
 - Unique (trip_day_id, position) with safe reorder (deferrable constraint or two-phase update — S4-T02 implementation); index (itemable_type, itemable_id).
 - Free-form items: null morph. Polymorphic target has no FK; eligibility is rechecked on every read.
-- Note: SPEC lists `start_time`/`end_time` without a type; `time` is the natural reading of a civil time-of-day with a separate timezone — confirm in S4-T02 (OQ-55).
+- Note: SPEC lists `start_time`/`end_time` without a type. Their representation is unresolved (OQ-55g, S4-T02); none is approved here.
 
 ### saved_items
 
@@ -598,9 +617,9 @@ Owning issue **S4-T05**; `widget_id` **S5-T01** ([SPEC][spec] L232). Storage onl
 | widget_id | bigint | yes | FK → widgets, Stage 5 (OQ-49) |
 | trip_id | bigint | yes | FK → trips; same owner, checked in the service |
 | title | text | yes | no automatic sensitive names |
-| locale | text | no | proposed OQ-54 |
-| provider | text | yes | — |
-| model | text | yes | — |
+| locale | text | no | representation OQ-54 |
+| provider | text | yes | source-required processing provenance; visibility, export and backup boundaries **OQ-57** |
+| model | text | yes | as `provider` (OQ-57) |
 | last_message_at | timestamptz | yes | — |
 | retain_until | timestamptz | yes | indexed |
 | explicitly_kept_at | timestamptz | yes | — |
@@ -617,10 +636,10 @@ Owning issue **S4-T05** ([SPEC][spec] L234).
 | --- | --- | --- | --- |
 | id | bigint identity | no | PK |
 | conversation_id | bigint | no | FK → conversations, **CASCADE** (explicit) |
-| sequence_no | integer (OQ-55) | no | — |
+| sequence_no | integer (width OQ-55c) | no | — |
 | role | text | no | CHECK `user`/`assistant`/`tool`/`system` |
 | content_ciphertext | text | no | encrypted; **sensitive** |
-| safe_metadata | jsonb | yes | provider/model, tokens, timestamps, approved catalog refs only |
+| safe_metadata | jsonb | yes | provider/model, tokens, timestamps, approved catalog refs only; provider/model visibility **OQ-57** |
 | created_at, updated_at | timestamptz | — | — |
 
 - Unique (conversation_id, sequence_no).
@@ -634,7 +653,7 @@ Owning issue **S4-T06** ([SPEC][spec] L238).
 | id | bigint identity | no | PK |
 | user_id / visitor_id | bigint | yes | owner XOR |
 | purpose | text | no | CHECK `analytics`/`personalization`/`sensitive_preferences`/`ai_improvement`/`marketing` |
-| policy_version | text (type OQ-55) | no | — |
+| policy_version | representation OQ-55f | no | — |
 | decision | text | no | CHECK `granted`/`withdrawn`/`denied` |
 | recorded_at | timestamptz | no | — |
 | expires_at | timestamptz | yes | — |
@@ -663,8 +682,8 @@ Owning issue **S4-T10** ([SPEC][spec] L240).
 | created_at, updated_at | timestamptz | — | — |
 
 - Index (status, due_at).
-- Owner XOR not stated in SPEC; ownership and claim effects **OQ-22**.
-- After erasure only minimal legally required evidence remains, separate from account data (OQ-20b, OQ-34).
+- Owner XOR **not** stated in SPEC and not assumed; ownership and claim effects **OQ-22**. No ownership constraint is defined here.
+- After erasure only minimal legally required evidence remains, separate from account data (OQ-20b, OQ-34). No erasure-evidence constraint or structure is defined here.
 
 ### widgets
 
@@ -679,8 +698,8 @@ Owning issue **S5-T01** ([SPEC][spec] L236). Admin-only; no business widgets.
 | allowed_origins | jsonb | no | exact HTTPS origins |
 | destination_filters | jsonb | no | — |
 | theme | jsonb | no | allowlisted tokens |
-| default_locale | text | no | proposed OQ-54 |
-| rate_limit_per_minute | integer (OQ-55) | no | positive |
+| default_locale | text | no | representation OQ-54 |
+| rate_limit_per_minute | integer (width OQ-55c) | no | non-negative per convention (L105); a stricter bound is not stated by SPEC |
 | is_active | boolean | no | — |
 | created_at, updated_at, deleted_at | timestamptz | — | `ts`, `sd` |
 
@@ -695,14 +714,14 @@ Owning issue **S5-T05** ([SPEC][spec] L264).
 | --- | --- | --- | --- |
 | id | bigint identity | no | PK |
 | embeddable_type / embeddable_id | text / bigint | no | allowlist: published Business, Place, Experience, Offer, Event |
-| locale | text | no | content language (OQ-54) |
-| chunk_index | integer (OQ-55) | no | — |
-| provider | text | no | `openai` / `gemini` |
-| model | text | no | — |
-| dimensions | integer | no | — |
+| locale | text | no | a published content locale (L272); representation OQ-54 |
+| chunk_index | integer (width OQ-55c) | no | — |
+| provider | text | no | `openai` / `gemini` (L282); source-required provenance, visibility OQ-57 |
+| model | text | no | source-required provenance, visibility OQ-57 |
+| dimensions | integer (width OQ-55c) | no | — |
 | profile_version | text or integer (OQ-15) | no | — |
 | source_hash | text | no | — |
-| content_version | bigint | no | — |
+| content_version | bigint (type not stated by SPEC; records the source `content_version`) | no | — |
 | embedding | vector (dimension strategy **OQ-15**) | no | pgvector |
 | indexed_at | timestamptz | no | — |
 | created_at, updated_at | timestamptz | — | — |
@@ -722,12 +741,12 @@ Owning issue **S5-T07** ([SPEC][spec] L266).
 | widget_id | bigint | yes | FK → widgets (OQ-49) |
 | topic_code | text | no | taxonomy **OQ-11g** |
 | destination | text | yes | DestinationCode |
-| locale | text | no | OQ-54 |
+| locale | text | no | representation OQ-54 |
 | had_results | boolean | no | — |
 | count | bigint | no | — |
 | created_at, updated_at | timestamptz | — | — |
 
-- Unique bucket NULLS NOT DISTINCT (VER-13); SPEC does not enumerate the bucket columns — the natural reading is all non-count dimensions (day, widget_id, topic_code, destination, locale, had_results), confirmed in S5-T07. Index (day, topic_code). No raw question text, person ID, sensitive tag or precise location.
+- **UNIQUE bucket with NULLS NOT DISTINCT** (L266; support VER-13) — source requirement, preserved. SPEC does **not** enumerate the bucket's column composition. It is unresolved under proposed **OQ-60** (related to OQ-11g topic taxonomy and OQ-54 locale representation), and no index definition is approved here. Index (day, topic_code). No raw question text, person ID, sensitive tag or precise location.
 
 ### outbox_events
 
@@ -736,18 +755,19 @@ Owning issue **S1-T19** (P-D20, A-01), Stage 1 ([SPEC][spec] L297).
 | Column | Type | Null | Notes |
 | --- | --- | --- | --- |
 | id | bigint identity | no | PK |
-| event_id | ULID | no | **unique**; idempotency key for consumers and webhook signatures |
-| event_type | text | no | source-defined catalog: `content.published`, `content.updated`, `content.unpublished`, `business.approved`, `business.suspended`; additions require their owning issue |
-| subject_type / subject_id | text / bigint | no (nullability not stated) | allowlisted morph alias |
-| safe_payload | jsonb | no (not stated) | no secrets, credentials, tokens, magic-link URLs, reset secrets or personal data |
+| event_id | ULID (OQ-55a) | no | **unique**; idempotency key for consumers and webhook signatures |
+| event_type | text | no | source-defined catalog: `content.published`, `content.updated`, `content.unpublished`, `business.approved`, `business.suspended`; any other event name requires an approved architecture amendment |
+| subject_type / subject_id | text / bigint | no — NOT NULL (no `?` in L297) | allowlisted morph alias |
+| safe_payload | jsonb | no — NOT NULL (no `?` in L297) | no secrets, credentials, tokens, magic-link URLs, reset secrets or personal data |
 | status | text | no | values **OQ-11h**; lifecycle **OQ-43** |
 | available_at | timestamptz | no | — |
 | published_at | timestamptz | yes | — |
-| attempts | integer (OQ-55) | no | — |
+| attempts | integer (width OQ-55c) | no | default not stated by SPEC |
 | created_at, updated_at | timestamptz | — | — |
 
 - Index (status, available_at).
 - Rows are inserted **inside** the domain transaction (P-D15). Retention and deduplication **OQ-43**. Use by authentication mail **OQ-42**.
+- If OQ-42 concludes that authentication mail should use the outbox with events that lack a subject or a payload, or that need event names beyond the source catalog, that is a **proposed architecture amendment** to L297. The source-defined schema is not modified in anticipation.
 
 ## 6. Package-owned tables with application constraints
 
@@ -776,7 +796,7 @@ Upstream columns named by SPEC: `model_type`/`model_id`, `uuid`, `collection_nam
 
 - Indexes: (business_id, status), (model_type, model_id, collection_name), unique(public_id).
 - Deletion blocked while live data references the file. Morph allowlist: Business, Place, Experience, Event, Offer, User, Widget. Collections: [media-and-storage.md](media-and-storage.md).
-- Note: SPEC marks `alt_text` without `?`; non-null `alt_text` on upload vs "required before publication" is reconciled in S3-T08 (empty translation object permitted at staging, enforced at publication) — implementation detail, not a semantic change.
+- Note: SPEC marks `alt_text` without `?`, so the column is NOT NULL. Separately, localized **cover** alt text is a publication prerequisite (L200), not an upload or submission requirement. The value a NOT NULL `alt_text` holds before its content is complete is an S3-T08 implementation decision within these two constraints; it must not introduce a submission-time requirement.
 
 ### comments
 
@@ -884,10 +904,11 @@ Where a capability needs persistence that is undecided (slug redirects, deletion
 
 ## 10. Failure and concurrency boundaries
 
-- Approval writes lock `approval_requests` and the subject row (`SELECT … FOR UPDATE`) — [moderation-and-publication.md](moderation-and-publication.md).
+- Approval writes lock the request and its subject (L180); the lock implementation is not selected here — [moderation-and-publication.md](moderation-and-publication.md).
+- Protection of shared subject and media records across separate approvals: OQ-14b.
 - Claims lock guest rows before transfer and rely on partial unique indexes for deduplication — [travelers-trips-and-sharing.md](travelers-trips-and-sharing.md).
 - Trip item reordering must not violate unique (trip_day_id, position) mid-update.
-- `content_version` is the optimistic-concurrency token for moderation and for embedding staleness.
+- `content_version` is the source-defined concurrency token for moderation and for embedding staleness; its interaction with instant edits is OQ-56.
 
 ## 11. Security and privacy classification summary
 
@@ -907,12 +928,16 @@ Where a capability needs persistence that is undecided (slug redirects, deletion
 
 ## 13. Applicable unresolved decisions
 
-OQ-06, OQ-08, OQ-09, OQ-10, OQ-11a, OQ-11b, OQ-11c, OQ-11e, OQ-11f, OQ-11g, OQ-11h, OQ-11j, OQ-11k, OQ-12, OQ-15, OQ-16, OQ-18, OQ-19, OQ-20a–d, OQ-21, OQ-22, OQ-23, OQ-24, OQ-31, OQ-37, OQ-39, OQ-40, OQ-41, OQ-42, OQ-43, OQ-44b-LOC, OQ-45, OQ-49, OQ-51, OQ-52, OQ-53.
+OQ-06, OQ-08, OQ-09, OQ-10, OQ-11a, OQ-11b, OQ-11c, OQ-11e, OQ-11f, OQ-11g, OQ-11h, OQ-11j, OQ-11k, OQ-12, OQ-14b, OQ-15, OQ-16, OQ-18, OQ-19, OQ-20a–d, OQ-21, OQ-22, OQ-23, OQ-24, OQ-31, OQ-37, OQ-39, OQ-40, OQ-41, OQ-42, OQ-43, OQ-44b-LOC, OQ-45, OQ-49, OQ-51, OQ-52, OQ-53.
 
-**Proposed new identifiers (not yet in the register):**
+**Proposed new identifiers (not yet in the register; Class B implementation-readiness blockers, not approved answers):**
 
-- **OQ-54** — Value domain of non-user locale columns (`trips.locale`, `conversations.locale`, `widgets.default_locale`, `question_logs.locale`, `embeddings.locale`): content-language set vs regional UI locale set.
-- **OQ-55** — Scalar types not fixed by SPEC: ULID storage representation, integer widths for minor-unit amounts and counters, `elevation_m` and `discount_value` numeric types, `policy_version` type, time-of-day type for trip items.
+- **OQ-54** — Exact representation and normalization of non-user locale columns (`trips.locale`, `conversations.locale`, `widgets.default_locale`, `question_logs.locale`, `embeddings.locale`). Source constraints that stay fixed: content languages es/en/fr; embeddings per published content locale.
+- **OQ-55** (parent) — split into **OQ-55a…OQ-55g** ([§3.6](#36-unresolved-physical-representations-oq-55)).
+- **OQ-56** — Moderated-update concurrency with instant edits.
+- **OQ-57** — Provider/model provenance visibility, export and backup boundaries (`conversations.provider`/`model`, `conversation_messages.safe_metadata`, `embeddings.provider`/`model`).
+- **OQ-58** — Encrypted sensitive preferences in verified owner access and export requests.
+- **OQ-60** — `question_logs` bucket column composition (related to OQ-11g, OQ-54).
 
 ## 14. Related documents and source references
 

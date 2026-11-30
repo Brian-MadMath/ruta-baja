@@ -12,8 +12,8 @@ Columns: [data-model.md](data-model.md). Moderation: [moderation-and-publication
 
 | Contract | Source | Planned issue |
 | --- | --- | --- |
-| Businesses table | AG 5–8; [SPEC][spec] L109 | S1-T17 (foundation), S2-T07 (profiles) |
-| Per-model categories, admin tag dictionary | AG 13–15; L154–156 | S1-T17 (business categories), S2-T03, S2-T04 |
+| Businesses table | AG 5–8; [SPEC][spec] L109 | S1-T17 (complete source-defined schema), S2-T07 (profile behaviour and management interfaces) |
+| Per-model categories, admin tag dictionary | AG 13–15; L154–156 | S1-T17 (business categories with their integrity rules), S2-T03, S2-T04 |
 | Four content types, public places, fixed destinations | AG 16–19; L140–150 | S2-T06, S2-T08…S2-T11 |
 | Strict moderated fields | AG 24–27; L186 | S3-T05, S3-T06 |
 | Opening hours and occurrences | AG 36–39; L148–150, L164 | S2-T01, S2-T10 |
@@ -44,7 +44,8 @@ Columns: [data-model.md](data-model.md). Moderation: [moderation-and-publication
 - Profile edits go through approvals; sign-up approval and profile publication are coordinated.
 - A business sees its own pending profile without public exposure.
 - Business panel: own Business profile, no create or delete (L336).
-- **Amendment P-D14:** S1-T17 delivers the minimum business and business-category foundation required for registration and pending admission in Stage 1; S2-T07 completes profile behaviour. Registration and approval semantics are preserved; no temporary or competing approval mechanism.
+- **Amendment P-D14:** S1-T17 delivers the **complete source-defined `businesses` schema** and the `business_categories` foundation in Stage 1, as required for registration and pending admission. S2-T07 owns profile behaviour and the profile management interfaces; it does not add or split profile columns. Later explicitly approved additive changes (search infrastructure, S5-T04) remain additive. Registration and approval semantics are preserved; no temporary or competing approval mechanism.
+- `summary` and `description` are NOT NULL (L109). Registration input and system-derived values must satisfy them (OQ-39); they are never made nullable and no default content is invented.
 
 ### 4.2 Shared content fields and states
 
@@ -63,6 +64,8 @@ States: `draft` → `in_review` → `published` | `rejected`; `published` → `a
 | `events.venue_place_id` | Same-owner or public Place |
 | Public places | `business_id IS NULL`, admin-managed; businesses cannot claim them by editing a row |
 | All references | Checked for ownership server-side in the action; posted IDs are never trusted as ownership evidence |
+
+**Stage 2 boundary.** Stage 2 catalog resources are draft and internal foundations; nothing is published before Stage 3. Nullable references may stay absent where the source permits it. Where the source requires an **eligible** referenced record (`experiences.place_id`, L144), Stage 2 introduces no temporary reference-validation bypass, and an ineligible record is never accepted as a placeholder. The eligible-reference behaviour activates only once publication and `PublishedCatalog` (S3-T05, S3-T07) exist.
 
 ### 4.4 Place types
 
@@ -100,11 +103,12 @@ Integer minor units with paired currency; price fields per type ([data-model.md]
 - Five separate tables: business, place, experience, offer, event categories.
 - Hierarchical via nullable `parent_id`; self-parenting and cycles rejected.
 - Deletion blocked while referenced (by content or by child categories).
+- Integrity ownership: **S1-T17** implements cycle prevention and deletion guards for `business_categories` in Stage 1 — they are not deferred to Stage 2. **S2-T03** implements them for the other four tables and delivers the category management UI.
 - `slug` unique within its table; `sort_order`, `is_active`, optional `icon`/`color` (representation **OQ-11j**).
 - One primary category per record; other descriptors are tags.
 - Inactive categories: remain valid for existing references; selection of inactive categories for new content is rejected (implementation rule consistent with `is_active`; confirmed in S2-T03).
 
-**Initial data (OQ-40, A-08):** no production category data is approved. The first consumer of initial **business category** data is S1-T11 (registration requires `business_category_id`). The first consumers of the other four taxonomies are S2-T08…S2-T11. Stage 1 and Stage 2 verification uses factories; no production taxonomy data is invented.
+**Initial data (OQ-40, A-08):** no production category data is approved. The first consumer of initial **business category** data is S1-T11 (registration requires `business_category_id`). The first consumers of the other four taxonomies are S2-T08…S2-T11. Stage 1 and Stage 2 verification uses factories. Factory-based tests do not amount to real activation: real business registration requires appropriate active business-category data, which awaits OQ-40. No production categories, tags or accessibility-feature seed data are invented.
 
 ### 4.10 Tags
 
@@ -141,14 +145,14 @@ Slugs are generated (spatie/laravel-sluggable), unique per table, and stay stabl
 | Business | Own content; picks existing taxonomy |
 | Traveler | None (reads only via `PublishedCatalog`) |
 
-Admin-authored publication and self-review: **OQ-09**.
+Admin-authored content and public-place publication workflow: **OQ-09**. Self-review is prohibited absolutely ([SPEC][spec] L176); OQ-09 does not waive it.
 
 ## 7. Workflow responsibilities by stage
 
 | Stage | Responsibility |
 | --- | --- |
 | 1 | Business + business category foundation (S1-T17); registration and pending admission (S1-T11) |
-| 2 | Taxonomies, tags, accessibility catalog, content models, list/view resources and drafts (S2-T01…S2-T11). **Stage 2 does not expose any submission or publication path**; content can exist only in non-public states, and admin publication controls are not exposed until their Stage 3 services exist (A-03). |
+| 2 | Taxonomies, tags, accessibility catalog, content models, list/view resources and drafts (S2-T01…S2-T11). Stage 2 resources are **draft and internal foundations**. **Stage 2 does not expose any submission or publication path**; content can exist only in non-public states, admin publication controls are not exposed until their Stage 3 services exist (A-03), and eligibility-dependent reference rules are not bypassed ([§4.3](#43-ownership-and-reference-rules)). |
 | 3 | Submission, first publication, updates, instant edits, archive/restore, slug redirects, eligibility (S3-T03…S3-T13) |
 
 The final implemented system preserves non-disruptive published-content behaviour: live rows stay published while edits are reviewed.
