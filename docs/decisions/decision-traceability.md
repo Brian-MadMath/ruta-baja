@@ -1,0 +1,340 @@
+# Decision Traceability
+
+> **Status: approved planning reference.** This document traces approved decisions to the architecture documents, implementation issues and verification requirements that carry them. It records no implementation and no verification result: every issue named here is **planned**, and no verification has run. Issue specifications and stage plans referenced by stable ID are written in a later documentation batch.
+
+## 1. Purpose and scope
+
+This is the canonical reference for **where each approved decision lands**. It covers:
+
+- the original grouped architecture decisions of [SPEC][spec] §19;
+- the individual original decisions that SPEC names explicitly;
+- the SPEC v1.2 review resolutions;
+- the PRE-003 task decisions (P-D1…P-D32), gate outcomes (GATE-01…GATE-08) and approved amendments (A-01…A-08), including the accepted Batch 1 corrections (B1-F01…B1-F12);
+- the PRE-001 workflow requirements established by the committed decision-gate template ([TPL][tpl]).
+
+It does **not** restate architecture contracts; those are owned by the documents in `docs/architecture/` and linked from here. Unresolved questions, deferred verification and risks are owned by [open-questions-and-risks.md](open-questions-and-risks.md).
+
+## 2. Source authority
+
+| Rank | Source | Role here |
+| --- | --- | --- |
+| 1 | [SPEC][spec] v1.2 (L5) | Original decision groups (L405–421), explicit individual decisions and v1.2 resolutions (L7–19) |
+| 2 | Operator-approved PRE-003 decisions and amendments | P-D1…P-D32, GATE-01…GATE-08, A-01…A-08, accepted B1-F corrections |
+| 3 | Accepted architecture documents at commit `c415d71` | Where each decision is elaborated |
+| 4 | [SUM][sum] | Supporting context only; never overrides SPEC |
+| 5 | [TPL][tpl] | PRE-001 development and decision-gate workflow |
+| 6 | Repository evidence | Implementation status (none exists yet) |
+
+A discrepancy between a derived document and SPEC or an approved amendment is never resolved silently in favour of the derived document.
+
+## 3. Namespaces
+
+These namespaces are distinct and never interchangeable.
+
+| Namespace | Meaning | Defined by | Example |
+| --- | --- | --- | --- |
+| **AG n–m** | One of the 13 grouped original decision ranges in SPEC §19 (L407–421). The group's listed topics are traceable; the meaning of an individual number inside the range is **not** inferred from list position | SPEC | AG 5–8 |
+| **AD n** | An individual original decision that SPEC names explicitly (Changes table, L11–18) | SPEC | AD49 |
+| **P-D n** | A PRE-003 task decision | Operator | P-D15 |
+| **GATE-nn** | A recorded PRE-003 gate outcome | Operator | GATE-06 |
+| **A-0n** | A final approved PRE-003 amendment | Operator | A-01 |
+| **B1-Fnn** | An accepted Batch 1 corrective finding | Operator | B1-F05 |
+| **PRE-001** | A workflow requirement in the committed TPL | TPL | — |
+| **OQ-nn** | An unresolved implementation decision or open validation | [open-questions-and-risks.md](open-questions-and-risks.md) | OQ-14b |
+| **VER-nn** | A deferred verification requirement | [open-questions-and-risks.md](open-questions-and-risks.md#5-deferred-verification-register) | VER-13 |
+| **RISK-nn** | An identified risk | [open-questions-and-risks.md](open-questions-and-risks.md#6-risk-register) | RISK-04 |
+| **S{n}-T{nn}** | A planned implementation issue; canonical path `docs/issues/stage-{n}/{id}-{slug}.md` | Approved backlog | S1-T19 |
+| **AC-nn** | A PRE-003 task-level acceptance criterion | Operator | AC-36 |
+
+"P-D" never means an original architecture decision, and "AD" never means a PRE-003 decision. The numbers of the 51 original decisions exist only inside their AG groups.
+
+## 4. Original grouped architecture decisions
+
+SPEC §19 (L407–421) records the 51 original decisions **only as 13 grouped ranges**, each with a list of topics. The individual decision records are not available as separate sources. The table below preserves each group's source-defined topics and maps the group as a whole. Where a group lists more topics than decisions (for example AG 13–15 lists four topics for three numbers), no topic is assigned to an individual number.
+
+| Group | Source-defined topics (L409–421) | Primary SPEC sections | Architecture documents | Owning issues (planned) | Planned verification | Related OQs |
+| --- | --- | --- | --- | --- | --- | --- |
+| AG 1–4 | One identity table, user type, Shield and policies, CLI super admin, same-domain panels | §4 L107; §5 L113–126; §3 L99 | [identity-and-authorization.md](../architecture/identity-and-authorization.md), [filament-panels-and-resources.md](../architecture/filament-panels-and-resources.md) | S1-T01, S1-T02, S1-T03, S1-T04 | Cross-panel isolation, type/role drift, super-admin flag not writable (L387, L397); VER-05, VER-17 | OQ-53, OQ-55a |
+| AG 5–8 | Boolean super admin, base role sync, businesses table, abstract resource scoping | §4 L107–109; §5 L124–126; §2 L71 | [identity-and-authorization.md](../architecture/identity-and-authorization.md), [catalog-and-taxonomy.md](../architecture/catalog-and-taxonomy.md), [filament-panels-and-resources.md](../architecture/filament-panels-and-resources.md), [data-model.md](../architecture/data-model.md#businesses) | S1-T02, S1-T03, S1-T05, S1-T17 | Business A/B isolation (L397); base-role sync atomicity | OQ-08, OQ-39, OQ-55d |
+| AG 9–12 | Thin resources with shared schemas, approval registration, PostgreSQL, bigint + public ULID | §2 L71; §4 L105, L109; §1 L43 | [overview.md](../architecture/overview.md), [filament-panels-and-resources.md](../architecture/filament-panels-and-resources.md), [moderation-and-publication.md](../architecture/moderation-and-publication.md), [data-model.md](../architecture/data-model.md) | S0-T03, S1-T05, S1-T11, S1-T16, S1-T18, S3-T04 | PostgreSQL constraint tests; VER-03 | OQ-01, OQ-37, OQ-55a |
+| AG 13–15 | es/en/fr content, translatable tabs, per-model categories, admin tag dictionary | §1 L42; §4 L105; §7 L154–156 | [localization-geography-and-accessibility.md](../architecture/localization-geography-and-accessibility.md), [catalog-and-taxonomy.md](../architecture/catalog-and-taxonomy.md) | S1-T12, S1-T17, S2-T02, S2-T03, S2-T04 | Translation fallback (L402); tag allowlist; VER-18 | OQ-40, OQ-44b-LOC, OQ-54 |
+| AG 16–19 | Four content types, public places, fixed destinations, non-disruptive moderation | §6 L138–150; §7 L158; §8 L168, L184 | [catalog-and-taxonomy.md](../architecture/catalog-and-taxonomy.md), [moderation-and-publication.md](../architecture/moderation-and-publication.md) | S1-T16, S2-T06, S2-T08…S2-T11, S3-T05, S3-T06 | Drafts never leak; rejected change keeps live version (L398) | OQ-06, OQ-11a, OQ-17, OQ-56 |
+| AG 20–23 | Staged edits (now inside `approval_requests`), regional locales, Markdown, split audit and activity | §8 L170–176; §4 L107; §6 L140; §9 L206 | [moderation-and-publication.md](../architecture/moderation-and-publication.md), [localization-geography-and-accessibility.md](../architecture/localization-geography-and-accessibility.md) | S1-T12, S1-T14, S1-T18, S2-T02, S3-T02, S3-T03, S3-T10 | Safe Markdown (L402); VER-15 | OQ-45, OQ-52 |
+| AG 24–27 | Panel auth rules, caching, Bunny native adapter, strict moderated fields | §5 L128–136; §14 L295; §9 L202; §8 L186 | [identity-and-authorization.md](../architecture/identity-and-authorization.md), [infrastructure-and-integrations.md](../architecture/infrastructure-and-integrations.md), [media-and-storage.md](../architecture/media-and-storage.md), [moderation-and-publication.md](../architecture/moderation-and-publication.md) | S1-T06…S1-T09, S3-T06, S3-T09, S6-T02 | Cache isolation (L402); VER-12, VER-16 | OQ-07, OQ-14a, OQ-14b, OQ-25, OQ-25b, OQ-46 |
+| AG 28–31 | Trips/days/items with sharing and `trip_destinations`, optional profiles and tags, MXN/USD/EUR minor units, polymorphic embeddings | §10 L218–228; §10 L214; §7 L164; §13 L264 | [travelers-trips-and-sharing.md](../architecture/travelers-trips-and-sharing.md), [localization-geography-and-accessibility.md](../architecture/localization-geography-and-accessibility.md), [ai-search-and-mcp.md](../architecture/ai-search-and-mcp.md) | S2-T01, S4-T02, S4-T04, S4-T07, S5-T05 | Share links (L400); currency normalization (L402) | OQ-15, OQ-55b, OQ-55g |
+| AG 32–35 | Claimable guests, admin widgets, encrypted opt-in needs with anonymous totals, privacy lifecycle | §10 L210–216; §11 L236–240; §12 L242–260 | [travelers-trips-and-sharing.md](../architecture/travelers-trips-and-sharing.md), [privacy-and-security.md](../architecture/privacy-and-security.md), [ai-search-and-mcp.md](../architecture/ai-search-and-mcp.md) | S4-T01, S4-T06…S4-T12, S5-T01 | Guest claims, erasure, encrypted needs (L399, L401) | OQ-20a–d, OQ-22, OQ-23, OQ-24, OQ-24b, OQ-34, OQ-41, OQ-58 |
+| AG 36–39 | Custom conversations, admin MCP, opening hours and occurrences, admin notes | §11 L232–234; §15 L308; §6 L148–150; §7 L164; §9 L204 | [travelers-trips-and-sharing.md](../architecture/travelers-trips-and-sharing.md), [ai-search-and-mcp.md](../architecture/ai-search-and-mcp.md), [catalog-and-taxonomy.md](../architecture/catalog-and-taxonomy.md), [moderation-and-publication.md](../architecture/moderation-and-publication.md) | S2-T01, S2-T10, S3-T12, S4-T05, S5-T08 | Occurrences, DST (L402); MCP allowlist; VER-09 | OQ-12, OQ-18, OQ-57 |
+| AG 40–43 | Fixed WebP collections, one PWA with default offline trips, deletion lifecycle, notifications, webhooks and outbox | §9 L190–202; §15 L301–306; §12 L253; §14 L297 | [media-and-storage.md](../architecture/media-and-storage.md), [pwa-and-offline-storage.md](../architecture/pwa-and-offline-storage.md), [privacy-and-security.md](../architecture/privacy-and-security.md), [infrastructure-and-integrations.md](../architecture/infrastructure-and-integrations.md) | S1-T19, S3-T08, S4-T11, S6-T04…S6-T06, S6-T14, S6-T15 | Upload attacks, offline purge (L402); VER-08, VER-19 | OQ-11h, OQ-42, OQ-43, OQ-48 |
+| AG 44–47 | Redis, PostgreSQL full-text + pgvector, settings vs secrets, OpenAI/Gemini | §14 L279–295; §13 L264–273 | [infrastructure-and-integrations.md](../architecture/infrastructure-and-integrations.md), [ai-search-and-mcp.md](../architecture/ai-search-and-mcp.md) | S0-T04, S1-T15, S5-T02, S5-T04, S6-T01 | VER-04, VER-07, VER-14 | OQ-02, OQ-16, OQ-33, OQ-44a, OQ-44b, OQ-57 |
+| AG 48–51 | Dual embeddings, single `approval_requests` table, accessibility catalog and pivot, slide-over forms | §13 L272–273; §8 L170; §7 L160–162; §3 L99 | [ai-search-and-mcp.md](../architecture/ai-search-and-mcp.md), [moderation-and-publication.md](../architecture/moderation-and-publication.md), [localization-geography-and-accessibility.md](../architecture/localization-geography-and-accessibility.md), [filament-panels-and-resources.md](../architecture/filament-panels-and-resources.md) | S1-T05, S1-T18, S2-T05, S5-T05, S5-T06 | Dual-provider fallback, version-specific search (L402); VER-11 | OQ-15, OQ-52 |
+
+## 5. Explicit individual decisions
+
+SPEC names individual decisions only in its Changes table (L9–19). Only those mappings are recorded here.
+
+| Decision | Source text (L) | Grounded content | Architecture | Issues |
+| --- | --- | --- | --- | --- |
+| AD28 | L14 Trip sharing; L15 Trip destinations | Revocable read-only share links in Phase 1; the `trip_destinations` table is kept | [travelers-trips-and-sharing.md](../architecture/travelers-trips-and-sharing.md#5-trip-sharing), [data-model.md](../architecture/data-model.md#trip_destinations) | S4-T02, S4-T04 |
+| AD29, AD34, AD50 | L16 Sensitive needs | Encrypted lists of accessibility feature IDs and sensitive diet codes; lifestyle diets as plain tags; anonymous daily need totals. SPEC lists the three numbers together; their individual content is not separated | [privacy-and-security.md](../architecture/privacy-and-security.md#sensitive-preferences), [data-model.md](../architecture/data-model.md#traveler_profiles) | S4-T07, S4-T08 |
+| AD40 | L17 Media | Offer banner, User avatar, `credit` field; sizes 400 / 800 / 1600 / og | [media-and-storage.md](../architecture/media-and-storage.md) | S3-T08 |
+| AD41 | L13 PWA | Cached by default whenever the current owner has at least one trip; nothing cached otherwise | [pwa-and-offline-storage.md](../architecture/pwa-and-offline-storage.md) | S6-T14, S6-T15 |
+| AD43 | L12 Events | Outbox table kept as specified | [infrastructure-and-integrations.md](../architecture/infrastructure-and-integrations.md#transactional-outbox) | S1-T19 |
+| AD49 | L11 Approvals | One `approval_requests` table that also holds the staged payload; `content_revisions` removed | [moderation-and-publication.md](../architecture/moderation-and-publication.md), [data-model.md](../architecture/data-model.md#approval_requests) | S1-T18, S3-T03 |
+
+No other original decision has individual wording in the sources, and none is invented.
+
+## 6. SPEC v1.2 review resolutions
+
+Every row of the Changes table (L9–19), with the superseded v1.1 behaviour that must **not** be revived.
+
+| Area (L) | v1.1 (superseded) | v1.2 (active) | Decision | Lands in | Issues |
+| --- | --- | --- | --- | --- | --- |
+| Approvals (L11) | `content_revisions` plus `approval_requests` | One `approval_requests` table holding the staged payload; `content_revisions` removed | AD49 | [moderation-and-publication.md](../architecture/moderation-and-publication.md); [data-model.md](../architecture/data-model.md#8-explicit-exclusions) lists `content_revisions` as not created | S1-T18 |
+| Events (L12) | Outbox table | Kept as specified | AD43 | [infrastructure-and-integrations.md](../architecture/infrastructure-and-integrations.md#transactional-outbox) | S1-T19 |
+| PWA (L13) | Offline trips only after opt-in on a trusted device | Cached by default when the current owner has at least one trip; nothing otherwise | AD41 | [pwa-and-offline-storage.md](../architecture/pwa-and-offline-storage.md) | S6-T15 |
+| Trip sharing (L14) | No public shares in Phase 1 | Revocable read-only share links in Phase 1 | AD28 | [travelers-trips-and-sharing.md](../architecture/travelers-trips-and-sharing.md#5-trip-sharing) | S4-T04 |
+| Trip destinations (L15) | `trip_destinations` table | Kept as specified | AD28 | [data-model.md](../architecture/data-model.md#trip_destinations) | S4-T02 |
+| Sensitive needs (L16) | One encrypted blob | Encrypted ID and code lists; lifestyle diets as tags; anonymous daily totals | AD29, AD34, AD50 | [privacy-and-security.md](../architecture/privacy-and-security.md#sensitive-preferences) | S4-T07, S4-T08 |
+| Media (L17) | Offer cover and gallery; no avatar; no credit | Offer `banner`, User `avatar`, `credit`; conversions 400 / 800 / 1600 / og | AD40 | [media-and-storage.md](../architecture/media-and-storage.md) | S3-T08 |
+| Naming (L18) | `accessibility_featureables` | `accessibility_featurables` | — | [data-model.md](../architecture/data-model.md#accessibility_featurables) | S2-T05 |
+| Packages (L19) | Watchdog on hold | Watchdog v5 and Facehash listed as found; both still behind a review gate | — | [infrastructure-and-integrations.md](../architecture/infrastructure-and-integrations.md#15-conditional-capabilities), [dependencies-and-compatibility.md](../development/dependencies-and-compatibility.md) | S6-T11, S6-T12 (evaluations); S6-T18, S6-T19 (conditional) |
+
+SUM's "Still open" note that Watchdog and Facehash "could not be found" predates v1.2 and is superseded by L19 and L374–375. SUM's simplified retention statements (for example, transcripts deleted after 90 days) are superseded by SPEC L249.
+
+## 7. PRE-003 decisions
+
+### 7.1 Decision log
+
+| ID | Decision | Primary effect |
+| --- | --- | --- |
+| P-D1 | PRE-003 is documentation and planning only | No application, install or service operation |
+| P-D2 | SPEC v1.2 is authoritative; SUM is supporting | Source ranking (§2) |
+| P-D3 | Preserve both original sources and the updated TPL unchanged | Source preservation |
+| P-D4 | Approved documentation hierarchy and canonical issue naming | `docs/` layout; `docs/issues/stage-N/<id>-<slug>.md` |
+| P-D5 | PostgreSQL and Redis exclusive; SQLite prohibited | [local-environment.md](../development/local-environment.md), [testing-and-quality-gates.md](../development/testing-and-quality-gates.md) |
+| P-D6 | Complete Stage 0–7 backlog documented before Stage 0 | 94 issues |
+| P-D7 | Unresolved material decisions may stay open if recorded and readiness-blocking | [open-questions-and-risks.md](open-questions-and-risks.md) |
+| P-D8 | Dedicated worktrees and task branches; manual operator integration; agent never pushes | [repository-conventions.md](../development/repository-conventions.md#10-git-workflow) |
+| P-D9 | No application tests, installs, provisioning or application development in PRE-003 | Verification deferred (VER) |
+| P-D10 | External issues, milestones and boards belong to PRE-004 | `Repository issue: Unassigned` |
+| P-D11 | The gate approves decomposition and scope freeze before documentation implementation | Batch authorization |
+| P-D12 | No share page cached offline, regardless of ownership | Amends SPEC L304 (§8.2) |
+| P-D13 | `data-model.md` is the canonical complete database dictionary | [data-model.md](../architecture/data-model.md) |
+| P-D14 | Business, category and admission prerequisites in Stage 1; full admission review in Stage 3; no competing admission mechanism | S1-T17, S1-T18, S1-T11, S3-T04 |
+| P-D15 | Activity and outbox events persisted atomically with domain changes; external side effects after commit; reliable outbox before its first consumer | Amends SPEC L182 (§8.1) |
+| P-D16 | Nullable widget associations and FKs added together in Stage 5 by additive migrations | S5-T01 |
+| P-D17 | Activity logging before the first operation that requires it; field auditing and log surfaces later | S1-T14, S3-T02 |
+| P-D18 | Persistent settings infrastructure early; domain settings with first consumers; Settings cluster in Stage 6; no secrets in editable settings | S1-T15, S6-T01 |
+| P-D19 | Impersonation conditional; public sitemap deferred; S3 adapter conditional, not a Bunny replacement; Watchdog and Facehash behind review gates | S6-T11…S6-T13, S6-T17…S6-T19 |
+| P-D20 | Transactional outbox foundation relocated permanently from S3-T01 to S1-T19 | §8.7 |
+| P-D21 | S1-T18 owns the complete `approval_requests` schema; Stage 1 activates only business-signup behaviour | S1-T18 |
+| P-D22 | Review interfaces separated from executable action services | S3-T11 and action issues |
+| P-D23 | Strict media-publication boundary; OQ-14b unresolved; no direct-URL exposure | S3-T08, S3-T09, S3-T05 |
+| P-D24 | Persistent settings introduced alongside their first consumers | Settings first-consumer table |
+| P-D25 | Conditional capability evaluations require decisions; implementation conditional; Blueprint expected; alternative verification needs approval | S6-T11…S6-T13; S0-T07 |
+| P-D26 | Strengthen guest claims, consent ownership, export isolation, deletion replay, Phase 1 provider review, initial catalog indexing, late outbox consumers, business-closure boundaries, production admin security | A-07 |
+| P-D27 | Documentation consistency, issue-reference, traceability and dependency corrections | A-08 |
+| P-D28 | Amended 94-issue decomposition, 129-file inventory, AC-01…AC-38, six-batch strategy, Batch 1 authorization | Planning baseline |
+| P-D29 | Batch 1 and its corrective commit accepted; the 13 architecture documents at `c415d71` are the accepted foundation | Architecture baseline |
+| P-D30 | New open-question entries and readiness clarifications approved; their implementation answers remain unresolved | [open-questions-and-risks.md](open-questions-and-risks.md) |
+| P-D31 | 94-issue, 388-explicit-edge baseline preserved; eligible Place references in S2-T09 handled by an acceptance constraint, not a backward stage dependency | §8.10 |
+| P-D32 | Batch 2 authorized: ten documentation files, two planned commits | This batch |
+
+P-D28 planned 13 commits; preserving the accepted Batch 1 corrective commit makes the anticipated total 14. The final inventory (129 files) and the issue count (94) are unchanged.
+
+### 7.2 Gate outcomes
+
+The gate recorded these outcomes. Where the source of this document does not reproduce the full option text, only the recorded outcome is preserved; no option wording is reconstructed.
+
+| Gate | Recorded outcome | Where it lands |
+| --- | --- | --- |
+| GATE-01 | A, with registration and approval amendments | P-D14, P-D21, A-02 |
+| GATE-02 | A | Recorded outcome only |
+| GATE-03 | A | Recorded outcome only |
+| GATE-04 | A | Recorded outcome only |
+| GATE-05 | B | Recorded outcome only |
+| GATE-06 | No share-page caching | P-D12 |
+| GATE-07 | Canonical database dictionary | P-D13 |
+| GATE-08 | A | Recorded outcome only |
+
+## 8. Approved amendments and clarifications
+
+Each amendment states the original source requirement, the approved replacement or clarification, its reason, and where it lands. "Remaining choices" are unresolved and must not be read as decided.
+
+### 8.1 A-01 — Transactional outbox in Stage 1 (P-D15, P-D20)
+
+| Field | Content |
+| --- | --- |
+| Original | SPEC L182: "Commit. Record the activity, then write outbox events…"; L392 places the outbox in Stage 6 |
+| Approved | Domain changes, required activity entries and required outbox events persist **atomically inside** the domain transaction; external side effects run after commit. The foundation is S1-T19 in Stage 1. OQ-42 does not control its placement |
+| Reason | Writing events after commit can lose them on a crash between commit and write; producers in Stage 1 and 3 need the outbox before Stage 6 |
+| Architecture | [overview.md](../architecture/overview.md#45-transaction-boundaries), [moderation-and-publication.md](../architecture/moderation-and-publication.md#42-approval-transaction-with-amendment-p-d15), [infrastructure-and-integrations.md](../architecture/infrastructure-and-integrations.md#transactional-outbox) |
+| Issues | S1-T19; producers S1-T06, S1-T09, S3-T03…S3-T06, S3-T13; consumers S5-T05, S6-T02, S6-T04…S6-T06 |
+| Acceptance | AC-09, AC-36 |
+| Remaining choices | OQ-11h, OQ-42, OQ-43 |
+
+### 8.2 P-D12 / GATE-06 — No share-page caching
+
+| Field | Content |
+| --- | --- |
+| Original | SPEC L304 lists "share pages of other owners" among never-cached PWA content |
+| Approved | **No** `/t/{token}` share page is cached offline, including the current owner's own shares |
+| Reason | Server-side revocation must take effect immediately (L228, L400) for every viewer of a share page |
+| Architecture | [pwa-and-offline-storage.md](../architecture/pwa-and-offline-storage.md#42-cache-eligibility-and-exclusions), [travelers-trips-and-sharing.md](../architecture/travelers-trips-and-sharing.md#5-trip-sharing) |
+| Issues | S4-T04, S6-T15 |
+| Acceptance | AC-36; verification VER-19 |
+| Remaining choices | OQ-48 (purge and expiry mechanism) |
+
+### 8.3 A-02 — Complete approval foundation in Stage 1 (P-D14, P-D21)
+
+| Field | Content |
+| --- | --- |
+| Original | SPEC L388–389 place businesses and categories in Stage 2 and `approval_requests` in Stage 3 |
+| Approved | S1-T17 delivers the complete source-defined `businesses` schema and the `business_categories` foundation (including cycle prevention and deletion guards); S1-T18 delivers the complete `approval_requests` schema; Stage 1 activates only `business_signup`; Stage 3 owns review and general moderation. No temporary or competing admission mechanism |
+| Reason | Business registration (S1-T11) is a Stage 1 identity deliverable and needs these tables |
+| Architecture | [catalog-and-taxonomy.md](../architecture/catalog-and-taxonomy.md#41-businesses-and-business-profiles), [moderation-and-publication.md](../architecture/moderation-and-publication.md), [data-model.md](../architecture/data-model.md#businesses) |
+| Issues | S1-T11, S1-T17, S1-T18, S2-T03, S2-T07, S3-T03, S3-T04 |
+| Acceptance | AC-09, AC-36 |
+| Remaining choices | OQ-08, OQ-37, OQ-39, OQ-40, OQ-47 |
+
+### 8.4 Early activity logging and settings (P-D17, P-D18, P-D24, A-05)
+
+| Field | Content |
+| --- | --- |
+| Original | SPEC L389 (audits and events in Stage 3); L392 (settings in Stage 6) |
+| Approved | Activity logging (S1-T14) before its first security-sensitive use (S1-T03, S1-T13). Settings infrastructure (S1-T15) early; each settings class and field is introduced by its first actual consumer; S6-T01 completes the Settings cluster. Privacy settings are delivered incrementally by their Stage 4 consumers, not first by S4-T12. No secrets in editable settings |
+| Reason | Privileged operations require audit evidence; consumers need settings before Stage 6 |
+| Architecture | [identity-and-authorization.md](../architecture/identity-and-authorization.md#49-activity-logging-foundation-amendment), [infrastructure-and-integrations.md](../architecture/infrastructure-and-integrations.md#6-persistent-settings) |
+| Issues | S1-T14, S1-T15, S3-T02, S6-T01 and the consumers listed there |
+| Acceptance | AC-36 |
+| Remaining choices | OQ-44a, OQ-44b (parent) and its seven class questions, OQ-45 |
+
+### 8.5 P-D16 — Additive Stage 5 widget associations
+
+| Field | Content |
+| --- | --- |
+| Original | SPEC L236 records `widget_id` on visitors, trips and conversations; L266 on `question_logs`; table creation is otherwise implied by Stage 4 |
+| Approved | The nullable `widget_id` FKs are introduced together with `widgets` in Stage 5 by additive migrations; S5-T01 extends the existing claim, export and erasure contracts |
+| Reason | Widgets are a Stage 5 deliverable; Stage 4 tables must not reference a table that does not yet exist |
+| Architecture | [data-model.md](../architecture/data-model.md#widgets), [ai-search-and-mcp.md](../architecture/ai-search-and-mcp.md#10-widgets) |
+| Issues | S5-T01 |
+| Acceptance | AC-36 |
+| Remaining choices | OQ-49 |
+
+### 8.6 A-06 — Required evaluations, conditional implementations, Blueprint (P-D19, P-D25)
+
+| Field | Content |
+| --- | --- |
+| Original | SPEC L310, L375–376 (Watchdog review gate, Facehash, queued impersonation) |
+| Approved | S6-T11, S6-T12, S6-T13 are **mandatory evaluations**; each may conclude approved, rejected or deferred, and does not require its own approval as an entry prerequisite. S6-T17, S6-T18, S6-T19 are **conditional implementations**, activated only by an explicit approval. An activated implementation becomes a prerequisite of S6-T16 and STAGE-6-EXIT; a rejected or deferred one is inactive and blocks nothing. Blueprint remains expected tooling; any alternative verification workflow needs explicit approval |
+| Reason | Optional capabilities need a recorded decision without forcing installation |
+| Architecture | [infrastructure-and-integrations.md](../architecture/infrastructure-and-integrations.md#15-conditional-capabilities) |
+| Issues | S0-T07, S6-T11…S6-T13, S6-T16, S6-T17…S6-T19 |
+| Acceptance | AC-37 |
+| Remaining choices | OQ-04, OQ-05d, OQ-13, OQ-29 |
+
+### 8.7 P-D20 — Outbox relocation (original-to-final mapping)
+
+| Original planning ID | Final planning ID | Note |
+| --- | --- | --- |
+| S3-T01 (transactional outbox) | **S1-T19** | Permanent. S3-T01 does not exist as an active issue; Stage 3 numbering is S3-T02…S3-T13 (12 issues) |
+
+### 8.8 A-07 — Privacy lifecycle and production security (P-D26)
+
+| Topic | Approved clarification | Architecture | Issues | Remaining choices |
+| --- | --- | --- | --- | --- |
+| Guest claims | Traveler-only; locking, atomic transfer, owner XOR, deduplication, single use, idempotent retry vs replay | [travelers-trips-and-sharing.md](../architecture/travelers-trips-and-sharing.md#guest-claims) | S4-T09 | OQ-22, OQ-24, OQ-24b |
+| Consent ledger | Append-only evidence with authorized transfer, anonymization and erasure exceptions | [privacy-and-security.md](../architecture/privacy-and-security.md#43-consent) | S4-T06, S4-T09, S4-T11 | OQ-24, OQ-55f |
+| Export isolation | Owner's records only; claimed data under new owner; erased data not resurrected | [privacy-and-security.md](../architecture/privacy-and-security.md#5-privacy-requests-and-export) | S4-T10, S5-T01 | OQ-22, OQ-58 |
+| Deletion replay | Must be resolved before S4-T11 is Ready | [privacy-and-security.md](../architecture/privacy-and-security.md#8-backups-and-deletion-replay) | S4-T11, S6-T07, S6-T16 | OQ-41 |
+| Phase 1 provider review | Required before real external catalog processing | [ai-search-and-mcp.md](../architecture/ai-search-and-mcp.md#41-phase-1-provider-review-oq-33) | S5-T02, S5-T05 | OQ-33 |
+| Initial indexing and late consumers | Existing eligible content backfilled; events never silently discarded | [ai-search-and-mcp.md](../architecture/ai-search-and-mcp.md#71-initial-indexing-amendment), [infrastructure-and-integrations.md](../architecture/infrastructure-and-integrations.md#consumer-lifecycle) | S5-T05, S1-T19 | OQ-43 |
+| Business closure | Not part of traveler erasure | [privacy-and-security.md](../architecture/privacy-and-security.md#6-account-deletion-and-erasure) | S3-T04, S4-T11 | OQ-21 |
+| Production admin security | The decided hardening must be enforced and verified at release | [identity-and-authorization.md](../architecture/identity-and-authorization.md#411-production-admin-hardening) | S7-T04 | OQ-28 |
+
+Acceptance: AC-36. The Phase 1 provider review is a Phase 1 requirement, not a Phase 2 follow-up; mocks and fakes do not establish provider acceptance.
+
+### 8.9 A-03, A-04, A-08 — Interfaces, media and consistency
+
+| Amendment | Original | Approved | Architecture | Issues | Remaining choices |
+| --- | --- | --- | --- | --- | --- |
+| A-03 (P-D22) | SPEC L87, L95 (approval surfaces) | Review interfaces separated from executable actions; each action is exposed only by the issue owning its service; private-storage safeguards before media activation | [moderation-and-publication.md](../architecture/moderation-and-publication.md#6-ownership-and-action-sequencing) | S3-T04…S3-T06, S3-T08, S3-T11, S3-T13 | — |
+| A-04 (P-D23) | SPEC L202 (storage flow) | Unapproved media inaccessible to unauthorized users, including through direct object URLs; promotion protocol unresolved | [media-and-storage.md](../architecture/media-and-storage.md#promotion-invariants) | S3-T05, S3-T08, S3-T09 | OQ-14a, OQ-14b |
+| A-08 (P-D27) | — | Corrected commit counts, taxonomy initialization (OQ-40), grouped decision references (AG), stage/readiness distinctions, substantive verification | This document; [catalog-and-taxonomy.md](../architecture/catalog-and-taxonomy.md#49-category-taxonomies) | S1-T11, S2-T03 | OQ-40 |
+
+The media amendment constrains every protocol; it does **not** select a promotion algorithm, lock implementation, persistence structure or storage product.
+
+### 8.10 Accepted Batch 1 corrections (B1-F01…B1-F12, P-D29, P-D30)
+
+These corrections clarified ambiguities in the derived architecture. None selects an implementation algorithm; each unresolved part became an open question.
+
+| Finding | Clarified contract | Architecture | Open question |
+| --- | --- | --- | --- |
+| B1-F01 | Stale `base_version` rejected; approval merge never overwrites instant-edited availability; interim rule: stale approval fails | [moderation-and-publication.md](../architecture/moderation-and-publication.md#43-moderation-concurrency-and-instant-edits) | OQ-56 |
+| B1-F02 | Admission diagram corrected; rejection by request kind; self-review absolute | [moderation-and-publication.md](../architecture/moderation-and-publication.md#44-rejection) | OQ-59, OQ-09 |
+| B1-F03 | Claims traveler-only; Stage 1 auth without claims; S1-T10 logging sequencing; fail-closed sessions | [identity-and-authorization.md](../architecture/identity-and-authorization.md#74-guest-claim-integration) | OQ-24b, OQ-46 |
+| B1-F04 | No XOR on `privacy_requests`; shared caches vs offline exception | [privacy-and-security.md](../architecture/privacy-and-security.md#41a-caches) | OQ-22 |
+| B1-F05 | Shared subject/media concurrency; four promotion concerns; payload update-only | [media-and-storage.md](../architecture/media-and-storage.md#promotion-invariants) | OQ-14b, OQ-52 |
+| B1-F06 | `?` nullability convention; OQ-55 split; bucket composition open | [data-model.md](../architecture/data-model.md#36-unresolved-physical-representations-oq-55) | OQ-23, OQ-54, OQ-55a–g, OQ-60 |
+| B1-F07 | Business and Account resource matrices | [filament-panels-and-resources.md](../architecture/filament-panels-and-resources.md#9-resource-matrix) | — |
+| B1-F08 | Business eligibility events and index lifecycle; five source event names only | [ai-search-and-mcp.md](../architecture/ai-search-and-mcp.md#72-eligibility-events-and-index-lifecycle) | OQ-43, OQ-25b |
+| B1-F09 | Honeypot, accessibility "any edit", external-I/O timing, offline staleness, OQ-40 factories | Several | OQ-40 |
+| B1-F10 | Provider/model selection vs stored provenance | [privacy-and-security.md](../architecture/privacy-and-security.md#10-security-controls) | OQ-57 |
+| B1-F11 | Sensitive arrays never exported to admins; owner export undecided | [privacy-and-security.md](../architecture/privacy-and-security.md#5-privacy-requests-and-export) | OQ-58 |
+| B1-F12 | S1-T17 owns the complete business schema; no Stage 2 eligibility bypass | [catalog-and-taxonomy.md](../architecture/catalog-and-taxonomy.md#43-ownership-and-reference-rules) | OQ-39, OQ-40 |
+
+### 8.11 P-D31 — S2-T09 eligible-reference acceptance constraint
+
+| Field | Content |
+| --- | --- |
+| Original | SPEC L144: a linked Place must be eligible and same-owner or public |
+| Approved | S2-T09 establishes the Experience schema and authorized draft behaviour. A linked Place must satisfy the eligibility and ownership rules; until the Stage 3 services exist, the nullable `place_id` may stay unset. No temporary eligibility bypass. **No Stage 3 prerequisite is added to S2-T09**; the later publication and eligibility issues (S3-T05, S3-T07) activate the complete behaviour |
+| Reason | Preserves the source rule without a backward stage dependency |
+| Architecture | [catalog-and-taxonomy.md](../architecture/catalog-and-taxonomy.md#43-ownership-and-reference-rules), [data-model.md](../architecture/data-model.md#experiences) |
+| Issues | S2-T09 (acceptance constraint for its future specification), S3-T05, S3-T07 |
+| Acceptance | AC-16, AC-27 |
+
+## 9. PRE-001 workflow traceability
+
+These are the workflow requirements of the committed [TPL][tpl]. Individual PRE-001 decision wording is not available and is not reconstructed; each row cites the TPL section that establishes the requirement.
+
+| Requirement | TPL section | Elaborated in |
+| --- | --- | --- |
+| Dedicated task worktree; primary checkout read-only for agent work | C3 | [repository-conventions.md](../development/repository-conventions.md#10-git-workflow) |
+| Task branch prefix `agent/` | PROJECT SETTINGS | [repository-conventions.md](../development/repository-conventions.md#10-git-workflow) |
+| Commit only on the task branch; never push, tag, open pull requests or rewrite reported commits | C4 | [repository-conventions.md](../development/repository-conventions.md#10-git-workflow) |
+| Manual integration by the operator; pull request message written by the gate | §7.1 Lifecycle, §11.1 | [issue-driven-development.md](../development/issue-driven-development.md) |
+| PostgreSQL only; Redis for cache, queues, sessions; SQLite not supported | PROJECT SETTINGS; §7 Data services; C7 | [local-environment.md](../development/local-environment.md) |
+| Verified, disposable, isolated test services | C7 | [testing-and-quality-gates.md](../development/testing-and-quality-gates.md) |
+| Documentation-first gate before Stage 0 | §6 Documentation gate | [issue-driven-development.md](../development/issue-driven-development.md) |
+| Issue-driven documentation; one canonical specification per issue; stable planning IDs | §7.1; C8 | [issue-driven-development.md](../development/issue-driven-development.md) |
+| Documentation bootstrap exception | C8 | [repository-conventions.md](../development/repository-conventions.md#9-documentation) |
+| External planning operations need separate authorization | §7.1 External planning tools; C8 | [issue-driven-development.md](../development/issue-driven-development.md) |
+| Boost and Blueprint boundaries; never assume installation | §2 Bootstrap; C5; C14 | [dependencies-and-compatibility.md](../development/dependencies-and-compatibility.md) |
+| Evidence-based acceptance; unexecuted checks are unverified | §10; §11; C7.25 | [testing-and-quality-gates.md](../development/testing-and-quality-gates.md) |
+| Checkpoint and context hygiene | §4; C12 | [issue-driven-development.md](../development/issue-driven-development.md) |
+| Desktop review and series patches | §8.4; C13 | [issue-driven-development.md](../development/issue-driven-development.md) |
+| Task tiers, Blueprint and security-audit triggers | §5; §8.5; §8.6 | [testing-and-quality-gates.md](../development/testing-and-quality-gates.md) |
+
+The committed TPL's PROJECT SETTINGS block keeps `{{FILL}}` placeholders for project-specific values (for example the base branch, tracker URL and PostgreSQL version). Those values are established by the operator, not inferred from this repository. The fixed values used here are the task branch prefix (`agent/`), the agent prompt language (English), the stack, and the data services.
+
+## 10. Coverage and limitations
+
+| Coverage level | Decisions |
+| --- | --- |
+| **Complete traceability** (source text, architecture, issues, verification) | AD28, AD29/AD34/AD50, AD40, AD41, AD43, AD49; every v1.2 resolution; P-D12…P-D27; A-01…A-08; B1-F01…B1-F12; P-D31 |
+| **Group-level traceability only** | The 51 original decisions, through AG 1–4 … AG 48–51; individual meanings are not separated |
+| **Recorded outcome only** | GATE-02, GATE-03, GATE-04, GATE-05, GATE-08 |
+| **Deferred implementation evidence** | Every decision: no issue is implemented, accepted or verified |
+| **Open implementation choices** | Listed per decision above and owned by [open-questions-and-risks.md](open-questions-and-risks.md) |
+| **Process decisions** (no architecture landing) | P-D1…P-D11, P-D28…P-D30, P-D32 |
+
+To trace a requirement into a future issue specification: find the AG group or amendment, follow its architecture document for the contract, use the issue ID for ownership, and take the open questions and VER items that the issue must resolve or satisfy from the register.
+
+## 11. Related documents
+
+[open-questions-and-risks.md](open-questions-and-risks.md) · [overview.md](../architecture/overview.md) · [issue-driven-development.md](../development/issue-driven-development.md) · [dependencies-and-compatibility.md](../development/dependencies-and-compatibility.md)
+
+[spec]: <../BajaTravel — Phase 1 Architecture Specification.2.md>
+[sum]: <../Travel Assistant — Admin Architecture Summary.md>
+[tpl]: <../../decision-gate-template-filament5-boost.md>
