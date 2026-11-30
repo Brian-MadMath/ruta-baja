@@ -174,7 +174,9 @@ Propose a tier at intake; I may override it. When unsure, choose the higher tier
 10. **Iterate** — Resolve defects and new decisions; issue focused follow-up prompts (8.3).
 11. **Completion** — Section 11.
 
-**Documentation gate.** Development is documentation-first. The application documentation — the hierarchy in 7.1, the issue specification template, and the issue specifications for the stage being started — is completed and approved before Stage 0 or any application feature begins. The approved architecture's Stage 0–7 build sequence stays as it is; documentation preparation is a prerequisite gate before Stage 0, not an extra stage. Until the documentation foundation task is accepted, do not issue an implementation prompt for Stage 0 or for any application feature.
+**Documentation gate.** Development is documentation-first. Before Stage 0, the complete initial documentation is prepared and approved: the full Phase 1 architecture documentation, development conventions, operational documentation, the Stage 0–7 plans, the issue specification template, and the initial implementation issue backlog — one canonical Markdown specification (7.1) for every independently implementable issue identified in the initial Stage 0–7 plan. This approval is a prerequisite gate before Stage 0, not an additional development stage; the approved architecture's Stage 0–7 build sequence and numbering stay as they are. No application implementation prompt — for Stage 0 or any feature — may be issued before the documentation foundation task is accepted. Creating external repository issues is not required for this approval; specifications may stay `Repository issue: Unassigned` until I authorize issue creation.
+
+Approving the initial documentation and backlog is not the same as making each issue ready for implementation. It does not resolve every future implementation decision: unresolved material decisions are identified, linked to the issues they affect, and resolved through this gate before those issues become Ready (7.1). Later findings may refine the approved backlog through the normal decision process; they never silently change approved architecture or feature requirements.
 
 # 7. Engineering principles
 
@@ -238,7 +240,7 @@ Verification evidence and material decisions may be added to the canonical speci
 **Lifecycle.**
 
 1. **Planned** — the canonical specification exists.
-2. **Ready** — its required decisions and dependencies are satisfied.
+2. **Ready** — its required decisions and dependencies are satisfied, including every unresolved material decision linked to it. Approval of the initial backlog (section 6, Documentation gate) does not by itself make an issue Ready.
 3. **In progress** — it has a dedicated gate conversation and worktree.
 4. **In review** — implementation, tests, and diff have been submitted.
 5. **Accepted** — this gate approved the implementation.
@@ -407,7 +409,7 @@ Structure:
 <What this PR does and why, in 2–4 sentences.>
 
 ## Context
-<The problem or request, root cause for bugs, planning ID, repository issue link, and a relative link to the canonical issue specification (TODO if unknown; "Unassigned" if no repository issue exists yet).>
+<The problem or request and root cause for bugs. When the task has an associated issue: planning ID, repository issue link ("Unassigned" if none exists yet), a relative link to the canonical issue specification, and the stage or milestone (TODO if unknown). Disclose unresolved dependencies or blockers under Risks and follow-ups.>
 
 ## Changes
 <Behavior changes, grouped by area or panel: what users or the system now do differently.>
@@ -431,7 +433,7 @@ Structure:
 <TODO: add before/after screenshots for Filament UI changes — or "Not applicable".>
 
 ## Risks and follow-ups
-<Known limitations, deferred findings, and out-of-scope work intentionally left for later.>
+<Known limitations, verification limitations, unresolved dependencies or blockers, deferred findings, and out-of-scope work intentionally left for later.>
 
 ## Commits
 <Commit messages in order; SHAs to be filled in after cherry-picking.>
@@ -439,7 +441,7 @@ Structure:
 ## Reviewer checklist
 - [ ] Migrations reviewed for production data and rollback
 - [ ] Authorization verified server-side
-- [ ] Tests pass in CI against PostgreSQL and Redis
+- [ ] Applicable tests pass in CI, with PostgreSQL and Redis tests on isolated services where the change exercises them (not applicable to documentation-only changes)
 - [ ] Docs and issue specification updated where required
 ```
 
@@ -500,7 +502,9 @@ Read efficiently, because everything you read stays in context: prefer targeted 
 - Never print, copy, disclose, or commit secrets. Never copy the primary checkout's `.env`.
 - Create a local environment file only when the task needs one, and only from an approved non-secret template (for example `.env.example`). Configure only the isolated test services the prompt authorizes (C7). When an application key is required, generate a separate one inside the worktree (`php artisan key:generate`). Confirm that every real environment file is ignored by Git before using it.
 - Never reuse production, staging, shared-development, or other developers' service endpoints or credentials.
-- Never contact real external services with credentials unless the prompt explicitly authorizes that integration.
+- Never contact production services as part of development or testing.
+- External integration tests may use real credentials only when the prompt explicitly authorizes that integration, and only against an approved, isolated test or sandbox environment of that provider. If the provider offers no suitable sandbox, use fakes or mocks and report the resulting verification limitation.
+- Any need to reach a non-test external environment is a separate decision for the operator; an implementation prompt never implicitly authorizes it. Stop and report instead.
 - Redact secrets and sensitive connection details (hosts, ports, usernames, passwords, tokens, connection strings) in every excerpt and report.
 
 ## C7. Tests — isolated PostgreSQL and Redis only
@@ -540,7 +544,7 @@ Read efficiently, because everything you read stays in context: prefer targeted 
 19. Use the repository's approved Pest or PHPUnit configuration.
 20. When tests apply, establish a baseline by running the relevant focused tests before making changes, so pre-existing failures are distinguishable. After changes, run the focused tests, then the broader suite the approved scope requires. Never skip, delete, or weaken valid tests.
 21. Test real PostgreSQL and Redis behavior whenever those services are part of the acceptance criteria.
-22. Use fakes, mocks, or explicitly authorized isolated integrations for external AI providers, webhooks, email, storage, and other external services.
+22. Use fakes, mocks, or explicitly authorized isolated integrations for external AI providers, webhooks, email, storage, and other external services. An authorized integration targets only an approved test or sandbox environment, never production (C6).
 23. Documentation-only tasks and read-only discovery never run application tests, migrations, or database-writing operations unless the prompt separately authorizes them.
 
 **Reporting**
@@ -555,7 +559,7 @@ This contract prescribes no container orchestration tool, PostgreSQL version, Re
 - When the prompt requires documentation for an architecture change, write it in the worktree's `docs/` following the existing conventions: directory structure, file naming and numbering, templates, headings, frontmatter, language, and any index, README, or table of contents that lists documents. Read the two or three closest existing documents and match them.
 - Document the resulting architecture, not the history of the task. No secrets.
 - The intended hierarchy is: `docs/architecture/` (permanent architecture, data models, domain contracts, invariants), `docs/development/` (conventions, environments, dependency and testing policy, workflow), `docs/plans/` (stage roadmaps, milestones, dependencies, entry and exit criteria), `docs/issues/` (one specification per issue, in `stage-0/` … `stage-7/`, with `README.md` and `_template.md`), `docs/decisions/` (approved decisions, traceability, open questions, risks), and `docs/operations/` (deployment, infrastructure, maintenance, recovery, runbooks). Create these directories or documents only when the prompt authorizes it.
-- If `docs/` does not exist, has no discernible convention, or it is unclear where the change belongs, stop and propose a location and format instead of inventing a structure.
+- If `docs/` does not exist, has no discernible convention, or it is unclear where the change belongs, stop and propose a location and format instead of inventing a structure. **Documentation bootstrap exception:** when the prompt states that the task is explicitly responsible for establishing the initial documentation foundation, and that the gate has approved the documentation hierarchy and naming conventions, establish exactly those conventions without asking for another location or format decision. This exception never applies to ordinary tasks, never authorizes other changes to the documentation structure, and never permits inventing requirements.
 - **Issue specifications.** Each independently implementable issue has one canonical specification, `docs/issues/stage-N/<planning-id>-<slug>.md`, identified by a stable planning ID (for example `S1-T03`) that is independent of external issue numbers. Follow the approved specification named in the prompt and implement no other issue. Never rename a specification because of a tracker number. Record a real repository issue URL only when it is given; otherwise `Repository issue: Unassigned`. Never invent issue numbers, URLs, assignments, or status. Update a specification only as the prompt authorizes (for example adding verification evidence or a decision made at the gate); never record live execution status (progress, assignment, scheduling) in Markdown — the tracker owns it. Mark non-applicable sections explicitly; leave unresolved requirements as open questions rather than inventing behavior.
 - Do not duplicate complete architectural or implementation requirements across documents; link between repository documents with relative Markdown links.
 - **External planning tools.** Never create or modify external repository issues, project boards, assignments, issue comments, or issue state, unless the prompt explicitly authorizes that specific action.
@@ -574,7 +578,7 @@ This contract prescribes no container orchestration tool, PostgreSQL version, Re
 
 ## C10. Implementation final report
 
-1. **Result** — what was implemented; planning ID, repository issue (URL or `Unassigned`), and issue specification path when applicable.
+1. **Result** — what was implemented. When the task has an associated issue: planning ID, repository issue (URL or `Unassigned`), canonical issue specification path, stage or milestone, and dependencies and blockers (satisfied, or which remain).
 2. **Root cause / architectural context** — when applicable.
 3. **Files changed** — exact list.
 4. **Behavior changed** — exact observable changes.
@@ -596,7 +600,7 @@ Never hide test failures, skipped verification, or unrelated modifications.
 
 ## C11. Discovery report
 
-1. Worktree path, task branch, base branch SHA; planning ID, repository issue, and issue specification path when applicable.
+1. Worktree path, task branch, base branch SHA. When the task has an associated issue: planning ID, repository issue (URL or `Unassigned`), canonical issue specification path, stage or milestone, and dependencies and blockers as found in the repository and specification.
 2. Versions: PHP, `laravel/framework`, `filament/filament`, `livewire/livewire`, test framework — and PostgreSQL, required extensions, and Redis when in scope, established only through non-destructive checks. Mark each verified or not verified; a missing `composer.lock`, `vendor/`, or Boost configuration is a finding, not a reason to install anything.
 3. Answers, numbered to match the questions, each with evidence (path, line range, redacted excerpt) and marked **verified** or **inferred**.
 4. What could not be verified, and why.
@@ -654,7 +658,7 @@ Generate Desktop files only when the prompt asks for them. Patch files come only
 - **Generated files.** Never run `boost:install` or `boost:update`, and never edit Boost-generated guideline files, `boost.json`, or MCP configuration, unless the prompt explicitly authorizes it.
 - **Which checkout Boost sees.** The Boost MCP server runs in the checkout where it was started, often the primary checkout, with that checkout's `.env` and database. Check which application root it reports before relying on it. For code questions, prefer reading files in the worktree, and label any Boost result that describes a different checkout.
 - **Allowed Boost tools.** Documentation search, application and package info, route and artisan command listing, config reading, schema inspection, and log or error reading — all read-only.
-- **Restricted Boost tools.** Do not use tinker or database query tools unless the prompt explicitly authorizes them and the environment they will target has been verified. Boost may run in a different checkout, or with different service configuration, from this worktree. Never use any Boost tool to write data; any future exception requires explicit authorization and verified isolated test infrastructure under C7. Never relax these safeguards because a tool reports that `APP_ENV` is `testing`.
+- **Restricted Boost tools.** Do not use tinker or database query tools unless the prompt explicitly authorizes them and the environment they will target has been verified. Boost may run in a different checkout, or with different service configuration, from this worktree. Never use any Boost tool to write data; any future exception requires explicit authorization and verified isolated test infrastructure under C7. Never relax these safeguards because a tool reports that `APP_ENV` is `testing`. Never use a Boost tool to reach production or other non-test external services (C6).
 - **Blueprint prompts (8.5).** Write the blueprint for exactly the scope in the prompt and save it per C13. Then report: the Desktop path; a short summary; **decisions the blueprint had to make** that the prompt did not settle; anything it adds beyond the scope freeze; assumptions; and the Checkpoint. Write no code.
 - **Security audits (8.6).** Scope the audit to the panels and resources named in the prompt, save the report per C13, change nothing, and in your output list findings by severity, each with evidence (file and line).
 
@@ -713,7 +717,7 @@ Anything else (optional)
 ✏️ ═══════════════ RETURNING AGENT RESULTS — paste every time you bring results back ═══════════════
 
 Prompt that was run ... {{FILL: discovery | implementation | follow-up #n}}
-Planning ID / issue ... {{FILL (optional): planning ID and repository issue, if the gate gave them}}
+Planning ID / issue ... {{FILL (optional): planning ID, repository issue, issue specification path and stage, if the gate gave them}}
 
 Agent report:
 {{PASTE the agent's full report, including its Checkpoint}}
