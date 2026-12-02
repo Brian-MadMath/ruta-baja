@@ -1,6 +1,6 @@
 # Phase 1 Roadmap and Dependency Graph
 
-> **Status: approved planning baseline.** This document plans work; it records no implementation. No issue is Ready, in progress, accepted or integrated, and no application, dependency or service exists. Individual issue specifications are written in later documentation batches; their paths below are plain text until the files exist.
+> **Status: approved planning baseline.** This document plans work; it records no implementation. No issue is Ready, in progress, accepted or integrated. At the accepted repository baseline no application and no resolved application dependency set exist, and no project-specific operational PostgreSQL or Redis service environment has been verified (this records what has been verified, not that local services are absent). Individual issue specifications are written in later documentation batches; their paths below are plain text until the files exist.
 
 ## 1. Purpose and source authority
 
@@ -215,7 +215,7 @@ S7-T05|M|release-bootstrap-and-runbook-finalization|S7-T01,S7-T02,S7-T03,S7-T04
 
 ## 9. Conditional dependency and activation rules
 
-Machine-checkable rules, kept separate from the base graph. Schema: `OPTIONAL|issue|prerequisite|deciding question` (the edge exists only when the question establishes it) and `ACTIVATION|implementation|evaluation` (the conditional implementation exists in the dependency structure only after the evaluation approves it).
+Machine-checkable rules, kept separate from the base graph. Schema: `OPTIONAL|issue|prerequisite|deciding question` (the edge exists only when the question establishes it) and `ACTIVATION|implementation|evaluation` (the conditional implementation is activated only after the evaluation approves it). Dormant conditional implementations remain nodes of the **structural** graph with their own prerequisite and stage-entry edges; what activation adds is their place in the mandatory path (S6-T16 and STAGE-6-EXIT) and in the executable order.
 
 <!-- conditional-rules:start -->
 ```text
@@ -237,55 +237,156 @@ Rules:
 
 ## 10. Dependency validation procedure
 
-The procedure below runs with the Python standard library, writes nothing, and reads only this document and the register. Run it from the repository root:
+The procedure below runs with the Python standard library, is **read-only** (it writes no file) and reads only this document and the register. Run it from the repository root:
 
 ```bash
 python3 -I - docs/plans/README.md docs/decisions/open-questions-and-risks.md < <(sed -n '/^<!-- validator:start -->$/,/^<!-- validator:end -->$/p' docs/plans/README.md | sed '1,2d;$d' | sed '$d')
 ```
 
+Optional arguments, appended after the register path, select one scenario and the output form:
+
+| Argument | Effect |
+| --- | --- |
+| `--activate S6-T17` (repeatable) | Treats that conditional implementation as activated; any CI not named stays dormant |
+| `--optional OQ-45` (repeatable) | Treats the optional edge decided by that question as established |
+| `--json` | Writes the complete machine-readable representation (all 94 issue objects and the selected scenario) to standard output instead of the summary |
+
+The default scenario has every CI dormant and no optional edge. Redirecting standard output is the operator's choice; no generated file is committed.
+
+<!-- validator:start -->$/,/^<!-- validator:end -->$/p' docs/plans/README.md | sed '1,2d;$d' | sed '$d')
+```
+
 <!-- validator:start -->
 ```python
-import sys, re, json, itertools, graphlib
-readme, register = sys.argv[1], sys.argv[2]
+import sys, re, json, heapq, itertools
+# Approved planning baseline (P-D1...P-D36). Changing any value requires a gate decision.
+BASELINE = dict(
+    issues=94, per_stage=[8, 19, 11, 12, 12, 8, 19, 5], classes={'M': 88, 'CE': 3, 'CI': 3},
+    edges=388, nodes=111, scenarios=32, gated_base=581,
+    optional={('S1-T11', 'S1-T14', 'OQ-45'), ('S6-T01', 'S3-T02', 'OQ-44a')},
+    activation={'S6-T17': 'S6-T13', 'S6-T18': 'S6-T11', 'S6-T19': 'S6-T12'},
+    evaluation_outcomes={('OQ-05d', 'S6-T13')})
+USAGE = 'arguments: README REGISTER [--activate CI-ID]... [--optional OQ-ID]... [--json]'
+args = sys.argv[1:]
+if len(args) < 2:
+    sys.exit(USAGE)
+readme, register, rest = args[0], args[1], args[2:]
+sel_activate, sel_optional, emit_json, k = [], [], False, 0
+while k < len(rest):
+    if rest[k] == '--json':
+        emit_json, k = True, k + 1
+    elif rest[k] in ('--activate', '--optional') and k + 1 < len(rest):
+        (sel_activate if rest[k] == '--activate' else sel_optional).append(rest[k + 1]); k += 2
+    else:
+        sys.exit('unknown argument %r; %s' % (rest[k], USAGE))
+errors = []
+def check(ok, msg):
+    if not ok: errors.append(msg)
+def stop_on_errors():
+    if errors:
+        print('VALIDATION FAILED (%d violation(s)):' % len(errors), file=sys.stderr)
+        for e in errors: print('  - ' + e, file=sys.stderr)
+        sys.exit(1)
 doc = open(readme, encoding='utf-8').read()
 def block(name):
-    m = re.search(r'<!-- %s:start -->\n```text\n(.*?)\n```\n<!-- %s:end -->' % (name, name), doc, re.S)
-    return [l for l in m.group(1).splitlines() if l.strip()]
-rows = [l.split('|') for l in block('canonical-graph')]
+    found = re.findall(r'<!-- %s:start -->\n```text\n(.*?)\n```\n<!-- %s:end -->' % (name, name), doc, re.S)
+    if len(found) != 1:
+        errors.append('expected exactly one %s block, found %d' % (name, len(found))); stop_on_errors()
+    return [l for l in found[0].splitlines() if l.strip()]
+# 1. Canonical graph rows
 issue = {}
-for i, c, slug, deps in rows:
-    assert i not in issue, 'duplicate ' + i
+for line in block('canonical-graph'):
+    f = line.split('|')
+    if (len(f) != 4 or not re.fullmatch(r'S[0-7]-T\d\d', f[0]) or f[1] not in ('M', 'CE', 'CI')
+            or not re.fullmatch(r'[a-z0-9]+(-[a-z0-9]+)*', f[2])
+            or not re.fullmatch(r'-|S[0-7]-T\d\d(,S[0-7]-T\d\d)*', f[3])):
+        errors.append('malformed graph row: ' + line); continue
+    i, c, slug, deps = f
+    check(i not in issue, 'duplicate issue ' + i)
+    dl = [] if deps == '-' else deps.split(',')
+    check(len(dl) == len(set(dl)), 'duplicate prerequisite listed in ' + i)
     issue[i] = dict(id=i, stage=int(i[1]), classification=c, slug=slug,
                     path='docs/issues/stage-%s/%s-%s.md' % (i[1], i, slug),
-                    depends_on=[] if deps == '-' else deps.split(','),
-                    conditional_dependencies=[], blocking_decisions=[],
-                    acceptance_only=[], evaluation_outcomes=[])
+                    depends_on=dl, dependents=[], conditional_dependencies=[], conditional_dependents=[],
+                    activation=None, blocking_decisions=[], acceptance_only=[], evaluation_outcomes=[])
+stop_on_errors()
+B = BASELINE
 stage_counts = [sum(1 for v in issue.values() if v['stage'] == s) for s in range(8)]
+classes = {c: sum(1 for v in issue.values() if v['classification'] == c) for c in ('M', 'CE', 'CI')}
+check(len(issue) == B['issues'], 'issue count %d, approved %d' % (len(issue), B['issues']))
+check(stage_counts == B['per_stage'], 'per-stage counts %s, approved %s' % (stage_counts, B['per_stage']))
+check(classes == B['classes'], 'classifications %s, approved %s' % (classes, B['classes']))
+paths = [v['path'] for v in issue.values()]
+check(len(set(paths)) == len(paths), 'duplicate canonical path')
+check('S3-T01' not in issue, 'retired S3-T01 present')
 edges = {(i, d) for i, v in issue.items() for d in v['depends_on']}
-assert len(edges) == sum(len(v['depends_on']) for v in issue.values()), 'duplicate edge'
-for i, d in edges:
-    assert d in issue and d != i and issue[d]['stage'] <= issue[i]['stage'], (i, d)
-assert 'S3-T01' not in issue
+check(len(edges) == B['edges'], 'explicit base edges %d, approved %d' % (len(edges), B['edges']))
+for i, d in sorted(edges):
+    if d not in issue:
+        errors.append('missing prerequisite %s of %s' % (d, i)); continue
+    check(d != i, 'self-dependency ' + i)
+    check(issue[d]['stage'] <= issue[i]['stage'], 'backward-stage dependency %s -> %s' % (i, d))
+    check(issue[d]['classification'] != 'CI', 'base edge %s -> %s depends on a conditional implementation' % (i, d))
+    issue[d]['dependents'].append(i)
+# 2. Conditional rules
 optional, activation = [], {}
-for l in block('conditional-rules'):
-    k = l.split('|')
-    if k[0] == 'OPTIONAL':
-        optional.append((k[1], k[2], k[3])); issue[k[1]]['conditional_dependencies'].append('%s if %s' % (k[2], k[3]))
+for line in block('conditional-rules'):
+    f = line.split('|')
+    if f[0] == 'OPTIONAL' and len(f) == 4:
+        check(tuple(f[1:]) not in optional, 'duplicate optional rule ' + line); optional.append(tuple(f[1:]))
+    elif f[0] == 'ACTIVATION' and len(f) == 3:
+        check(f[1] not in activation, 'duplicate activation rule for ' + f[1]); activation[f[1]] = f[2]
     else:
-        activation[k[1]] = k[2]
+        errors.append('malformed conditional rule: ' + line)
+check(set(optional) == B['optional'] and len(optional) == len(B['optional']),
+      'optional edges %s, approved %s' % (sorted(optional), sorted(B['optional'])))
+check(activation == B['activation'], 'activation mappings %s, approved %s' % (sorted(activation.items()), sorted(B['activation'].items())))
+for i, d, q in optional:
+    check(i in issue and d in issue, 'optional edge references unknown issue: %s -> %s' % (i, d))
+    if i in issue and d in issue:
+        check((i, d) not in edges, 'optional edge %s -> %s is already a base edge' % (i, d))
+        check(i != d and issue[d]['stage'] <= issue[i]['stage'], 'optional edge %s -> %s is self or backward-stage' % (i, d))
+CI = sorted(i for i, v in issue.items() if v['classification'] == 'CI')
+CE = sorted(i for i, v in issue.items() if v['classification'] == 'CE')
+for ci, ce in sorted(activation.items()):
+    check(ci in issue and issue[ci]['classification'] == 'CI', 'activation target %s is not a CI issue' % ci)
+    check(ce in issue and issue[ce]['classification'] == 'CE', 'activation evaluation %s is not a CE issue' % ce)
+    check(ce in issue.get(ci, {}).get('depends_on', []), 'evaluation %s is not a prerequisite of %s' % (ce, ci))
+check(sorted(activation) == CI, 'every CI issue needs exactly one activation rule')
+check(sorted(activation.values()) == CE, 'every CE issue must activate exactly one CI issue')
+stop_on_errors()
+# 3. Register mapping (direct references only; the register's resolution point defines each question's scope)
 reg = open(register, encoding='utf-8').read().split('<!-- issue-index:start -->')[0]
+known = set()
 for line in reg.splitlines():
     m = re.match(r'^\| (OQ-[0-9A-Za-z-]+) \|', line)
     if not m: continue
+    q = m.group(1); known.add(q)
     cells = [x.strip() for x in line.strip().strip('|').split('|')]
-    for i in re.findall(r'S\d-T\d\d', cells[5]):
-        assert i in issue, (m.group(1), i)
-        if cells[6] == 'C': issue[i]['acceptance_only'].append(m.group(1))
-        elif (m.group(1), i) == ('OQ-05d', 'S6-T13'): issue[i]['evaluation_outcomes'].append(m.group(1))
-        else: issue[i]['blocking_decisions'].append(m.group(1))
-CI = sorted(i for i, v in issue.items() if v['classification'] == 'CI')
-CE = sorted(i for i, v in issue.items() if v['classification'] == 'CE')
-def gated(active, opt):
+    if len(cells) != 10:
+        errors.append('register row %s has %d cells, expected 10' % (q, len(cells))); continue
+    ref = dict(id=q, register_class=cells[6], resolution_point=cells[7])
+    for i in sorted(set(re.findall(r'S\d-T\d\d', cells[5]))):
+        if i not in issue:
+            errors.append('register %s maps unknown issue %s' % (q, i)); continue
+        if cells[6] == 'C': issue[i]['acceptance_only'].append(ref)
+        elif (q, i) in B['evaluation_outcomes']: issue[i]['evaluation_outcomes'].append(ref)
+        else: issue[i]['blocking_decisions'].append(ref)
+for i, d, q in optional:
+    check(q in known, 'optional edge deciding question %s not in register' % q)
+for q, i in sorted(B['evaluation_outcomes']):
+    check(i in CE and q in [r['id'] for r in issue[i]['evaluation_outcomes']], 'evaluation outcome %s not mapped to CE %s' % (q, i))
+stop_on_errors()
+for i, d, q in optional:
+    issue[i]['conditional_dependencies'].append(dict(prerequisite=d, deciding_question=q))
+    issue[d]['conditional_dependents'].append(dict(dependent=i, deciding_question=q))
+for ci, ce in activation.items():
+    issue[ci]['activation'] = dict(role='conditional implementation', evaluation=ce,
+                                   when_active_required_by=['S6-T16', 'STAGE-6-EXIT'])
+    issue[ce]['activation'] = dict(role='mandatory capability evaluation', activates=ci)
+for v in issue.values(): v['dependents'].sort()
+# 4. Gated graph and every conditional scenario
+def gated(active, opt_on):
     g = {i: set(v['depends_on']) | {'STAGE-%d-ENTRY' % v['stage']} for i, v in issue.items()}
     g['PRE-003-ACCEPTED'] = set()
     for s in range(8):
@@ -293,36 +394,92 @@ def gated(active, opt):
         g['STAGE-%d-EXIT' % s] = {i for i, v in issue.items() if v['stage'] == s and v['classification'] == 'M'}
     g['STAGE-6-EXIT'] |= set(CE)
     for c in active: g['S6-T16'].add(c); g['STAGE-6-EXIT'].add(c)
-    for (i, d, q), on in zip(optional, opt):
-        if on: g[i].add(d)
+    for i, d, q in opt_on: g[i].add(d)
     return g
-results = []
+def topo(g):  # deterministic: always takes the lexicographically smallest ready node
+    indeg = {n: len(p) for n, p in g.items()}
+    succ = {n: [] for n in g}
+    for n, p in g.items():
+        for d in p: succ[d].append(n)
+    ready = [n for n, c in indeg.items() if c == 0]; heapq.heapify(ready); out = []
+    while ready:
+        n = heapq.heappop(ready); out.append(n)
+        for s in succ[n]:
+            indeg[s] -= 1
+            if indeg[s] == 0: heapq.heappush(ready, s)
+    return out if len(out) == len(g) else None
+scenarios = []
 for flags in itertools.product([False, True], repeat=len(CI) + len(optional)):
     active = [c for c, f in zip(CI, flags) if f]
-    g = gated(active, flags[len(CI):])
-    tuple(graphlib.TopologicalSorter(g).static_order())
-    results.append((len(active), sum(flags[len(CI):]), len(g), sum(len(v) for v in g.values())))
-print('issues', len(issue), 'per stage', stage_counts,
-      'classes', {c: sum(1 for v in issue.values() if v['classification'] == c) for c in ('M', 'CE', 'CI')})
-print('explicit edges', len(edges), 'nodes', results[0][2], 'scenarios acyclic', len(results))
-print('gated edges by activated CI (no optional edges):',
-      sorted({(a, e) for a, o, n, e in results if o == 0}))
-reverse = {i: sorted(j for j, v in issue.items() if i in v['depends_on']) for i in issue}
-order = list(graphlib.TopologicalSorter(gated([], (False, False))).static_order())
-print('example order (all CI dormant, no optional edges), issues only:', [n for n in order if n in issue][:12], '...')
-print('dependents of S1-T19:', reverse['S1-T19'])
-print('issues with blocking decisions:', sum(1 for v in issue.values() if v['blocking_decisions']))
-json.dump(issue['S1-T19'], sys.stdout, indent=1); print()
+    opt_on = [o for o, f in zip(optional, flags[len(CI):]) if f]
+    g = gated(active, opt_on)
+    n_edges = sum(len(p) for p in g.values())
+    expected = B['gated_base'] + 2 * len(active) + len(opt_on)
+    label = 'CI %s, optional %s' % (active or '-', [o[2] for o in opt_on] or '-')
+    check(len(g) == B['nodes'], '%s: %d nodes, approved %d' % (label, len(g), B['nodes']))
+    check(n_edges == expected, '%s: %d gated edges, expected %d' % (label, n_edges, expected))
+    check(topo(g) is not None, '%s: cycle' % label)
+    scenarios.append((len(active), len(opt_on), n_edges))
+check(len(scenarios) == B['scenarios'], 'scenarios %d, approved %d' % (len(scenarios), B['scenarios']))
+stop_on_errors()
+# 5. Explicitly selected scenario (default: every CI dormant, no optional edge)
+for c in sel_activate: check(c in CI, '--activate %s is not a CI issue %s' % (c, CI))
+for q in sel_optional: check(q in [o[2] for o in optional], '--optional %s is not a deciding question of an optional edge' % q)
+stop_on_errors()
+active = sorted(set(sel_activate)); opt_on = [o for o in optional if o[2] in sel_optional]
+dormant = [c for c in CI if c not in active]
+g = gated(active, opt_on); order = topo(g)
+executable = [n for n in order if n in issue and n not in dormant]
+for i, v in issue.items():
+    v['scenario_depends_on'] = sorted(g[i])
+    v['scenario_dependents'] = sorted(n for n, p in g.items() if i in p)
+    if v['classification'] == 'CI': v['activation']['active_in_scenario'] = i in active
+    for cd in v['conditional_dependencies']: cd['active_in_scenario'] = (i, cd['prerequisite'], cd['deciding_question']) in opt_on
+scenario = dict(activated_ci=active, dormant_ci=dormant, optional_edges_on=[dict(issue=i, prerequisite=d, deciding_question=q) for i, d, q in opt_on],
+                nodes=len(g), gated_edges=sum(len(p) for p in g.values()),
+                order=[dict(node=n, kind='gate' if n not in issue else ('dormant' if n in dormant else 'issue')) for n in order],
+                executable_issue_order=executable,
+                gates={n: sorted(p) for n, p in g.items() if n not in issue})
+if emit_json:
+    json.dump(dict(question_scope_authority='docs/decisions/open-questions-and-risks.md: a bare OQ identifier does not define the scope of a multi-part decision; the register resolution point does',
+                   scenario=scenario, issues=[issue[i] for i in sorted(issue)]), sys.stdout, indent=1)
+    print()
+else:
+    print('VALIDATION PASSED')
+    print('issues', len(issue), 'per stage', stage_counts, 'classes', classes, 'unique paths', len(set(paths)))
+    print('explicit base edges', len(edges), '| optional edges (inactive unless decided)', sorted(optional))
+    print('activation (CI <- CE, CE is a prerequisite of its CI)', sorted(activation.items()))
+    print('nodes', B['nodes'], '| scenarios', len(scenarios), 'all acyclic with expected gated-edge counts')
+    print('gated edges by (activated CI, optional edges on):', sorted(set(scenarios)))
+    print('selected scenario: activated CI', active or '-', '| optional edges on', [o[2] for o in opt_on] or '-', '| dormant CI (excluded from order)', dormant or '-')
+    print('deterministic order, gates in brackets:', ' '.join('[%s]' % e['node'] if e['kind'] == 'gate' else e['node'] for e in scenario['order'] if e['kind'] != 'dormant'))
+    print('executable issues in order:', len(executable))
+    print('issues with direct blocking decisions:', sum(1 for v in issue.values() if v['blocking_decisions']))
+    print('dependents of S1-T19:', issue['S1-T19']['dependents'])
 ```
 <!-- validator:end -->
 
-The code prints counts, scenario results, a deterministic topological order for one explicitly selected scenario, a reverse-dependency sample and a machine-readable object. It produces the per-issue objects (`id`, `stage`, `classification`, `path`, `depends_on`, `conditional_dependencies`, `blocking_decisions`) in memory, keeping Class C entries (`acceptance_only`) and evaluation outcomes (`evaluation_outcomes`) out of `blocking_decisions`. No generated file is committed.
+What the validator enforces — any violation prints every finding and exits non-zero:
+
+- **Structure:** well-formed rows; unique issue IDs and canonical paths; no duplicate, missing, self or backward-stage prerequisite; no base edge onto a conditional implementation; S3-T01 absent.
+- **Approved baseline values** (`BASELINE`): 94 issues, per-stage counts, 88 M / 3 CE / 3 CI, 388 explicit base edges, exactly the two approved optional edges with their deciding questions, exactly the three approved activation mappings, 111 nodes, 32 scenarios and 581 gated edges plus 2 per activated CI and 1 per established optional edge.
+- **Activation integrity:** every mapping joins a valid CI to a valid CE, the evaluation is a prerequisite of its implementation, and each CE activates exactly one CI.
+- **Scenarios:** every one of the 32 combinations is built and checked for node count, gated-edge count and acyclicity.
+- **Register references:** every directly mapped issue exists, every deciding question exists, and the evaluation outcome is attached to its CE.
+
+The validator does **not** compare the graph with a separately approved historical edge list: it proves the baseline's structural invariants, not that every individual edge is the approved one. Exact equality with an approved revision is a separate comparison (for example a byte comparison of the `canonical-graph` block with that revision), performed when a gate requires it.
+
+Generated representation (in memory, or on standard output with `--json`):
+
+- Per issue: `id`, `stage`, `classification`, `slug`, `path`, `depends_on`, `dependents` (complete reverse mapping), `conditional_dependencies` and `conditional_dependents` (optional edges with their deciding question and whether the scenario establishes them), `activation` (CI: its evaluation and whether active; CE: the CI it activates), `scenario_depends_on` and `scenario_dependents` (including gates and scenario edges), `blocking_decisions`, `acceptance_only` (Class C) and `evaluation_outcomes`.
+- Each question reference carries the register's class and **resolution point** text. A bare OQ identifier is not sufficient authority for the scope of a multi-part decision; the register's resolution point is, and the register stays the only decision register.
+- Per scenario: activated and dormant CI, established optional edges, gate prerequisites, a deterministic topological order (the lexicographically smallest ready node first) with each node marked `gate`, `issue` or `dormant`, and the executable issue order, which excludes dormant CI while the structural graph keeps them.
 
 Any topological order is one valid order among many; planning-ID order is **not** an execution order.
 
 ## 11. Graph verification results and limitations
 
-Results of the procedure above, executed against this document when it was written:
+Results of the procedure above, executed against this document when it was last revised:
 
 | Check | Result |
 | --- | --- |
@@ -333,7 +490,10 @@ Results of the procedure above, executed against this document when it was writt
 | Nodes with gates | 111 |
 | Gated edges | 581 / 583 / 585 / 587 for 0–3 activated CI; each optional edge adds one |
 | Scenarios | All 2^(3+2) = 32 combinations of the three activation flags and two optional edges acyclic |
-| Register references | Every directly mapped issue exists in the graph |
+| Activation and optional rules | Exactly the 3 approved activation mappings (each evaluation a prerequisite of its CI) and the 2 approved optional edges |
+| Default-scenario order | 91 executable issues (the three dormant CI excluded) in a deterministic order |
+| Register references | Every directly mapped issue exists in the graph; 80 issues have direct blocking decisions |
+| Negative checks | Removing one base edge (387 edges) or remapping an activation (`S6-T17` to `S6-T11`) is rejected with a non-zero exit |
 
 Limitations: acyclicity does not prove that sequencing is functionally sufficient; the stage plans review the actual contracts. Validation results are evidence at the time of writing, not a status.
 
@@ -440,6 +600,7 @@ Accounting: 85 original identities (84 unchanged IDs + S3-T01 relocated) + 9 int
 ## 15. Documentation and implementation boundaries
 
 - Batch 3 produces the roadmap, eight stage plans, the issue index and the specification template. Individual specifications follow in Batches 4 (Stages 0–3, 50 issues) and 5 (Stages 4–7, 44 issues); navigation and cross-link integration in Batch 6.
+- Deferred to Batch 6 reconciliation of accepted documents: P-D33–P-D36 into [decision-traceability.md](../decisions/decision-traceability.md) (§5); the narrower OQ-60 wording in the architecture documents (P-D34); and the accepted architecture wording that groups `question_logs` with the additive Stage 5 widget-association migrations — `question_logs` is created by S5-T07 with `widget_id` in its initial schema, and S5-T01 adds associations only to `visitors`, `trips` and `conversations` ([Stage 5 plan](stage-5-ai-readiness.md#6-responsibilities)).
 - No application implementation, dependency installation or service provisioning is authorized. Stage 0 starts only after the complete PRE-003 task is accepted and integrated and the operator authorizes it.
 - External issues, boards and milestones belong to PRE-004.
 

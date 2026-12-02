@@ -1,21 +1,22 @@
 # {{PLANNING-ID}} — {{Title}}
 
-> **Template.** Copy this file to `docs/issues/stage-{n}/{planning-id}-{slug}.md` and replace every `{{…}}` placeholder. Placeholders are intentional and are never completed requirements. Sections that do not apply are kept and marked **Not applicable — {{reason}}**. An unresolved material requirement is recorded as an open question reference (OQ-nn), never filled in with an invented answer. This template carries no live execution status: status, assignment and scheduling belong to the external tracker.
+> **Template.** Copy this file to `docs/issues/stage-{n}/{planning-id}-{slug}.md`, replace every `{{…}}` placeholder and adjust every relative link for the new directory (see *Copying the template* below). Placeholders are intentional and are never completed requirements. Sections that do not apply are kept and marked **Not applicable — {{reason}}**. An unresolved material requirement is recorded as an open question reference (OQ-nn), never filled in with an invented answer. This template carries no live execution status: status, assignment and scheduling belong to the external tracker.
 
 ## Template usage guidance
 
 | Topic | Rule |
 | --- | --- |
+| Copying the template | Relative links in this file resolve from `docs/issues/`. A specification lives one directory deeper, in `docs/issues/stage-{n}/`, so each relative link gains one `../`: for example `../plans/README.md` becomes `../../plans/README.md`, `../architecture/data-model.md` becomes `../../architecture/data-model.md`, `../development/…` becomes `../../development/…`, and the issue index `README.md` becomes `../README.md`. Links to the SPEC and TPL change the same way. Validate every link and anchor from the specification's final location before submitting it |
 | One specification per issue | Exactly one canonical specification per planning ID, at the path given by the [canonical graph](../plans/README.md#8-canonical-issue-graph); never renamed for a tracker number |
 | Permanent scope vs live status | This file holds durable scope, requirements, decisions and verification contracts. Progress, assignment and board state live in the tracker |
-| Approved vs Ready | "Specification approval" is a property of this document. **Ready** additionally needs stage entry, accepted and integrated prerequisites, resolved direct Class B decisions and an authorized environment ([issue-driven-development.md](../development/issue-driven-development.md#5-lifecycle)) |
+| Approved vs Ready | "Specification approval" is a property of this document. **Ready** additionally needs stage entry, accepted and integrated prerequisites, resolution of the direct Class B decision components the register assigns to this issue at their stated resolution points, and an authorized environment. Class C questions are acceptance-only, and a CE's own evaluation outcome never blocks that evaluation ([issue-driven-development.md](../development/issue-driven-development.md#5-lifecycle)) |
 | Accepted vs integrated | Gate acceptance is not integration; the operator integrates manually |
 | Stable identifiers | Functional requirements `FR-01…`, acceptance criteria `AC-01…`, scoped to this issue's planning ID (for example `S1-T19 AC-03`). After specification approval an identifier is never renumbered or reused; a retired identifier stays in its table, marked **Retired** with the reason and gate reference |
 | Exclusions | Every specification lists explicit exclusions |
 | Source vs unresolved | Source-defined requirements cite SPEC or the architecture; unresolved ones cite their OQ and resolution point |
 | Evidence | Only executed results are recorded; nothing is pre-marked as passed |
 | Mandatory capability evaluation (CE) | Scope is the evaluation and its recorded outcome (approved, rejected or deferred) in the CE outcome record; the outcome is never a readiness prerequisite of the evaluation that produces it. Use the register's question references for that specific evaluation; they differ between evaluations |
-| Conditional implementation (CI) | Cannot become Ready until its activation decision is approved; once activated it becomes a prerequisite of S6-T16 and STAGE-6-EXIT |
+| Conditional implementation (CI) | All three CI specifications are written during PRE-003 whatever the evaluations later decide. A CI issue cannot become Ready until its evaluation's outcome is approved (and its other readiness prerequisites hold); once activated it becomes a prerequisite of S6-T16 and STAGE-6-EXIT. A rejected or deferred CI keeps its canonical specification and stays inactive |
 | Risk tier | Use the planned tier from the [issue index](README.md); raise it if intake finds new risk; never lower it to avoid Blueprint, audit or verification requirements |
 | Shared architecture | Link to `docs/architecture/` and [data-model.md](../architecture/data-model.md); do not copy full contracts or column lists |
 
@@ -188,7 +189,7 @@ For a mandatory capability evaluation only; otherwise **Not applicable — not a
 | Recommended decision | {{approve, reject or defer, with reasons}} |
 | Operator-approved outcome | {{Not yet decided, Approved, Rejected, Deferred}} |
 | Decision reference | {{gate reference}} |
-| Consequence for conditional implementation | {{approved: the CI issue may be specified and become Ready, and becomes a prerequisite of S6-T16 and STAGE-6-EXIT; rejected or deferred: the CI issue stays dormant}} |
+| Consequence for conditional implementation | {{approved: activates the already-specified CI issue, which may become Ready once its other readiness prerequisites hold, and becomes a prerequisite of S6-T16 and STAGE-6-EXIT; rejected or explicitly deferred: the CI issue keeps its canonical specification and stays inactive}} |
 
 ## Risks and unresolved questions
 
@@ -197,7 +198,7 @@ For a mandatory capability evaluation only; otherwise **Not applicable — not a
 | {{OQ-nn}} | {{B, C}} | {{point}} | {{…}} |
 | {{RISK-nn}} | — | — | {{…}} |
 
-Remaining assumptions: {{None, or listed}}. An unresolved material decision blocks readiness; this template settles none.
+Remaining assumptions: {{None, or listed}}. An unresolved direct Class B decision component that the register assigns to this issue blocks its readiness until its resolution point; Class C questions block acceptance only, and a CE's own evaluation outcome never blocks that evaluation. This template settles no decision.
 
 ## Deployment and rollback
 

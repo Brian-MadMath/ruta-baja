@@ -37,14 +37,16 @@ Delivered: services and admin-only interfaces (widget management, embedding stat
 
 | Issue | Responsibility boundary |
 | --- | --- |
-| S5-T01 | Admin-only widgets; additive nullable `widget_id` FKs on visitors, trips, conversations and question logs (OQ-49); extends existing claim, export and deletion contracts |
+| S5-T01 | Creates the admin-only `widgets` table ([SPEC][spec] L236). Adds nullable `widget_id` columns, together with their foreign keys to `widgets`, to the already-existing `visitors`, `trips` and `conversations` tables (L212, L218, L232) by additive migrations (P-D16; delete behaviour OQ-49). Establishes the approved widget association constraints and extends the existing guest-claim, export and deletion contracts to the new associations. Does **not** create `question_logs` |
 | S5-T02 | Laravel AI SDK and environment-based provider/model selection; records the Phase 1 provider review (OQ-33); non-secret AI settings |
 | S5-T03 | Deterministic projection read through `PublishedCatalog`: approved text, taxonomy, accessibility and reviewed notes |
 | S5-T04 | Trigger-maintained `search_es`/`search_en`/`search_fr` columns, dictionaries and GIN indexes (OQ-16) |
 | S5-T05 | Dual-provider embeddings with profile and version isolation (OQ-15), **initial backfill of existing eligible content**, refresh and repair |
 | S5-T06 | Hybrid retrieval, eligibility and version recheck, provider switching, keyword fallback |
-| S5-T07 | Aggregate question analytics; OQ-60 covers bucket composition **and** the suppression threshold, neither decided |
+| S5-T07 | Creates `question_logs` ([SPEC][spec] L266) with nullable `widget_id` and its foreign key to `widgets` as part of its **initial** schema (the table did not exist before; S5-T01, already a prerequisite, provides `widgets`). It consumes the OQ-49 delete behaviour decided at S5-T01 without reopening it. Aggregate question analytics under OQ-60 and the applicable bucket and locale decisions (OQ-11g topic codes, OQ-54 locale representation). OQ-60 covers bucket composition **and** the low-count suppression threshold, neither decided; no numeric threshold is invented |
 | S5-T08 | Admin MCP allowlist, scoped tokens (OQ-18), denied-by-default tools |
+
+Schema ownership note: S5-T01 adds widget associations only to tables that already exist when it runs; `question_logs` is a new table owned and created by S5-T07. The accepted architecture text that groups `question_logs` with the additive Stage 5 widget-association migrations ([data-model.md](../architecture/data-model.md#widgets)) is reconciled with this ownership in Batch 6 ([roadmap §15](README.md#15-documentation-and-implementation-boundaries)); no dependency edge changes.
 
 ## 7. Dependency-aware execution order
 
