@@ -19,32 +19,35 @@ Operational contracts for Redis queues and workers, the transactional outbox at 
 | Queues | `default`, `webhooks`, `media`, `ai`, `maintenance` |
 | Separation | Queue, cache, session and permission cache each use their own Redis database and prefix; no cross-environment collision |
 | Supervision | Supervised workers; supervisor product **OQ-27** |
-| Timeouts | Worker timeouts shorter than `retry_after`, so a job is not run concurrently by two workers |
+| Timeouts | Worker timeouts shorter than `retry_after`. This **reduces** the risk that a job is retried while still running; it does not guarantee that two workers never execute the same job, so idempotency remains required |
 | Retries | Retry with backoff |
 | Failures | Visible failures and alerts; failed-job and job-monitor persistence **OQ-31** (croustibat/filament-jobs-monitor) |
-| Idempotency | Every job is idempotent and version-aware; a stale job (older `content_version` or `source_hash`) is a no-op |
+| Idempotency | Every job is idempotent; delivery is at-least-once. Jobs acting on versioned records (for example embedding, index or CDN refresh) check the record's `content_version`; jobs keyed on content compare `source_hash` for equality and treat a mismatch as stale. A stale job is a no-op. No universal version requirement is imposed on unversioned jobs |
 | Payload privacy | Job payloads carry identifiers, not personal content, secrets or tokens; queue logs exclude prompts and payloads wherever configurable (L258) |
 
 ### 3.1 Restart, pause and recovery
 
 - Workers restart after every deployment and every configuration change so they load new code and configuration; provider switching restarts workers after caching configuration (L273).
 - A queue may be paused only where its jobs are safe to delay; resumption reprocesses pending jobs idempotently.
-- A worker crash never loses committed domain decisions: outbox events are persisted inside the domain transaction and rediscovered after a crash.
+- A worker crash never loses committed domain decisions: outbox events are persisted inside the domain transaction and rediscovered by the S1-T19 recovery mechanism after a crash.
 - Exact restart and pause commands are defined by S6-T03 for the chosen supervisor.
 
 Owner: **S6-T03** (workers and monitoring), with queue topology from **S0-T04**.
 
 ## 4. Outbox operations
 
-**S1-T19 owns** the `outbox_events` schema, atomic persistence and reliable post-commit discovery (P-D20, A-01). These responsibilities are not moved back into Stage 3 or Stage 6. **S6-T04** owns scheduled outbox operations and recovery; producers and consumers own their events.
+**S1-T19 owns** the `outbox_events` schema, atomic event persistence, and a **working, reliable discovery and recovery mechanism** for committed but undispatched events (P-D20, A-01). That mechanism is available before the first producer or consumer relies on it; earlier consumers never depend on the not-yet-implemented S6-T04 scheduler. Its exact dispatch and scheduling mechanics remain **OQ-43**. These responsibilities are not moved back into Stage 3 or Stage 6.
+
+**S6-T04** completes the centralized scheduled operations, monitoring and recovery integration for the outbox; it does not provide the first operational recovery capability. Producers and consumers own their events.
 
 | Concern | Contract |
 | --- | --- |
 | Atomic writes | Domain change, required activity entry and required outbox event commit or roll back together |
 | External processing | Only after commit; never inside the domain transaction |
-| Discovery and relay | Committed but undispatched events are found through `(status, available_at)` and a scheduled sweep |
+| Discovery and relay | Committed but undispatched events are found through `(status, available_at)` by the S1-T19 mechanism; S6-T04 later integrates it into centralized scheduling |
 | Retry | Attempts tracked; backoff |
-| Delivery | **At-least-once**; exactly-once external delivery is never claimed; consumers deduplicate on `event_id` |
+| Delivery | **At-least-once**; exactly-once external delivery is never claimed; consumers deduplicate on `event_id` within the retained processing state |
+| Restore and replay boundary | Deduplication must remain effective across a restore. After an older snapshot is restored, an `event_id` alone does not prove whether an external effect already happened; replay is reviewed before external delivery resumes ([backup-restore-and-data-lifecycle.md](backup-restore-and-data-lifecycle.md#5-restore-runbook)). The mechanism is OQ-43 together with OQ-41 |
 | Payload protection | `safe_payload` contains no secrets, credentials, authentication tokens, magic-link URLs, reset secrets, sensitive notification payloads or personal data |
 | Unregistered and late consumers | Events committed before a required consumer exists are **never silently discarded**; replay from retained events, initial backfill or both — **OQ-43** |
 | Retention, deduplication and replay boundaries | **OQ-43** |
@@ -89,7 +92,7 @@ SPEC L293 lists the scheduler's responsibilities. No frequency, cron expression 
 | Health checks | L293 | S6-T08 | S6-T04 |
 | Orphan media cleanup | Never removes media referenced by live data or required by a pending edit (L190, L202) | S6-T04, under the S3-T09 storage rules | S6-T04 |
 | Embedding repair | Missing, stale or orphaned vectors (L273) | S5-T05 | S6-T04 |
-| Outbox processing | Discovery and relay of committed events | S1-T19 | S6-T04 |
+| Outbox processing | Discovery and relay of committed events | S1-T19 (working recovery mechanism before its first consumer) | S6-T04 (centralized scheduling and monitoring integration) |
 | GeoLite refresh | Local database (OQ-26) | S6-T09 | S6-T04 |
 | Need-stat rollups | Anonymous daily totals (OQ-23) | S4-T08 | S6-T04 |
 
@@ -116,7 +119,8 @@ Procedure-level contracts. No threshold or dashboard exists yet.
 | Failed jobs | Failed-job records (OQ-31) | Exception, job class, identifiers (no payload content) | Fix cause; retry idempotently | Root cause addressed | Repeated failure or data-integrity risk | Retried job succeeds once |
 | Stuck outbox events | Ageing undispatched or failed events | Event IDs, types, attempts | Keep events; never delete to clear | Consumer healthy | Required consumer missing (OQ-43) | Events processed; consumers idempotent |
 | Media conversion failure | Media stays not ready | Media ID, failure reason | Approval refuses non-ready media | Conversion fixed | Repeated failures for valid uploads | Media reaches `ready` |
-| Publication-related processing failure | Promotion, CDN or index step failed after commit | Request ID, step, error | Decision stands; no unapproved object exposed; compensation per OQ-14b | OQ-14b protocol | Possible exposure of unapproved media | Invariants of [media-and-storage.md](../architecture/media-and-storage.md#promotion-invariants) hold |
+| A. Media safety prerequisite or promotion failure | Conversion, verification or promotion of media required for a publication failed | Request ID, media IDs, step, error | No new public eligibility begins before the required media-safety guarantees hold; the previously approved live state and media stay in place where applicable; approved compensation and recovery apply. Whether the publication decision proceeds, waits or is reversed is defined by OQ-14b — not assumed here | OQ-14b protocol | Any possible exposure of unapproved media | Invariants of [media-and-storage.md](../architecture/media-and-storage.md#promotion-invariants) hold |
+| B. External processing failure after a valid committed publication | CDN invalidation, index refresh, webhook or notification failed | Event ID, consumer, error | Reliable retry and recovery through the outbox; eligibility stays decided by committed database state and the approved public-access boundaries — asynchronous success never establishes eligibility | Consumer healthy | Repeated failure, or a stale public cache that could outlive loss of eligibility (OQ-25b) | Consumer completes idempotently |
 | Stale search index | Index version behind `content_version` | Affected records | Retrieval rechecks eligibility; keyword fallback | Repair job available | Ineligible content returned | Repair completes; no stale results |
 | Provider outage | Embedding or query failures | Provider, error class | Degrade to keyword search; never use the wrong vector space | Provider restored | Prolonged outage | Index readiness reported |
 | Backup failure | Missing or failed backup | Job result, storage status | Retry; report the gap before further data-changing operations | Storage and keys available | No valid backup within retention policy (OQ-20a) | Successful verified backup |

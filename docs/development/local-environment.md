@@ -1,6 +1,6 @@
 # Local Environment and Disposable Verification Services
 
-> **Status: approved planned contract.** No application, environment file, database, Redis instance or verification service exists for this project. No infrastructure provider (container tooling, local service manager or hosted service) has been chosen. Nothing here has been provisioned or verified.
+> **Status: approved planned contract.** No application or environment file exists in this repository, and no project-specific PostgreSQL database, Redis instance or verification service has been provisioned or verified. This is an absence of verified project infrastructure, not a verified absence of services: no PostgreSQL or Redis service has been contacted. No infrastructure provider (container tooling, local service manager or hosted service) has been chosen. Nothing here has been provisioned or verified.
 
 ## 1. Purpose and scope
 

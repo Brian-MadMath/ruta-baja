@@ -59,10 +59,10 @@ Stage entry and issue readiness are separate. Entering a stage does **not** requ
 | --- | --- | --- |
 | **Planned** | The canonical specification exists | Approved |
 | *Specification approved* | The gate accepted the issue contract (a property of the specification, recorded at approval) | Ready |
-| **Ready** | Specification approved; own stage entry satisfied; prerequisites accepted; every direct readiness blocker resolved; implementation and verification environment authorized | A written specification |
+| **Ready** | Specification approved; own stage entry satisfied; every prerequisite accepted **and its required changes present in the actual authorized base** used to implement this issue; every direct readiness blocker resolved; implementation and verification environment authorized | A written specification |
 | **In progress** | A dedicated gate conversation and task worktree exist | — |
 | **In review** | Implementation, tests and diff submitted for gate verification | A commit |
-| **Accepted** | The gate accepted the implementation and its evidence | Integration into the target branch |
+| **Accepted** | The gate accepted the implementation and its evidence | Integration into the target branch. An accepted commit that exists only on its own task worktree is not yet available to dependent issues |
 | **Done** | The operator integrated the accepted commits and completed the tracker lifecycle | Gate acceptance |
 
 A written specification is not proof of readiness; a commit is not proof of acceptance; gate acceptance is not integration and not closing the external issue (TPL §7.1).
@@ -102,7 +102,7 @@ Each independently implementable issue gets one gate conversation (TPL §6, §7.
 | Checkpoint | Every agent run ends with a Checkpoint (C12) |
 | Context hygiene | One task per conversation; handoff at phase boundaries (TPL §4) |
 | Completion | TPL §11 completion gate |
-| Integration | The operator cherry-picks accepted commits; the agent never pushes, merges or opens pull requests |
+| Integration | The operator integrates accepted commits manually (cherry-pick); the agent never pushes, merges, cherry-picks between branches or opens pull requests. A dependent issue's worktree is created from a base that already contains its prerequisites' accepted changes; acceptance alone, or a commit on an unrelated worktree, is not sufficient implementation evidence for a dependent issue |
 | Pull request message | Written by the gate on request (TPL §11.1); the reminder repeats until generated or skipped |
 
 ## 8. Issue specification contents

@@ -38,8 +38,8 @@ Durations are source-defined where stated; otherwise the open question owns the 
 | Consent ledger | Append-only evidence; transfer, anonymization and erasure only by their owning actions (A-07) | S4-T06, S4-T09, S4-T11 | New rows; authorized lifecycle operations | Owner; system | — | OQ-24, OQ-55f | Ledger tests |
 | Need statistics | Anonymous daily counts; buckets under 10 hidden (L251) | S4-T08 | Rollup | System | — | OQ-23 | No person reference |
 | Question analytics | Aggregate topic/destination/day counts; no raw question, person ID, sensitive tag or precise location; low counts suppressed (L255) | S5-T07 | Aggregation | System | — | OQ-60 | No raw text |
-| Share links | Token hash only; **revocation immediate on the server**; expired links rejected (L252) | S4-T04 | Revoke clears hash and `share_enabled_at` | Owner | Offline devices (§7) | OQ-24 | 404 on revoked or expired |
-| Voluntary account closure | Access disabled; **up to 30-day** reversible grace (L253) | S4-T11 | Grace, then erasure | Owner; authorized admin workflow | Traveler accounts only; business closure **OQ-21** | OQ-20d | Grace and cancel tests |
+| Share links | Token hash only; **revocation immediate on the server**; expired links rejected (L252) | S4-T04 | Revoke clears hash and `share_enabled_at` | Owner | None — every share page, including the owner's own, is excluded from caching (P-D12); offline copies never include share pages | OQ-24 | 404 on revoked or expired |
+| Voluntary account closure | Access disabled on request (L253), immediately on the server; erasure follows after a reversible grace of **up to 30 days** (L253) | S4-T11 | Grace, then erasure | Owner; authorized admin workflow | Traveler accounts only; business closure **OQ-21** | OQ-20d | Grace and cancel tests |
 | Statutory erasure | Follows applicable legal deadlines; then hard delete or irreversible anonymization (L253) | S4-T11 | Erasure | Authorized privacy workflow | Minimal legally required evidence kept separately (L240) | OQ-20c, OQ-34, OQ-51 | Erasure tests |
 | Archived catalog | Soft delete and restore; trash purged after **180 days**, subject to integrity holds (L254) | S3-T13, S4-T12 | Scheduled purge | System | Holds | OQ-20b | Purge test |
 | Logs | Minimal content, restricted, encrypted, short documented retention (L256) | S1-T10, S1-T14, S3-T02, S6-T06 | Retention per policy; erased actors anonymized | Restricted readers | — | OQ-20a, OQ-51 | VER-15 |
@@ -65,7 +65,7 @@ Planned procedure. Exact commands and infrastructure are set by S6-T07 and rehea
 9. **Reconcile derived data.** Rebuild or repair search and embedding indexes; invalidate caches.
 10. **Reconcile media.** Check that referenced media exists and no unapproved object became public.
 11. **Reconcile queues and outbox.** Identify events committed but not dispatched in the restored state.
-12. **Prevent duplicate side effects.** Consumers deduplicate on `event_id`; external delivery is reviewed before re-enabling.
+12. **Prevent duplicate side effects.** An `event_id` alone does not prove whether an external effect already happened after an older snapshot is restored; deduplication state and pending events are reviewed across the recovery boundary (OQ-43, OQ-41); external delivery is reviewed before re-enabling.
 13. **Secure sessions and tokens.** Invalidate sessions; confirm revoked share and authentication tokens stay revoked.
 14. **Verify health and function.** Health checks, smoke checks and authorization isolation.
 15. **Release** the restored system only when every safeguard above is satisfied.
@@ -82,9 +82,16 @@ Planned procedure. Exact commands and infrastructure are set by S6-T07 and rehea
 
 Erasure is designed in Stage 4 so that it survives restoration; this is not discovered in Stage 6. The restore contract requires evidence that previously erased data cannot be re-exposed. No deletion journal, ledger, table, external storage system or replication mechanism is selected here.
 
-## 7. Offline devices
+## 7. Timing of lifecycle effects and offline devices
 
-A disconnected device cannot be purged remotely and immediately. Server-side revocation and deletion are immediate on the server; the device keeps its local copy until it reconnects and purges, or its TTL expires ([pwa-and-offline-storage.md](../architecture/pwa-and-offline-storage.md#45-disconnected-device-limitation); OQ-48; RISK-05). The limitation is disclosed in privacy notices (OQ-34).
+| Effect | Timing |
+| --- | --- |
+| Account access disablement on a deletion request | Immediate on the server (SPEC L253 states "access disabled" as the first step) |
+| Share-link revocation | Immediate on the server; the next request returns 404 (L228, L400) |
+| Withdrawal of sensitive-preference consent | Saved values deleted immediately, in the same transaction (L250) |
+| Account erasure | After the reversible grace period (OQ-20d) or by the applicable statutory deadline (OQ-20c, OQ-34) |
+
+**Offline itinerary copies.** The disconnected-device limitation applies only to the authorized minimal offline itinerary cache (L303–305). Share pages are never cached on any device (P-D12), so share revocation has no offline exception. A disconnected device cannot be remotely or immediately erased: it keeps its itinerary copy until the application next runs with a connection and purges it (L305). A TTL marks cached entries as expired for the application; it does not guarantee physical deletion while the device or application is not running ([pwa-and-offline-storage.md](../architecture/pwa-and-offline-storage.md#45-disconnected-device-limitation); OQ-48; RISK-05). The limitation is disclosed in privacy notices (OQ-34).
 
 ## 8. Boundaries
 

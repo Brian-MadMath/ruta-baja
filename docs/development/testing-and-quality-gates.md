@@ -93,7 +93,8 @@ Every row is **Required** and **Unverified**. The listed issues own the verifica
 | Share revocation and expiry | [TRV §5](../architecture/travelers-trips-and-sharing.md#5-trip-sharing) | S4-T04, S6-T15 | HTTP | Revoked or expired tokens return 404 immediately; hash-only storage; field exclusions (L400) | — | VER-19 |
 | Owner export isolation | [PRV §5](../architecture/privacy-and-security.md#5-privacy-requests-and-export) | S4-T10, S5-T01 | Workflow | Only the requesting owner's records | OQ-22, OQ-58 | — |
 | Consent withdrawal | [PRV §4.3](../architecture/privacy-and-security.md#43-consent) | S4-T06, S4-T07 | Workflow | Encrypted needs nulled on withdrawal in the same transaction | — | — |
-| Need- and question-stat privacy | [PRV §4.4](../architecture/privacy-and-security.md#44-anonymous-aggregates) | S4-T08, S5-T07 | PostgreSQL | No person reference; buckets under 10 hidden; NULLS NOT DISTINCT | OQ-23, OQ-60 | VER-13 |
+| Need- and question-stat privacy | [PRV §4.4](../architecture/privacy-and-security.md#44-anonymous-aggregates) | S4-T08, S5-T07 | PostgreSQL, feature | No person reference; NULLS NOT DISTINCT buckets. Need statistics: buckets under 10 hidden in reports (L216, L251). Question analytics: low counts suppressed (L255) at a threshold not set by SPEC (OQ-60); no number is assumed | OQ-23, OQ-60 | VER-13 |
+| Authentication, activity and audit log privacy | [IDN §4.8](../architecture/identity-and-authorization.md#48-authentication-event-logging) | S1-T10, S1-T14, S3-T02 | Configuration review, integration | No IP or user agent persisted; approved redaction boundaries | OQ-05c, OQ-20a | VER-15 |
 | Currency and amount constraints | [LOC §5.2](../architecture/localization-geography-and-accessibility.md#52-money) | S2-T01, S2-T09…S2-T11 | PostgreSQL, unit | Paired amount and currency; amount ≥ 0 | OQ-55b | — |
 | Timezones and DST | [LOC §5.1](../architecture/localization-geography-and-accessibility.md#51-timezones-and-schedules) | S2-T01, S2-T10, S4-T02 | Unit, PostgreSQL | IANA names; correct DST conversion | OQ-55g | — |
 | Occurrence materialization | [CAT §4.6](../architecture/catalog-and-taxonomy.md#46-events-and-occurrences) | S2-T10 | Workflow | Concrete occurrences; unique (event_id, start_at) | OQ-12 | — |
@@ -106,7 +107,7 @@ Every row is **Required** and **Unverified**. The listed issues own the verifica
 | Existing-catalog initial indexing | [AI §7.1](../architecture/ai-search-and-mcp.md#71-initial-indexing-amendment) | S5-T05 | Job | Pre-existing eligible content, businesses included, is indexed | OQ-43 | — |
 | Cache eligibility | [INF §8](../architecture/infrastructure-and-integrations.md#8-caching) | S6-T02 | Integration | No personal or ineligible content served from cache | OQ-25, OQ-25b | — |
 | Offline owner isolation and purge | [PWA §4](../architecture/pwa-and-offline-storage.md#44-purge-triggers) | S6-T14, S6-T15 | Manual, automated | Purge on owner switch (L402); no share pages cached | OQ-48 | VER-19 |
-| Restore and deletion replay | [PRV §8](../architecture/privacy-and-security.md#8-backups-and-deletion-replay) | S4-T11 (contract and erasure-design evidence), S6-T07, S6-T16 (rehearsal) | Workflow review, operational rehearsal | Erased data not re-exposed after restore | OQ-41 | VER-10 |
+| Restore and deletion replay | [PRV §8](../architecture/privacy-and-security.md#8-backups-and-deletion-replay) | S4-T11 (approved OQ-41 design and erasure-design evidence; no backup infrastructure required), S6-T07, S6-T16 (actual restore and replay verification) | Design review (Stage 4); operational rehearsal (Stage 6) | Erasure design survives restoration (S4-T11); erased data not re-exposed after an actual restore (S6-T07, S6-T16) | OQ-41 | VER-10 |
 | Worker restart and recovery | [INF §5.1](../architecture/infrastructure-and-integrations.md#51-queues-and-workers) | S6-T03, S6-T16 | Operational rehearsal | No lost or duplicated effects beyond at-least-once | OQ-27, OQ-31 | — |
 | MCP tool allowlist | [AI §11](../architecture/ai-search-and-mcp.md#11-admin-mcp-boundary) | S5-T08, S7-T01 | Feature | Prohibited tools unavailable, even to super-admin tokens | OQ-18 | — |
 | Production admin hardening | [IDN §4.11](../architecture/identity-and-authorization.md#411-production-admin-hardening) | S7-T04 | Feature, review | The decided hardening is enforced | OQ-28 | — |
@@ -147,7 +148,8 @@ From [TPL][tpl] §5, §8.5, §8.6, §10:
 | High-risk tier (existing-data migrations, destructive operations, authorization, external integrations, workflow state machines, queue behaviour) | Mandatory discovery; deployment sequencing and rollback notes; broader test run |
 | Repository facts needed | Read-only discovery prompt |
 | A blueprint or finding chooses between materially different behaviours or exceeds the scope freeze | New operator decision |
-| A required check cannot run (for example Blueprint unavailable, OQ-04) | Verification limitation; the issue cannot be accepted unless the operator explicitly accepts the limitation or approves an alternative |
+| A required check cannot run | Verification limitation; the issue cannot be accepted unless the operator explicitly accepts the limitation (TPL §11). Acceptance does not establish that the untested behaviour works |
+| Required Blueprint planning or audit cannot run (OQ-04) | Specific rule (P-D25): an **explicitly approved alternative verification workflow** is required before the affected work is accepted. A generic acceptance of a limitation is not a silent waiver of this requirement |
 
 No Blueprint command is prescribed here: its installed version and skill names are verified by S0-T07.
 

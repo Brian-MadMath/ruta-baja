@@ -65,7 +65,7 @@ TLS everywhere; trusted proxies and hosts; secure cookies (visitor cookie secure
 
 | Step | Contract | Owner |
 | --- | --- | --- |
-| Default admin | Seeded from `ADMIN_EMAIL` / `ADMIN_PASSWORD`; **production install fails if either is missing** (L135) | S7-T05 |
+| Default admin | Seeded from `ADMIN_EMAIL` / `ADMIN_PASSWORD`; **production install fails if either is missing** (L135). Implemented by S1-T06 (core authentication); executed and verified for release by S7-T05 | S1-T06 (implementation), S7-T05 (release execution and verification) |
 | Super admin | Granted separately with `app:super-admin {email} [--revoke]` or audited database maintenance; writes an activity entry (L126, P-D17) | S1-T03 |
 | Production admin hardening | The OQ-28 decision is **enforced and verified** before release; a decision record alone is insufficient | S7-T04 |
 | Initial taxonomy | Real business registration requires active business-category data; its source is OQ-40; factories never establish production data; no seed values are invented | S1-T11, S7-T05 |
@@ -134,7 +134,9 @@ The deployment provider, secret manager, supervisor and exact rollback mechanism
 | S6-T08 | Health checks and environment indicator (OQ-05e) |
 | S6-T16 | Deployment and recovery rehearsal |
 | S7-T04 | Dependency and production security review |
-| S7-T05 | Release bootstrap and runbook finalization |
+| S1-T06 | Default admin bootstrap implementation (seeding; production install fails without its variables) |
+| S1-T03 | Separate, audited super-admin grant |
+| S7-T05 | Release bootstrap execution and verification; runbook finalization |
 
 ## 11. Planned verification
 

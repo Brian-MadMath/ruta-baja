@@ -101,7 +101,7 @@ Every entry below has status **Open — unresolved**. Proposals previously discu
 | OQ-28 | Production admin authentication hardening | SPEC L133; A-07 | The decision must result in actual enforcement and verification; a written decision alone is insufficient | IDN, DPL | S7-T04 | B | Ready: S7-T04; enforcement verified before release | — | Open |
 | OQ-36 | Recent-authentication verification window | SPEC L124 | Sensitive system actions recheck recent authentication | IDN | S1-T06, S1-T13 | B | Ready: S1-T06 (first affected) | — | Open |
 | OQ-45 | Required security and business activity-event catalog | SPEC L206; P-D17 | Explicit business events only, not every save; append-only | IDN, MOD, DM | S1-T03, S1-T11, S1-T13, S1-T14, S3-T04 | B | Ready: S1-T14 (first affected). If registration requires an activity event, the optional edge S1-T11 → S1-T14 applies | VER-15 | Open |
-| OQ-46 | Redis-backed session revocation mechanism | SPEC L136 | Revocation on role, type or status change; authorization fails closed — an invalidation failure never grants stale elevated access | IDN | S1-T06, S1-T13 | B | Ready: S1-T06 (first affected) | VER-16 | Open |
+| OQ-46 | Redis-backed session revocation mechanism | SPEC L136, L399 | Revocation on role, type or status change and on account deletion; authorization fails closed — a delayed or failed Redis invalidation never grants stale elevated access | IDN, PRV | S1-T06, S1-T13, S3-T04, S4-T11 | B | Ready: S1-T06 (first affected; establishes the mechanism). S1-T13 (role and type changes), S3-T04 (business status changes such as suspension) and S4-T11 (account deletion) are direct consumers that invoke revocation; each needs the resolved mechanism at its own Ready. Issues that merely depend on these are blocked by inheritance, not directly | VER-16 | Open |
 | OQ-50 | Admin support-metadata field sets | SPEC L89, L121, L332 | Admin authority does not justify exposing traveler data | IDN, FIL, TRV, PRV | S1-T13, S4-T01, S4-T02, S4-T03, S4-T05 | B | Ready: each listed issue's admin traveler surface | — | Open |
 | OQ-51 | Actor anonymization mechanism | SPEC L206 | Erased actors anonymized in logs | DM, PRV, BRL | S1-T14, S4-T11 | B | Ready: S1-T14 (first affected) | VER-15 | Open |
 
@@ -136,7 +136,7 @@ Every entry below has status **Open — unresolved**. Proposals previously discu
 | OQ-37 | When the `business_signup` request is created (registration or application submission) | SPEC L170 | No temporary admission table or competing mechanism | MOD, IDN, DM | S1-T11, S1-T18, S3-T04 | B | Ready: S1-T18 (first affected) | — | Open |
 | OQ-43 | Outbox status lifecycle, unregistered and late consumers, retention, deduplication, and mapping of reinstatement, profile, taxonomy, accessibility and AI-approved-note changes onto source events | SPEC L297; A-01; A-07; B1-F08 | Only the five source event names; events never silently discarded; at-least-once processing, never exactly-once external delivery | INF, AI, MOD, QSM | S1-T19, S3-T04, S3-T05, S3-T06, S3-T12, S3-T13, S5-T03, S5-T05, S6-T02, S6-T04, S6-T05, S6-T06 | B | Lifecycle: Ready: S1-T19. Each mapping: Ready of its producer or consumer | OQ-11h, OQ-42 | Open |
 | OQ-52 | Approval payload schemas, field allowlists, and media association for payload-less requests | SPEC L170, L190; B1-F05 | Payload is update-only; no payload use invented for sign-up or first publication | MOD, MED, DM | S1-T18, S3-T03, S3-T05, S3-T06, S3-T09, S3-T10 | B | Ready: S1-T18 where schema-dependent; otherwise S3-T03 (first affected) | OQ-14b | Open |
-| OQ-56 | Moderated-update concurrency versus concurrent availability-only instant edits | SPEC L168, L180, L186, L398; B1-F01 | Stale versions rejected; newer edits never silently overwritten; approval never overwrites instant-edited availability; no stale-version merge or extra version field authorized | MOD, DM, OVR | S2-T06, S3-T03, S3-T05, S3-T06, S3-T13 | B | Before the first affected issue establishes versioning behaviour: Ready: S2-T06 | Stage 7 functional verification | Open |
+| OQ-56 | Moderated-update concurrency versus concurrent availability-only instant edits | SPEC L168, L180, L186, L398; B1-F01 | Stale versions rejected; newer edits never silently overwritten; approval never overwrites instant-edited availability; no stale-version merge or extra version field authorized | MOD, DM, OVR | S2-T06, S3-T03, S3-T05, S3-T06, S3-T13 | B | Before the first affected issue establishes versioning behaviour: Ready: S2-T06. Stage 7 release verification consumes the approved decision; it does not reopen it | Stage 7 functional verification | Open |
 | OQ-59 | Reapplication and resubmission after rejection | SPEC L168, L95; B1-F02 | Rejection-by-kind contract; no direct rejected-to-approved transition | MOD | S3-T04, S3-T05 | B | Ready: S3-T04 (first affected) | — | Open |
 
 ### 3.5 Travel, privacy and lifecycle
@@ -147,7 +147,7 @@ Every entry below has status **Open — unresolved**. Proposals previously discu
 | OQ-11f | `SensitiveDiet` and allergy code list | SPEC L214 | Encrypted, consent-gated | PRV, DM | S4-T07 | B | Ready: S4-T07 | OQ-23 | Open |
 | OQ-11k | `privacy_requests.status` values | SPEC L240 | Restricted access; case notes redacted | PRV, DM | S4-T10 | B | Ready: S4-T10 | — | Open |
 | OQ-19 | `traveler_profiles.learned` semantics | SPEC L214 | Default `{}`; no sensitive classification without consent (L260) | TRV, DM | S4-T07 | B | Ready: S4-T07 | — | Open |
-| OQ-20a | Log and backup retention durations | SPEC L256 | Minimal, restricted, encrypted, short documented retention; no invented duration | PRV, BRL | S6-T07 | B | Ready: S6-T07; each log-retention consumer names its dependency in its specification | OQ-41 | Open |
+| OQ-20a | Retention durations for each log and for backups (two separable decisions) | SPEC L111, L206, L256 | Minimal, restricted, encrypted, short documented retention; no IP or user agent in auth and audit logs; no invented duration | PRV, BRL, IDN | S1-T10, S1-T14, S3-T02, S6-T06, S6-T07 | B | **Log retention:** decided per log by its first owner — S1-T14 (activity log), S1-T10 (authentication log), S3-T02 (field audits), S6-T06 (mail log) — at that owner's Ready. **Backup retention:** Ready: S6-T07. Backup retention is never a prerequisite of the logging issues | OQ-34, OQ-41, VER-15 | Open |
 | OQ-20b | Integrity and legal holds | SPEC L240, L254 | Archived trash purged after 180 days subject to holds | PRV, BRL, MOD | S3-T13, S4-T12 | B | Ready: S3-T13 (first affected) | OQ-34 | Open |
 | OQ-20c | Privacy-request due-date rules | SPEC L240, L244 | Legal deadlines validated by counsel | PRV, BRL | S4-T10 | B | Ready: S4-T10 | OQ-34 | Open |
 | OQ-20d | Exact voluntary-closure grace period | SPEC L253 ("up to 30 days") | Reversible grace no longer than 30 days | PRV, BRL | S4-T11 | B | Ready: S4-T11 | OQ-34 | Open |
@@ -155,7 +155,7 @@ Every entry below has status **Open — unresolved**. Proposals previously discu
 | OQ-23 | Need-stat increment, bucket composition and rollup | SPEC L216 | Anonymous; buckets under 10 hidden; UNIQUE bucket NULLS NOT DISTINCT; exact composition unresolved | PRV, DM, QSM | S4-T08, S6-T04 | B | Ready: S4-T08 (first affected) | VER-13 | Open |
 | OQ-24 | Guest-claim effects on consents and share tokens | SPEC L228, L238 | Consent ledger append-only evidence; only authorized data transfers | TRV, PRV | S4-T09 | B | Ready: S4-T09 | OQ-24b | Open |
 | OQ-24b | Idempotent claim retry versus replay of an invalidated guest credential | SPEC L78, L399; B1-F03 | Single use; same traveler's retry succeeds idempotently; replay after invalidation transfers and reveals nothing; no new journal, field or algorithm preselected | TRV, IDN | S4-T09 | B | Ready: S4-T09 | OQ-24 | Open |
-| OQ-34 | Legal privacy review | SPEC L244 | Engineering baseline, not certification; no legal compliance claimed | OVR, PRV, BRL | S7-T02 | B | Full review: release gate (S7-T02). Any exact legal retention, access, consent or deadline decision an earlier issue needs is addressed before that behaviour is accepted | OQ-20c, OQ-58, RISK-09 | Open |
+| OQ-34 | Legal privacy review | SPEC L244 | Engineering baseline, not certification; no legal compliance claimed | OVR, PRV, BRL | S7-T02 | B | **Full launch review:** release gate (S7-T02), never a prerequisite of earlier issues. **Specific legal inputs:** required only where a grounded privacy decision needs them — through OQ-20a (log and backup retention), OQ-20c (request deadlines, S4-T10), OQ-20d and statutory erasure (S4-T11) and OQ-58 (sensitive preferences in owner exports, S4-T10) — before the affected behaviour's issue becomes Ready | OQ-20a, OQ-20c, OQ-20d, OQ-58, RISK-09 | Open |
 | OQ-41 | Deletion replay after backup restoration | SPEC L256; A-07 | Restored snapshots never re-expose erased data; no journal, ledger, table or storage system preselected | PRV, BRL | S4-T11, S4-T12, S6-T07, S6-T16 | B | Ready: S4-T11 — a Stage 4 erasure-design prerequisite, not deferred to Stage 6 | VER-10 | Open |
 | OQ-48 | Offline purge and expiry mechanism | SPEC L305 | Purge on logout, owner switch, deletion and claim; TTL; purge on reconnection | PWA, BRL | S6-T15 | B | Ready: S6-T15 | VER-19, RISK-05 | Open |
 | OQ-58 | Encrypted sensitive preferences in verified owner access and export requests | SPEC L214, L240, L260, L401; B1-F11 | Unconditional administrator exclusion; owner isolation; authorized request handling | PRV, DM | S4-T10 | B | Ready: S4-T10 (coordinated with S4-T07 and OQ-34) | OQ-34 | Open |
@@ -172,8 +172,8 @@ Every entry below has status **Open — unresolved**. Proposals previously discu
 | OQ-33 | Provider contractual and data-handling review (processing region, retention, training controls) for OpenAI and Gemini | SPEC L258, L273; A-07 | Mandatory before authorized real catalog embedding processing; a Phase 1 requirement; mocks do not establish acceptance; no real provider calls in PRE-003 | AI, PRV, DPL | S5-T02, S5-T05 | B | Recorded by S5-T02; required before any authorized real external processing by S5-T05 | RISK-06 | Open |
 | OQ-42 | Authentication mail delivery and whether it uses the outbox | SPEC L297; A-01 | Does not relocate the S1-T19 outbox; tokens and sensitive notification payloads never in `safe_payload` | IDN, INF, QSM | S1-T06, S1-T09, S6-T06 | B | Ready: S1-T06 (first affected) | OQ-43 | Open |
 | OQ-49 | `widget_id` FK delete behaviour | SPEC L236 | Additive nullable FKs in Stage 5 | DM, AI | S5-T01 | B | Ready: S5-T01 | — | Open |
-| OQ-57 | Provider/model provenance visibility, export and backup treatment | SPEC L232, L234, L264, L279, L333; B1-F10 | Source-required provenance fields kept; provider/model selection environment-only; secrets never exposed; no visibility or redaction policy preselected | PRV, AI, INF, DPL, BRL | S4-T05, S4-T10, S5-T02, S5-T05, S6-T01, S6-T07 | B | Ready: S4-T05 (first affected); release verification | — | Open |
-| OQ-60 | `question_logs` bucket column composition | SPEC L255, L266; B1-F06 | Aggregate only; UNIQUE bucket NULLS NOT DISTINCT | AI, DM | S5-T07 | B | Ready: S5-T07 (with OQ-11g, OQ-54) | VER-13 | Open |
+| OQ-57 | Provider/model provenance visibility, export and backup treatment | SPEC L232, L234, L264, L279, L333; B1-F10 | Source-required provenance fields kept; provider/model selection environment-only; secrets never exposed; no visibility or redaction policy preselected | PRV, AI, INF, DPL, BRL | S4-T05, S4-T10, S5-T02, S5-T05, S6-T01, S6-T07 | B | Ready: S4-T05 (first affected). Release verification (S7-T02, S7-T04) consumes the approved decision; it does not reopen it | — | Open |
+| OQ-60 | `question_logs` bucket column composition and low-count suppression threshold | SPEC L255, L266; B1-F06 | Aggregate only; UNIQUE bucket NULLS NOT DISTINCT; low counts suppressed (L255) — SPEC sets **no** numeric threshold, and the need-statistics threshold of 10 (L216, L251) is not transferred | AI, DM, PRV | S5-T07 | B | Ready: S5-T07 (with OQ-11g, OQ-54) | VER-13 | Open |
 
 ### 3.7 Settings
 
@@ -237,11 +237,11 @@ Generated from the register tables above; it lists only **direct** dependence. A
 | S1-T07 | OQ-38, OQ-07 |
 | S1-T08 | OQ-38 |
 | S1-T09 | OQ-05b, OQ-38, OQ-42 |
-| S1-T10 | OQ-05c |
+| S1-T10 | OQ-05c, OQ-20a |
 | S1-T11 | OQ-45, OQ-39, OQ-40, OQ-47, OQ-37, OQ-44b-LOC |
 | S1-T12 | OQ-44b-LOC |
 | S1-T13 | OQ-36, OQ-45, OQ-46, OQ-50 |
-| S1-T14 | OQ-45, OQ-51 |
+| S1-T14 | OQ-45, OQ-51, OQ-20a |
 | S1-T16 | OQ-06 |
 | S1-T17 | OQ-08, OQ-11j, OQ-39, OQ-55a, OQ-55c, OQ-55d |
 | S1-T18 | OQ-37, OQ-52, OQ-55a |
@@ -255,8 +255,9 @@ Generated from the register tables above; it lists only **direct** dependence. A
 | S2-T09 | OQ-11a, OQ-11b, OQ-40, OQ-55a, OQ-55b, OQ-55c, OQ-55d |
 | S2-T10 | OQ-11a, OQ-12, OQ-40, OQ-55a, OQ-55b, OQ-55d |
 | S2-T11 | OQ-11a, OQ-11c, OQ-40, OQ-55a, OQ-55b, OQ-55e |
+| S3-T02 | OQ-20a |
 | S3-T03 | OQ-09, OQ-52, OQ-56, OQ-44b-MOD |
-| S3-T04 | OQ-45, OQ-08, OQ-47, OQ-21, OQ-25b, OQ-37, OQ-43, OQ-59 |
+| S3-T04 | OQ-45, OQ-46, OQ-08, OQ-47, OQ-21, OQ-25b, OQ-37, OQ-43, OQ-59 |
 | S3-T05 | OQ-09, OQ-14b, OQ-17, OQ-43, OQ-52, OQ-56, OQ-59 |
 | S3-T06 | OQ-11a, OQ-14b, OQ-43, OQ-52, OQ-56 |
 | S3-T07 | OQ-08, OQ-11a, OQ-17, OQ-25b |
@@ -275,7 +276,7 @@ Generated from the register tables above; it lists only **direct** dependence. A
 | S4-T08 | OQ-23 |
 | S4-T09 | OQ-22, OQ-24, OQ-24b |
 | S4-T10 | OQ-11k, OQ-20c, OQ-22, OQ-58, OQ-57, OQ-44b-PRV, OQ-55a |
-| S4-T11 | OQ-51, OQ-21, OQ-20d, OQ-41 |
+| S4-T11 | OQ-46, OQ-51, OQ-21, OQ-20d, OQ-41 |
 | S4-T12 | OQ-20b, OQ-41 |
 | S5-T01 | OQ-54, OQ-49, OQ-55a, OQ-55c |
 | S5-T02 | OQ-33, OQ-57, OQ-44b-AI |
@@ -289,7 +290,7 @@ Generated from the register tables above; it lists only **direct** dependence. A
 | S6-T03 | OQ-27, OQ-31 |
 | S6-T04 | OQ-43, OQ-23 |
 | S6-T05 | OQ-30, OQ-43 |
-| S6-T06 | OQ-05a, OQ-43, OQ-42 |
+| S6-T06 | OQ-05a, OQ-43, OQ-20a, OQ-42 |
 | S6-T07 | OQ-20a, OQ-41, OQ-57 |
 | S6-T08 | OQ-05e |
 | S6-T09 | OQ-26 |
@@ -307,7 +308,7 @@ Generated from the register tables above; it lists only **direct** dependence. A
 | S7-T04 | OQ-28, OQ-25b |
 | S7-T05 | OQ-27, OQ-40 |
 
-Issues with no direct open question (14): S0-T01, S0-T05, S0-T06, S1-T02, S1-T04, S1-T05, S1-T15, S2-T02, S2-T04, S3-T02, S3-T11, S5-T06, S6-T18, S7-T03.
+Issues with no direct open question (13): S0-T01, S0-T05, S0-T06, S1-T02, S1-T04, S1-T05, S1-T15, S2-T02, S2-T04, S3-T11, S5-T06, S6-T18, S7-T03.
 <!-- issue-index:end -->
 
 ## 5. Deferred verification register
@@ -325,12 +326,12 @@ Every VER item is a deferred application or package verification. None has run. 
 | VER-07 | Laravel AI SDK APIs and package migrations | SPEC L33, L234 | S5-T02, S5-T05 | Package installed; providers mocked | Installed-source API review | Confirmed APIs and migrations |
 | VER-08 | WebP output and EXIF/GPS stripping | SPEC L200 | S3-T08 | Image pipeline implemented | Automated tests on sample uploads | Output format, size and stripped metadata |
 | VER-09 | Comments package source review | SPEC L367 | S3-T12 | Package selected | Source and migration review | Review record and findings |
-| VER-10 | Backup restoration with deletion replay | SPEC L256, L310 | S4-T11 (contract and erasure-design evidence), S6-T07, S6-T16 (rehearsal) | OQ-41 resolved; backups implemented | Erasure-design review (S4-T11); restore rehearsal in an isolated environment | Erased data not re-exposed after restore |
+| VER-10 | Backup restoration with deletion replay | SPEC L256, L310 | S4-T11 (approved OQ-41 design and erasure-design evidence); S6-T07, S6-T16 (actual restore and replay verification) | S4-T11: approved OQ-41 design only — no backup infrastructure required and no Stage 6 dependency. S6-T07, S6-T16: implemented backups | Erasure-design review (S4-T11); restore and replay rehearsal in an isolated environment (S6-T07, S6-T16) | Erased data not re-exposed after restore |
 | VER-11 | Manual accessibility | SPEC L312, L403 | UI-owning issues, S7-T03 | UI implemented | Manual keyboard, screen-reader, contrast, mobile checks | Per-surface results and failures |
 | VER-12 | Bunny adapter behaviour (private zone, promotion) | SPEC L358 | S3-T09 | OQ-14a resolved; authorized test zone | Integration verification | Private access denied; promotion behaviour |
 | VER-13 | `NULLS NOT DISTINCT` support | SPEC L216, L266 | S0-T03, S4-T08, S5-T07 | OQ-01 resolved | Constraint tests on real PostgreSQL | Constraint behaviour on null buckets |
 | VER-14 | Settings package compatibility | SPEC L348 | S1-T15, settings consumers | Package installed | Install and settings-class tests | Versions and test results |
-| VER-15 | Activity and audit log privacy | SPEC L111, L206 | S1-T14, S3-T02 | Packages installed | Configuration review and tests | No IP or user agent; redaction |
+| VER-15 | Authentication, activity and audit log privacy | SPEC L111, L206 | S1-T10 (authentication log), S1-T14 (activity log), S3-T02 (field audits) | Packages installed | Configuration review and tests | No IP or user agent persisted; approved redaction boundaries |
 | VER-16 | Redis session revocation | SPEC L136 | S1-T06 and revocation consumers | OQ-46 resolved; disposable Redis | Integration tests including failed invalidation | Revocation effective; fail-closed behaviour |
 | VER-17 | Shield shortcut restrictions | SPEC L124 | S1-T02 | Shield installed | Configuration and authorization tests | Shortcuts disabled |
 | VER-18 | Translatable tabs on Filament 5 | SPEC L350 | S2-T02 | Package installed | Integration and accessibility checks | Working tabs; labels |
