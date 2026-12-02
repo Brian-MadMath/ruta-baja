@@ -49,7 +49,7 @@ A documented dependency is not a satisfied dependency.
 ## Scope
 
 - **Included:**
-  - Pest with unit, feature and architecture suites; Larastan at a level this issue decides and records; Pint with its configured preset ([repository-conventions.md §8](../../development/repository-conventions.md#8-quality-localization-accessibility-and-secrets) leaves the exact level and style rules to this issue).
+  - Pest with unit, feature and architecture suites; Larastan at the analysis level and Pint with the preset determined at implementation intake from the installed tooling and approved conventions and approved at the scope freeze ([repository-conventions.md §8](../../development/repository-conventions.md#8-quality-localization-accessibility-and-secrets) leaves the exact level and style rules to this issue).
   - Architecture tests for the approved layer rules that can be expressed before domain code exists (for example models never reading panel state; resources calling actions), designed so later issues extend them.
   - A PostgreSQL and Redis integration test base implementing the C7 preflight: effective configuration inspection and non-destructive service identity, version, extension and permission checks, failing closed when isolation is not proven.
   - Baseline integration tests backfilling S0-T03 (PostGIS, `vector`, unaccent present; `NULLS NOT DISTINCT` unique constraint behaviour on null buckets) and S0-T04 (cache, queue, session and permission cache on separated databases and prefixes; the five source-defined queues).
@@ -69,7 +69,7 @@ A documented dependency is not a satisfied dependency.
 | ID | Requirement | Source |
 | --- | --- | --- |
 | FR-01 | Pest, Larastan and Pint are installed and runnable; their resolved versions are recorded in the register | [SPEC][spec] L35; [DEP §4.3](../../development/dependencies-and-compatibility.md#43-expected-tooling) |
-| FR-02 | Larastan's level and Pint's preset are decided by this issue, recorded, and applied to the existing code without suppressing genuine findings through blanket ignores | [repository-conventions.md §8](../../development/repository-conventions.md#8-quality-localization-accessibility-and-secrets) |
+| FR-02 | The exact Larastan analysis level and Pint preset are determined at this issue's implementation intake according to the actually installed tooling and the approved repository conventions — proposed at the scope freeze and approved by the gate, never taken from an illustrative example — then recorded and applied to the existing code without suppressing genuine findings through blanket ignores | [repository-conventions.md §8](../../development/repository-conventions.md#8-quality-localization-accessibility-and-secrets) |
 | FR-03 | An architecture suite encodes the approved layer rules available at Stage 0 and fails when a rule is violated | [repository-conventions.md §3](../../development/repository-conventions.md#3-architecture-and-layer-responsibility); [TQG §4](../../development/testing-and-quality-gates.md#4-verification-layers) |
 | FR-04 | The test configuration defines no SQLite connection, in-memory database or fallback; any attempt to run service-dependent tests against a non-PostgreSQL connection fails | P-D5; [TPL][tpl] C7 items 3, 16 |
 | FR-05 | Before any service-dependent test runs, the integration base inspects the effective configuration (test configuration `<env>` entries including forced ones, environment files, cached configuration, database and Redis configuration, runtime overrides, parallel-testing configuration) and fails closed on an unexpected target | [local-environment.md §7](../../development/local-environment.md#7-preflight-before-migrations-or-integration-tests); [TPL][tpl] C7 item 8 |
@@ -140,7 +140,7 @@ Not applicable — no user-facing text.
 ## Ordered implementation tasks
 
 1. Confirm at intake that all four prerequisites are integrated and that disposable PostgreSQL and Redis services are authorized and task-owned.
-2. Install and configure Pest, Larastan and Pint; record versions and the chosen level and preset (FR-01, FR-02).
+2. Install and configure Pest, Larastan and Pint; record versions and apply the level and preset approved at the scope freeze (FR-01, FR-02).
 3. Remove or prevent any SQLite default in test configuration (FR-04).
 4. Build the integration base with the effective-configuration and service-identity preflight (FR-05, FR-06, FR-07).
 5. Add the architecture suite (FR-03).
@@ -154,7 +154,7 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | ID | Observable expected result | Verification method | Required evidence | References |
 | --- | --- | --- | --- | --- |
 | AC-01 | Pest, Larastan and Pint each run to completion in the worktree and their versions are recorded | Run each tool | Commands, exit status, versions | FR-01 |
-| AC-02 | Larastan level and Pint preset are recorded; Larastan reports no finding on the existing code, and no blanket ignore suppresses genuine findings | Configuration review and tool run | Configuration excerpt; tool output; ignore list (if any) with reasons | FR-02 |
+| AC-02 | The gate-approved Larastan level and Pint preset are recorded with their approval reference; Larastan reports no finding on the existing code, and no blanket ignore suppresses genuine findings | Configuration review and tool run | Configuration excerpt; tool output; ignore list (if any) with reasons | FR-02 |
 | AC-03 | A deliberately violating test fixture makes the architecture suite fail, and the suite passes once it is removed | Temporary negative check, reverted | Failure output and subsequent pass | FR-03 |
 | AC-04 | No SQLite connection or in-memory database exists in any test configuration, and running the service-dependent suite with the database connection pointed at a non-PostgreSQL driver fails before any test executes | Configuration search; temporary negative run | Search output; failure message | FR-04 |
 | AC-05 | With a forced test environment variable pointing at an unexpected database name, the preflight fails closed and no test or migration runs | Temporary negative run against the disposable service | Failure message; evidence no table was created | FR-05, FR-07 |

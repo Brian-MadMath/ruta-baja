@@ -55,7 +55,7 @@ A documented dependency is not a satisfied dependency.
   - Establishing the approved top-level directory structure (namespaces and directories from [overview.md §3.3](../../architecture/overview.md#33-planned-application-directory-structure)) without domain classes.
   - Enabling strict Eloquent mode (lazy-loading prevention, missing-attribute and silently-discarded-attribute protection as the installed framework provides them), verified against installed framework source.
   - A non-secret environment template listing the source-defined variables with empty or placeholder values, and Git-ignore rules covering every real environment file.
-  - Configuring PostgreSQL as the default and only database connection and Redis as the cache, queue and session driver at configuration level, removing every SQLite default and reference from configuration, environment template and test configuration.
+  - Configuring PostgreSQL as the default and only database connection and Redis as the cache, queue and session driver at configuration level (no live Redis connection is required at this stage; the Redis client and version decision under OQ-02, the connection, database and prefix separation and the actual Redis verification belong to S0-T04, which is not a prerequisite of this issue), removing every SQLite default and reference from configuration, environment template and test configuration.
   - Applying the OQ-53 disposition to the default skeleton migrations.
 - **Explicitly excluded:**
   - The `users` table schema and User model contract (S1-T01); `password_reset_tokens` ownership (S1-T06); `notifications` (S6-T06); failed-job persistence (S0-T04 under OQ-31, monitoring S6-T03).
@@ -76,10 +76,11 @@ A documented dependency is not a satisfied dependency.
 | FR-03 | Strict Eloquent mode is enabled for the application and is not disabled for any environment without an approved decision | [SPEC][spec] L35; [repository-conventions.md §5](../../development/repository-conventions.md#5-models-policies-and-filament-resources) |
 | FR-04 | The committed environment template contains no secret values, includes the source-listed variable names, and every real environment file pattern is ignored by Git | [SPEC][spec] L282–290; [TPL][tpl] C4, C6 |
 | FR-05 | PostgreSQL is the default and only relational connection; no SQLite connection, database file, default or test fallback remains in configuration, the environment template or test configuration | P-D5; [local-environment.md §4](../../development/local-environment.md#4-data-services) |
-| FR-06 | Cache, queue and session drivers are configured for Redis at the configuration level; no database-backed driver is configured for them | [SPEC][spec] L30, L293; [data-model.md §8](../../architecture/data-model.md#8-explicit-exclusions) |
+| FR-06 | Cache, queue and session drivers are configured for Redis at the configuration level; no database-backed driver is configured for them. This selects the drivers only: acceptance requires no live Redis connection, and the Redis client and version (OQ-02, decided at S0-T04), connection settings, separation and verification are S0-T04's | [SPEC][spec] L30, L293; [data-model.md §8](../../architecture/data-model.md#8-explicit-exclusions) |
 | FR-07 | The default skeleton migrations are kept, removed or never created exactly as the OQ-53 decision states; no kept migration is attributed to an owner different from the canonical dictionary | OQ-53; [data-model.md §4.2](../../architecture/data-model.md#42-package-owned-persistence-and-application-extensions) |
 | FR-08 | The skeleton does not create the `users` domain schema beyond what OQ-53 assigns, nor any domain, panel or package table | [data-model.md](../../architecture/data-model.md); stage plan §6 |
 | FR-09 | No feature package outside the foundation is required by `composer.json` | [DEP §5](../../development/dependencies-and-compatibility.md#5-layered-delivery) |
+| FR-10 | The skeleton's committed dependency set (`composer.lock` in the authorized worktree) has an actual `composer audit` result recorded. This is distinct from S0-T01's resolution and audit in a disposable project, and it does not replace the incremental acceptance procedure each later package owner follows | [DEP §6](../../development/dependencies-and-compatibility.md#6-acceptance-procedure) item 5; [SPEC][spec] L380; VER-01 |
 
 After approval, identifiers are never renumbered or reused; a retired requirement stays listed and is marked **Retired** with its reason and gate reference.
 
@@ -151,7 +152,8 @@ The template records the source-defined default application locale only if the s
 5. Enable strict Eloquent mode against the installed framework API (FR-03).
 6. Write the non-secret environment template and Git-ignore rules (FR-04).
 7. Apply the OQ-53 migration disposition (FR-07, FR-08).
-8. Record installed versions in the compatibility register and run the documentation checks the scope freeze names.
+8. Run `composer audit` on the committed lockfile and record the result (FR-10).
+9. Record installed versions in the compatibility register and run the documentation checks the scope freeze names.
 
 Tasks describe outcomes in prerequisite order; they do not prescribe an algorithm that has not been approved.
 
@@ -164,10 +166,11 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | AC-03 | Accessing an undefined attribute or lazy-loading a relation on a model raises the strict-mode exception | Configuration review plus a one-off check in the authorized worktree that needs no S0-T06 harness | Configuration excerpt and the check's command output; the permanent test is S0-T06's | FR-03 |
 | AC-04 | The template contains no secret value; `git check-ignore` confirms each real environment file pattern is ignored | Template review; `git check-ignore` | Template diff; `git check-ignore` output | FR-04 |
 | AC-05 | A repository-wide search finds no SQLite connection, driver default, `database.sqlite` file or SQLite reference in configuration, template or test configuration | Repository search | Search command and empty result | FR-05 |
-| AC-06 | Effective configuration reports Redis as the cache, queue and session driver and PostgreSQL as the default connection | Inspection of effective configuration (for example the framework's configuration display command) | Redacted configuration output | FR-05, FR-06 |
+| AC-06 | Effective configuration reports Redis as the cache, queue and session driver and PostgreSQL as the default connection, without any live Redis connection being needed for this check | Inspection of effective configuration (for example the framework's configuration display command), with no Redis service required | Redacted configuration output | FR-05, FR-06 |
 | AC-07 | The migration directory contains exactly the default migrations OQ-53 keeps, and none it removes | Migration listing compared with the recorded decision | Listing and decision reference | FR-07; OQ-53 |
 | AC-08 | No application-owned or package table outside the OQ-53 disposition is created by the skeleton's migrations | Migration review; optional run against an authorized disposable PostgreSQL database listing created tables | Migration review notes; table listing if run | FR-08 |
 | AC-09 | `composer.json` requires no feature package from the inventory | `composer.json` review against [DEP §4](../../development/dependencies-and-compatibility.md#4-source-manifest) | Require list | FR-09 |
+| AC-10 | `composer audit` run against the committed skeleton lockfile in the authorized worktree reports no advisory, or each reported advisory is recorded as a finding for an operator decision; the result is recorded separately from S0-T01's disposable-project evidence | `composer audit` in the authorized worktree | Audit command, exit status and output; finding entries if any | FR-10; VER-01 |
 
 A retired criterion stays listed and is marked **Retired**; its identifier is never reused.
 
@@ -188,7 +191,7 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | Authorized sandbox | no | No provider integration |
 | Manual verification | yes | Environment template, Git-ignore and SQLite-absence review (AC-04, AC-05) |
 | Accessibility | no | No approved UI surface |
-| Dependency acceptance | yes | Lockfile matches S0-T01's resolved foundation; `composer audit` result recorded (VER-01) |
+| Dependency acceptance | yes | Lockfile matches S0-T01's resolved foundation; actual `composer audit` on the committed skeleton lockfile (AC-10; VER-01), separate from S0-T01's disposable-project evidence |
 | Filament Blueprint | not required | No Filament resource, page, schema, table or action is planned |
 | Security audit | not required | Standard tier with no authorization, panel or tenancy surface |
 
@@ -240,6 +243,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | AC-07 | Method stated in AC-07 | Not run | — | — | Not yet implemented | Not applicable |
 | AC-08 | Method stated in AC-08 | Not run | — | — | Not yet implemented | Not applicable |
 | AC-09 | Method stated in AC-09 | Not run | — | — | Not yet implemented | Not applicable |
+| AC-10 | Method stated in AC-10 | Not run | — | — | Not yet implemented | Not applicable |
 
 ## Related work
 

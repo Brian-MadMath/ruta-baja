@@ -152,7 +152,7 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 
 | ID | Observable expected result | Verification method | Required evidence | References |
 | --- | --- | --- | --- | --- |
-| AC-01 | A real pipeline run on the OQ-03 platform completes successfully for the integrated Stage 0 baseline | Operator-authorized CI run | Run identifier, job list, step outcomes | FR-01, FR-04 |
+| AC-01 | A real pipeline run on the OQ-03 platform completes successfully for the integrated Stage 0 baseline | Operator-authorized CI run, compared with the recorded OQ-03 decision | The OQ-03 decision reference and the platform identity the run reports, shown to match; the actual execution environment the platform reports (runner type and image); per-job disposable PostgreSQL and Redis service identity and isolation from the preflight output (redacted); the run identifier, job list, step outcomes and overall workflow result. Nothing is recorded before a real run exists | FR-01, FR-02, FR-04 |
 | AC-02 | Each job's PostgreSQL and Redis are created for that job only, and PostgreSQL reports PostGIS, `vector` and unaccent available | CI configuration review; preflight output in the run log | Configuration excerpt; redacted preflight output | FR-02, FR-03; VER-04 |
 | AC-03 | A run with the preflight deliberately pointed at an unexpected database fails before any migration or test | Deliberately failing CI run on a scratch branch the operator authorizes | Failed run log | FR-03 |
 | AC-04 | A deliberately introduced Pint violation (or failing test) fails the pipeline | Deliberately failing CI run | Failed run log | FR-04 |

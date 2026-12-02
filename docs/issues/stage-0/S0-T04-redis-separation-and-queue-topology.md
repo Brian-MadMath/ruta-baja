@@ -215,6 +215,7 @@ Not applicable — not an evaluation.
 | OQ-53 | B | Ready: S0-T02 (first affected) | Consumed; no cache, jobs or sessions tables |
 | OQ-27 (related; not a blocker of this issue) | B | Ready: S6-T03 (first affected) | Supervisor and restart procedures not chosen here |
 | RISK-04 | — | — | Timeout invariant does not replace idempotency; at-least-once delivery assumed |
+| Batch 6 reconciliation (observation) | — | — | [data-model.md §7.6](../../architecture/data-model.md#76-operational-tables) lists failed jobs under S6-T03, while the register (OQ-31: "Ready: S0-T04 (first affected)") and the [Stage 0 plan](../../plans/stage-0-foundation.md#6-responsibilities) assign the early failed-job persistence contract to S0-T04. This specification follows the register and stage plan: S0-T04 configures failed-job persistence as decided under OQ-31; S6-T03 later adds operational monitoring (job-monitor persistence and UI) on top of it. No migration is duplicated and no Stage 6 dependency is introduced. The accepted dictionary wording is reconciled in Batch 6 |
 
 Remaining assumptions: None. An unresolved direct Class B decision component that the register assigns to this issue blocks its readiness until its resolution point; Class C questions block acceptance only. This specification settles no decision.
 
