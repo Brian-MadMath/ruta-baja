@@ -1,0 +1,303 @@
+# S3-T03 — Approval request lifecycle
+
+> **Specification status: Draft.** This is a planned issue specification. Nothing it describes is implemented, resolved, installed or verified. Readiness, assignment and progress are not recorded here; the external tracker owns live status.
+
+## Issue identity
+
+| Field | Value |
+| --- | --- |
+| Planning ID | S3-T03 |
+| Title | Approval request lifecycle |
+| Repository issue | Unassigned |
+| Canonical specification path | `docs/issues/stage-3/S3-T03-approval-request-lifecycle.md` |
+| Stage or milestone | Stage 3 — [Moderation and media](../../plans/stage-3-moderation-and-media.md) |
+| Task type | feature |
+| Risk tier | High-risk |
+| Classification | Mandatory implementation (M) |
+| Specification approval status | Draft |
+| Activation decision (CI only) | Not applicable — mandatory implementation |
+| Affected panels | None directly. The lifecycle services are later surfaced by S3-T11 (Admin / Moderation Approvals; Business / Workflow "My submissions") and executed for specific kinds by S3-T04, S3-T05, S3-T06 and S3-T13 |
+| Affected application areas and layers | Domain actions and services for the general approval-request lifecycle (save draft, submit, withdraw, assign, supersede, and the generic approval and rejection transaction framework); `ApprovalRequest` state transitions on the S1-T18 state definitions; payload validation framework (update-only, `schema_version`, allowlists); locking and stale-version checks; policies for request actions; the Moderation settings class with only its own decided fields (OQ-44b-MOD); activity and outbox persistence inside transactions |
+
+## Objective and context
+
+- **Desired outcome:** the general request lifecycle runs on the single `approval_requests` table created by S1-T18. Businesses can save an `update` draft, submit, withdraw and resubmit (as a new request) their own requests; the system supersedes requests by the rule this issue's scope freeze approves; admins with permission can be assigned. A generic, kind-agnostic approval and rejection transaction framework exists — locking the request and subject, enforcing the absolute self-review prohibition, checking `base_version` and `schema_version`, applying only what a kind-specific handler declares, and persisting activity and outbox rows in the same transaction — but **no kind-specific approve or reject action is executable** until its owning issue delivers it (A-03).
+- **Relevant existing architecture:** [moderation-and-publication.md — approval-request states](../../architecture/moderation-and-publication.md#approval-request-states), [§4.1 payload](../../architecture/moderation-and-publication.md#41-approval-payload), [§4.2 approval transaction](../../architecture/moderation-and-publication.md#42-approval-transaction-with-amendment-p-d15), [§4.3 concurrency](../../architecture/moderation-and-publication.md#43-moderation-concurrency-and-instant-edits), [§4.4 rejection](../../architecture/moderation-and-publication.md#44-rejection), [§5.5 withdrawal](../../architecture/moderation-and-publication.md#55-withdrawal-and-resubmission), [§6 sequencing](../../architecture/moderation-and-publication.md#6-ownership-and-action-sequencing), [§7 failure](../../architecture/moderation-and-publication.md#7-failure-and-concurrency-boundaries); [data-model.md — approval_requests](../../architecture/data-model.md#approval_requests); [infrastructure-and-integrations.md §6 settings](../../architecture/infrastructure-and-integrations.md#6-persistent-settings).
+- **Source authority:** [SPEC][spec] L170 (single table, states, update-only payload), L172 (one open request per record and kind), L174 (draft; immutable submitted payload), L175 (payload prohibitions), L176 (no self-review; approval is an action), L178–183 (approval transaction, as amended by P-D15), L180 (stale versions rejected), L186 (approval applies only its explicit fields), L279 (Moderation settings).
+- **Behaviour that must be preserved:** S1-T18's complete schema (no column added, no `content_revisions`, no second revision table); payload is **update only**; a submitted payload is immutable; the self-review prohibition is absolute; approval is an action, never direct state editing; activity and outbox rows are written atomically with the domain change (P-D15), and external effects run after commit through S1-T19.
+- **Applicable approved decisions:** P-D15/A-01 (outbox inside the transaction), P-D21/A-02 (S1-T18 owns the schema; Stage 3 owns the lifecycle), P-D22/A-03 (interfaces vs actions), P-D18/P-D24/A-05 (settings introduced by first consumers), B1-F01 (OQ-56), B1-F05 (OQ-52).
+
+## Dependencies and readiness
+
+| Item | Value |
+| --- | --- |
+| Explicit prerequisites | S1-T14, S1-T15, S1-T18, S2-T06, S1-T19 |
+| Own stage entry | STAGE-3-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
+| Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
+| Directly blocked issues | S3-T04, S3-T05, S3-T10, S3-T11, S5-T08, S6-T01 |
+| Direct Class B decisions | OQ-09, OQ-52, OQ-56, OQ-44b-MOD |
+| Resolution points | OQ-09: "Ready: S3-T03 (first affected)". OQ-52: "Ready: S1-T18 where schema-dependent; otherwise S3-T03 (first affected)". OQ-56: "Before the first affected issue establishes versioning behaviour: Ready: S2-T06. Stage 7 release verification consumes the approved decision; it does not reopen it". OQ-44b-MOD: "Ready: S3-T03" |
+| Acceptance-only Class C verification | None |
+| Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
+| VER references | VER-14 (settings consumer: the Moderation settings class on the installed package) |
+| Other readiness prerequisites | An explicitly authorized implementation environment with isolated, disposable PostgreSQL (and Redis where the outbox dispatch path is exercised) verified per C7 |
+| Prerequisite changes present in the authorized base | S1-T18 (schema, state definitions, signup creation contract), S1-T19 (outbox persistence and recovery), S1-T14 (activity foundation and catalog), S1-T15 (settings infrastructure), S2-T06 (`content_version` behaviour per OQ-56) accepted and integrated; to be confirmed at intake |
+| Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
+
+**Direct decisions — scope for this issue.**
+
+| OQ | Invariant | Component this issue needs | Required future evidence | Boundary pending the decision |
+| --- | --- | --- | --- | --- |
+| OQ-09 | An admin never reviews their own submission; this question cannot authorize a self-review bypass | How admin-authored content and public places enter the request lifecycle (who submits, which kind, who may review) | Recorded decision; lifecycle tests for admin-authored requests | No admin-authored request path is built; the self-review check is absolute regardless |
+| OQ-52 | Payload is update-only; no payload use invented for sign-up or first publication | The non-schema part: `update` payload schemas, `schema_version` handling and per-model field allowlists for the generic validation framework (the schema-dependent part was settled at S1-T18). The media association for payload-less requests stays with S3-T05/S3-T09 | Recorded schemas and allowlists; validation tests against them | No payload schema or allowlist is invented; `update` drafts cannot be validated until decided |
+| OQ-56 | Stale versions rejected; newer edits never silently overwritten; approval never overwrites instant-edited availability; no stale-version merge or extra version field | **Consumed** as resolved at S2-T06: the stale-check rule and the resulting state of a stale request that the approved decision defines. This issue implements the generic stale check that the decision requires and reopens nothing | The S2-T06 decision reference; concurrency tests matching it | Until the decision is integrated, the interim rule applies: any `base_version` ≠ current `content_version` fails as stale |
+| OQ-44b-MOD | No invented keys or defaults | The Moderation settings fields this issue actually consumes, if any, and their approved defaults | Recorded field list and defaults; settings class tests | No Moderation settings field or default is created until decided; the admin Settings cluster remains S6-T01's |
+
+Consumes, not direct: OQ-45 (activity-event catalog decided at S1-T14), OQ-43 (outbox lifecycle decided at S1-T19; event mappings decided by each producer), OQ-59 (resubmission after rejection — S3-T04/S3-T05), OQ-14b (media promotion — S3-T09).
+
+A documented dependency is not a satisfied dependency.
+
+## Scope
+
+- **Included:**
+  - Generic, kind-agnostic lifecycle services that kind owners invoke: save a draft (only where the kind uses drafts — `update`), submit (draft → pending, or new → pending), withdraw own draft/pending request (→ withdrawn); resubmission after withdrawal creates a new request (L174; [MOD §5.5](../../architecture/moderation-and-publication.md#55-withdrawal-and-resubmission)). Kind-specific entry points and their UI belong to S3-T05 (`publish`), S3-T06 (`update`) and S3-T04 (`business_signup` review); this issue proves the services with a test-only handler.
+  - System supersession (draft/pending → superseded) under a supersession rule specified at this issue's scope freeze for gate approval (the MOD state table assigns its definition to S3-T03); the rule must preserve one open request per (approvable, kind).
+  - Admin assignment of a pending request to an admin holding review permission (`assigned_to`); assignment never changes `state`.
+  - The generic approval transaction framework per [MOD §4.2](../../architecture/moderation-and-publication.md#42-approval-transaction-with-amendment-p-d15): lock request and subject; check actor, permission, ownership scope, state, `base_version`, `schema_version`; delegate validation and application to a registered kind handler; set `reviewed_by`, `decided_at`, `review_notes`; persist activity and the handler's declared outbox events in the same transaction; commit.
+  - The generic rejection framework: request → `rejected` with reviewer and notes; the subject effect is delegated to the kind handler ([MOD §4.4](../../architecture/moderation-and-publication.md#44-rejection)).
+  - Payload validation for `update` requests: allowlisted keys only, `schema_version`, prohibitions (no secrets, traveler data, arbitrary keys, file URLs); immutability after submission.
+  - The Moderation settings class with only the fields OQ-44b-MOD decides.
+- **Explicitly excluded:**
+  - Kind-specific handlers and executable approve/reject actions: `business_signup` (S3-T04), `publish` (S3-T05), `update` (S3-T06), archive/restore (S3-T13).
+  - Staged tag, accessibility and media relations (S3-T10); media promotion (S3-T09).
+  - Review interfaces, diffs and "My submissions" UI (S3-T11).
+  - Any reapplication or resubmission-after-rejection transition (OQ-59, S3-T04/S3-T05); any rejected → approved transition.
+  - Schema changes to `approval_requests`; `content_revisions` or any second revision table.
+  - The admin Settings cluster UI (S6-T01).
+- **Preserved behaviour:** S1-T18's `business_signup` creation contract during registration; S1-T19 recovery; S1-T14 activity semantics; S2-T06 `content_version` behaviour.
+- **Expected deliverables:** lifecycle actions and policies; the generic approval/rejection framework with a kind-handler contract; payload validation; locking and stale checks; the Moderation settings class (decided fields only); automated tests.
+- **Authorized documentation changes:** to be fixed by the scope freeze; expected: recording the approved supersession rule and the OQ-09/OQ-52/OQ-44b-MOD answers where the scope freeze names.
+- **Prohibited expansion:** no work belonging to other issues; no unapproved packages, schema or behaviour.
+
+## Functional requirements
+
+| ID | Requirement | Source |
+| --- | --- | --- |
+| FR-01 | The generic lifecycle services let a business save a draft and submit a request only for its own subject; a business cannot create or act on a request for another business's record (ownership resolved server-side through BusinessContext, never from input). Kind-specific submission entry points are added by their owners | [SPEC][spec] L170, L174; [MOD states](../../architecture/moderation-and-publication.md#approval-request-states) |
+| FR-02 | A submitted payload is immutable: any attempt to change `payload`, `base_version` or `base_snapshot` of a `pending` or decided request is refused | [SPEC][spec] L174 |
+| FR-03 | A business can withdraw its own `draft` or `pending` request (→ `withdrawn`); resubmission creates a new request; no action reopens a withdrawn request | L174; [MOD §5.5](../../architecture/moderation-and-publication.md#55-withdrawal-and-resubmission) |
+| FR-04 | `payload` is accepted only on `update` requests; any non-null payload on `business_signup` or `publish` is refused | [SPEC][spec] L170; OQ-52 |
+| FR-05 | `update` payloads are validated against the OQ-52 schema for their `schema_version` and the per-model allowlist; arbitrary keys, secrets, traveler data and file URLs are refused | [SPEC][spec] L175; OQ-52 |
+| FR-06 | Supersession follows the gate-approved rule from this issue's scope freeze: the superseded request becomes `superseded` (actor: system), never more than one open request per (approvable, kind) exists, and a request already locked by an approval or rejection is never superseded mid-decision | [MOD states](../../architecture/moderation-and-publication.md#approval-request-states); L172 |
+| FR-07 | An admin with review permission can assign a `pending` request to an admin who holds review permission; assignment does not change state or grant review rights | [filament-panels-and-resources.md](../../architecture/filament-panels-and-resources.md); L170 |
+| FR-08 | No request can be approved or rejected by its requester, for every kind and every actor including super admins; admin-authored requests follow the OQ-09 decision without any self-review exception | [SPEC][spec] L176; OQ-09 |
+| FR-09 | The approval framework locks the request and its subject, then checks actor permission, scope, current state (`pending` only), `schema_version`, and `base_version` against the subject's `content_version` under the OQ-56 rule; a stale request fails and nothing is applied | [SPEC][spec] L180; [MOD §4.2–§4.3](../../architecture/moderation-and-publication.md#43-moderation-concurrency-and-instant-edits); OQ-56 |
+| FR-10 | Of two competing approvals of different requests on the same subject against the same base, at most one applies; the other fails as stale | [MOD §7](../../architecture/moderation-and-publication.md#7-failure-and-concurrency-boundaries); L398 |
+| FR-11 | The framework applies only what the registered kind handler declares (its explicit allowlisted fields and relation changes); fields outside the allowlist and instant-edited availability values are never written | [SPEC][spec] L186 |
+| FR-12 | Approval and rejection persist the request decision (`state`, `reviewed_by`, `decided_at`, `review_notes`), the activity entry from the approved catalog and any outbox events the handler declares in one transaction; a failure anywhere rolls all of them back | P-D15/A-01; [MOD §4.6](../../architecture/moderation-and-publication.md#46-activity-audit-and-outbox) |
+| FR-13 | No network I/O occurs inside the approval or rejection transaction; external effects are dispatched after commit by S1-T19 and their failure never rolls back the decision | [SPEC][spec] L73; [MOD §7](../../architecture/moderation-and-publication.md#7-failure-and-concurrency-boundaries) |
+| FR-14 | Decided requests (`approved`, `rejected`, `withdrawn`, `superseded`) are terminal: no transition leaves them, and in particular no rejected → approved transition exists | [MOD states](../../architecture/moderation-and-publication.md#approval-request-states); OQ-59 invariant |
+| FR-15 | Until a kind's owning issue registers its handler and action, approval or rejection of that kind is refused by the framework; no stub, bypass or temporary handler exists | A-03; [MOD §6](../../architecture/moderation-and-publication.md#6-ownership-and-action-sequencing) |
+| FR-16 | The Moderation settings class contains exactly the fields and defaults OQ-44b-MOD approves, with no secret or provider identifier | [SPEC][spec] L279; OQ-44b-MOD |
+
+After approval, identifiers are never renumbered or reused; a retired requirement stays listed and is marked **Retired** with its reason and gate reference.
+
+## Technical requirements
+
+### Database and migrations
+
+- **Created here:** none. `approval_requests` is S1-T18's complete schema ([data-model.md](../../architecture/data-model.md#approval_requests)); this issue adds no column, table or index.
+- **Consumed:** `approval_requests` (S1-T18), the subject tables' `content_version` (S2-T06 convention, S2-T08…S2-T11 and `businesses`), `activity_log` (S1-T14), `outbox_events` (S1-T19), the settings store (S1-T15).
+- **Settings migration:** only the Moderation settings migration for OQ-44b-MOD-decided fields, following S1-T15's convention.
+- **Unresolved:** payload schemas (OQ-52); stale-request resulting state (OQ-56, consumed).
+
+### Models and casts
+
+- `ApprovalRequest` transitions implemented as state-class transitions on S1-T18's definitions; direct assignment of `state` outside the actions is prevented.
+- `payload` and `base_snapshot` cast as structured JSON; `payload` write-protected once submitted.
+- A kind-handler contract (name indicative; final naming follows repository conventions) declaring per kind: validation, the explicit fields/relations to apply, subject effects on approval and rejection, activity entry and outbox events.
+
+### Relationships
+
+Polymorphic `approvable` through the S1-T18 morph-alias allowlist (Business, Place, Experience, Offer, Event); `business`, `requester`, `assignee`, `reviewer` (users).
+
+### Constraints and indexes
+
+Relies on S1-T18's partial unique index (one open request per approvable and kind) and state CHECK. Supersession and submission must cooperate with that index: a race between two submissions yields exactly one open request and a clean failure for the other, never a partial write.
+
+### Services and actions
+
+| Action (names indicative) | Actor | Authorization | Validation | Transaction | Failure |
+| --- | --- | --- | --- | --- | --- |
+| Save draft | Business (own) | Policy + BusinessContext scope | Allowlist, schema_version, prohibitions | Single transaction | Validation error; nothing written |
+| Submit | Business (own) | As above | Draft valid; one-open-request index | Single transaction; activity entry per catalog | Index violation → clean error |
+| Withdraw | Business (own) | As above | State draft/pending | Single transaction; activity per catalog | State conflict → refused |
+| Supersede | System | Internal only | Approved rule | Inside the transaction creating the replacement | Locked request never superseded |
+| Assign | Admin with permission | Policy; assignee holds review permission | State pending | Single transaction | Refused for decided requests |
+| Approve (framework) | Admin with approve permission, ≠ requester | Permission, scope, self-review, kind handler registered | Lock; state; base/schema version; handler validation | One transaction incl. activity and outbox | Stale/refused → nothing applied |
+| Reject (framework) | Admin with reject permission, ≠ requester | As above | Lock; state; handler | One transaction incl. activity | Refused → nothing changed |
+
+### Authorization and ownership
+
+- Policies for each action; permissions via S1-T02 keys; business scope via BusinessContext; requester identity from the authenticated user, never from input.
+- Self-review prohibition is enforced in the action, not only in the UI, and has no permission or role that overrides it.
+- Pending businesses gain no request capability for catalog content by this issue.
+
+### Filament resources and UI behaviour
+
+Not applicable — no panel surface. S3-T11 builds the review interfaces and "My submissions" and may expose only actions whose services exist; kind-specific actions are integrated by S3-T04, S3-T05, S3-T06 and S3-T13.
+
+### Events and jobs
+
+- Activity entries for lifecycle steps follow the S1-T14 catalog (OQ-45); no new activity event type is invented.
+- Outbox events are declared only by kind handlers owned by later issues, using only the source names (`content.published`, `content.updated`, `content.unpublished`, `business.approved`, `business.suspended`); this issue writes none of its own.
+- At-least-once post-commit processing through S1-T19; no exactly-once claim.
+
+### External integrations
+
+Not applicable — no external service is contacted; external effects are outbox consumers owned elsewhere.
+
+### Cache and consistency
+
+Decisions are read from committed data. No response or model cache covers approvals ([privacy-and-security.md §4.1a](../../architecture/privacy-and-security.md#41a-caches)).
+
+### Privacy and security
+
+- Payload prohibitions enforced server-side (FR-05).
+- Approvals are internal operational data: admin permissions only; never public.
+- `review_notes` and payloads are excluded from logs beyond what the activity catalog allows.
+
+### Accessibility
+
+Not applicable — no user interface; validation and stale-version failures are returned as text messages that S3-T11 and the action owners surface accessibly.
+
+### Localization and formatting
+
+Validation and refusal messages are translatable (es/en/fr) through the application's translation files; timestamps stored in UTC.
+
+## Ordered implementation tasks
+
+1. Confirm prerequisites integrated and OQ-09, OQ-52 (non-schema part) and OQ-44b-MOD decided, the S2-T06 OQ-56 decision integrated, and the supersession rule approved at the scope freeze.
+2. Implement the generic draft, submit and withdraw services with policies and immutability, proven through a test-only handler (FR-01…FR-05, FR-14).
+3. Implement supersession and assignment (FR-06, FR-07).
+4. Implement the generic approval and rejection framework with locking, self-review prohibition, stale and schema checks, handler registration and refusal for unregistered kinds (FR-08…FR-11, FR-15).
+5. Wire activity and outbox persistence into the transaction; confirm no network I/O inside it (FR-12, FR-13).
+6. Add the Moderation settings class with decided fields only (FR-16).
+7. Add concurrency, rollback and negative tests on disposable PostgreSQL; update the documentation the scope freeze names.
+
+Tasks describe outcomes in prerequisite order; they do not prescribe an algorithm that has not been approved.
+
+## Acceptance criteria
+
+| ID | Observable expected result | Verification method | Required evidence | References |
+| --- | --- | --- | --- | --- |
+| AC-01 | Through a test-only kind handler, a business saves and submits a request for its own subject; the same call by Business A for Business B's subject (forged `approvable_id` or `business_id`) is refused and nothing is written | Feature tests with a test-only handler | Test output; row counts before and after | FR-01 |
+| AC-02 | After submission, attempts to change `payload`, `base_version` or `base_snapshot` are refused | Feature tests | Test output | FR-02 |
+| AC-03 | Withdrawal of own draft/pending request yields `withdrawn`; resubmission creates a new request; no action reopens the withdrawn one | Feature tests | Test output with request IDs and states | FR-03, FR-14 |
+| AC-04 | A non-null payload on a `business_signup` or `publish` request is refused | Feature test | Test output | FR-04 |
+| AC-05 | An `update` payload with a key outside the allowlist, an unknown `schema_version`, a file URL or a secret-like field is refused | Feature tests with representative values | Test output | FR-05 |
+| AC-06 | Supersession follows the approved rule; at no time do two open requests exist for one (approvable, kind); a request locked by an in-flight decision is not superseded | Feature and PostgreSQL concurrency tests | Test output; index-violation handling evidence | FR-06 |
+| AC-07 | Assignment sets `assigned_to` to a review-permitted admin without changing state; assignment to a non-reviewer is refused | Feature tests | Test output | FR-07 |
+| AC-08 | The requester cannot approve or reject their own request for any kind, including as super admin or via a direct action call or Livewire request | Feature tests per kind with a test-only handler | Test output | FR-08 |
+| AC-09 | An approval whose `base_version` does not match the subject's `content_version` fails as stale under the OQ-56 rule and applies nothing; a `schema_version` mismatch fails likewise | PostgreSQL integration tests | Test output; subject unchanged | FR-09 |
+| AC-10 | Two concurrent approvals of different requests on the same subject and base: exactly one applies, the other fails as stale | Concurrency test on disposable PostgreSQL | Test output with timings and final state | FR-10 |
+| AC-11 | A handler-declared approval writes only its explicit fields; an instant-edited availability value set after `base_version` remains unchanged where the OQ-56 rule lets the approval proceed | PostgreSQL integration test with a test-only handler | Before/after field values | FR-11 |
+| AC-12 | A forced failure after the decision write but before commit leaves no decided request, no activity entry and no outbox row | Rollback test | Row counts in all three tables | FR-12 |
+| AC-13 | With the outbox consumer forced to fail, the approval stays committed and the event remains recoverable; no external call is made inside the transaction | Test with failing fake consumer; instrumentation of the transaction | Test output; committed state; outbox row status | FR-13 |
+| AC-14 | No transition leaves a decided state; an attempt to approve a `rejected` request is refused | Feature tests | Test output | FR-14 |
+| AC-15 | Approving or rejecting a kind with no registered handler is refused, and no approve/reject entry point exists for `business_signup`, `publish` or `update` in this issue's deliverable | Feature test; code review of registered handlers | Test output; handler registry listing | FR-15 |
+| AC-16 | The Moderation settings class contains exactly the decided fields and defaults, none secret | Settings tests on the installed package; review against the decision | Test output; field list | FR-16; VER-14 |
+
+A retired criterion stays listed and is marked **Retired**; its identifier is never reused.
+
+These are this issue's application acceptance criteria, distinct from the PRE-003 documentation criteria.
+
+## Verification plan
+
+| Category | Applies? | Requirement or reason not applicable |
+| --- | --- | --- |
+| Pure unit tests | yes | Transition rules and payload allowlist validation logic (AC-05, AC-14) |
+| Architecture tests | yes | State changes only through actions; no network client used inside the decision transaction code path; models never read the panel (AC-13, AC-15) |
+| Feature tests | yes | Ownership, immutability, withdrawal, self-review across actors and entry points, refused kinds (AC-01…AC-05, AC-07, AC-08, AC-14, AC-15) |
+| PostgreSQL integration | yes | Partial unique index interaction, stale checks, rollback atomicity on an isolated disposable PostgreSQL verified per C7 (AC-06, AC-09, AC-11, AC-12) |
+| Redis integration | no | The decision path is database-only; post-commit dispatch through Redis queues is S1-T19's verified behaviour and is exercised here only through its fake consumer (AC-13) |
+| Filament / Livewire | no | No Filament surface; Livewire entry points are tested by S3-T11 and the action owners |
+| Concurrency | yes | Competing approvals, submission races and supersession during a decision (AC-06, AC-10) |
+| External integration fakes | yes | A failing fake outbox consumer proves post-commit independence (AC-13) |
+| Authorized sandbox | no | No external service |
+| Manual verification | no | All criteria automated |
+| Accessibility | no | No user interface |
+| Dependency acceptance | no | No package is first accepted here; settings is S1-T15's, states is S1-T16's |
+| Filament Blueprint | not required | No Filament resource, page, schema, table or action is created; review UI planning belongs to S3-T11 |
+| Security audit | required | High-risk workflow-authorization boundary: audit the request policies, the self-review prohibition, ownership scoping through BusinessContext and the refusal of unregistered kinds; the Admin / Moderation and Business / Workflow surfaces are audited again with S3-T11 |
+
+PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+
+## CE outcome record
+
+Not applicable — not an evaluation.
+
+## Risks and unresolved questions
+
+| Reference | Class | Resolution point | Mitigation |
+| --- | --- | --- | --- |
+| OQ-09 | B | Ready: S3-T03 (first affected) | No admin-authored path before the decision; self-review absolute |
+| OQ-52 | B | Ready: S1-T18 where schema-dependent; otherwise S3-T03 (first affected) | No payload schema invented |
+| OQ-56 | B | Before the first affected issue establishes versioning behaviour: Ready: S2-T06. Stage 7 release verification consumes the approved decision; it does not reopen it | Consumed; interim stale rule until integrated |
+| OQ-44b-MOD | B | Ready: S3-T03 | No invented keys or defaults |
+| Supersession rule (scope-freeze design) | — | This issue's scope freeze | Assigned to S3-T03 by the MOD state table; requires gate approval; must preserve the one-open-request invariant |
+| RISK-04 | — | — | At-least-once outbox processing; idempotent consumers |
+
+Remaining assumptions: None. An unresolved direct Class B decision component that the register assigns to this issue blocks its readiness until its resolution point; this specification settles no decision.
+
+## Deployment and rollback
+
+| Topic | Requirement or Not applicable |
+| --- | --- |
+| Migration ordering | Only the Moderation settings migration, if OQ-44b-MOD defines fields; it runs after S1-T15's settings infrastructure |
+| Additive changes | Additive; no change to `approval_requests` |
+| Backfills | Not applicable — Stage 1 `business_signup` requests already exist and keep their state; no backfill of payloads |
+| Data integrity | Existing open `business_signup` requests remain valid under the new lifecycle; verified at intake against the S1-T18 data |
+| Environment and configuration | No new environment variable expected |
+| Cache and configuration refresh | Configuration cache refreshed on deploy if settings classes are registered in configuration |
+| Workers and scheduler | Workers restart to load new handler code; no scheduled task introduced |
+| External side-effect recovery | Post-commit effects recover through S1-T19 |
+| Safe rollback boundary | Forward-fix preferred; disabling the new actions leaves existing requests intact; no destructive rollback of request data |
+| Manual operational verification | Confirm on the target environment that no kind-specific approve/reject action is reachable before its owner is deployed |
+
+## Verification evidence
+
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+
+| Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
+| --- | --- | --- | --- | --- | --- | --- |
+| AC-01 | Method stated in AC-01 | Not run | — | — | Not yet implemented | Not applicable |
+| AC-02 | Method stated in AC-02 | Not run | — | — | Not yet implemented | Not applicable |
+| AC-03 | Method stated in AC-03 | Not run | — | — | Not yet implemented | Not applicable |
+| AC-04 | Method stated in AC-04 | Not run | — | — | Not yet implemented | Not applicable |
+| AC-05 | Method stated in AC-05 | Not run | — | — | Not yet implemented | Not applicable |
+| AC-06 | Method stated in AC-06 | Not run | — | — | Not yet implemented | Not applicable |
+| AC-07 | Method stated in AC-07 | Not run | — | — | Not yet implemented | Not applicable |
+| AC-08 | Method stated in AC-08 | Not run | — | — | Not yet implemented | Not applicable |
+| AC-09 | Method stated in AC-09 | Not run | — | — | Not yet implemented | Not applicable |
+| AC-10 | Method stated in AC-10 | Not run | — | — | Not yet implemented | Not applicable |
+| AC-11 | Method stated in AC-11 | Not run | — | — | Not yet implemented | Not applicable |
+| AC-12 | Method stated in AC-12 | Not run | — | — | Not yet implemented | Not applicable |
+| AC-13 | Method stated in AC-13 | Not run | — | — | Not yet implemented | Not applicable |
+| AC-14 | Method stated in AC-14 | Not run | — | — | Not yet implemented | Not applicable |
+| AC-15 | Method stated in AC-15 | Not run | — | — | Not yet implemented | Not applicable |
+| AC-16 | Method stated in AC-16 | Not run | — | — | Not yet implemented | Not applicable |
+
+## Related work
+
+| Item | Value |
+| --- | --- |
+| Architecture references | [moderation-and-publication.md](../../architecture/moderation-and-publication.md); [data-model.md](../../architecture/data-model.md#approval_requests); [infrastructure-and-integrations.md](../../architecture/infrastructure-and-integrations.md#transactional-outbox) |
+| Stage plan | [stage-3-moderation-and-media.md](../../plans/stage-3-moderation-and-media.md) |
+| Related issues | S1-T14, S1-T15, S1-T18, S2-T06, S1-T19 (prerequisites); S3-T04, S3-T05, S3-T10, S3-T11, S5-T08, S6-T01 (dependents); S3-T06, S3-T13 (later kind owners) |
+| Related specifications | [S1-T18](../stage-1/S1-T18-approval-request-schema-and-signup-contract.md); [S1-T19](../stage-1/S1-T19-transactional-outbox.md); [S2-T06](../stage-2/S2-T06-catalog-content-foundation.md); `docs/issues/stage-3/S3-T11-moderation-review-interfaces.md`; [issue index](../README.md) |
+| Pull requests | Unassigned |
+| Documentation affected | As fixed by the scope freeze (supersession rule; OQ-09, OQ-52, OQ-44b-MOD answers) |
+
+[spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
+[tpl]: <../../../decision-gate-template-filament5-boost.md>
