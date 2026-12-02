@@ -36,7 +36,7 @@
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
 | Directly blocked issues | S3-T04, S3-T05, S4-T02, S4-T03, S4-T04, S5-T03, S5-T04, S5-T06, S6-T02 |
 | Direct Class B decisions | OQ-08, OQ-11a, OQ-17, OQ-25b |
-| Resolution points | OQ-08: "Ready: S1-T17 (first affected)" — consumed here for profile eligibility. OQ-11a: "Ready: S2-T06 (first affected)" — consumed here for the availability component of eligibility. OQ-17: "Ready: S3-T07 (first affected)". OQ-25b: "Before the affected eligibility or caching contract is implemented: Ready: S3-T07 (first affected); S7 issues verify" |
+| Resolution points | OQ-08: "Ready: S1-T17 (first affected)" — consumed here for profile eligibility. OQ-11a: "Ready: S2-T06 (first affected)" — consumed here for the availability component of eligibility. OQ-17: "Ready: S3-T07 (first affected)" — including the refined related-record component (approved, register refinement pending Batch 6), resolved before S3-T07 becomes Ready for the affected eligibility behaviour. OQ-25b: "Before the affected eligibility or caching contract is implemented: Ready: S3-T07 (first affected); S7 issues verify" |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | None directly; VER-11 not applicable (no UI) |
@@ -50,7 +50,7 @@
 | --- | --- | --- | --- | --- |
 | OQ-08 | Admission status and profile publication are separate and coordinated | The decided `publication_state` values and their coordination with admission, applied to business-profile eligibility | The recorded decision (made at S1-T17) and tests showing profile eligibility follows it | Profile eligibility is not implemented beyond "approved, not suspended, not deleted" until the decision exists; no profile state is invented |
 | OQ-11a | Availability is on the instant-edit allowlist | The decided `availability_status` values (made at S2-T06), as an input to the availability part of eligibility | Decision reference; tests covering each decided value | No availability value is invented; the availability rule is not implemented before the decision |
-| OQ-17 | One eligibility projection for every public reader | The exact date and availability eligibility rules for each content type (for example offer validity windows, event occurrence dates) | The recorded decision and per-type eligibility tests | The issue cannot become Ready; no date or availability rule is chosen here |
+| OQ-17 | One eligibility projection for every public reader; no unauthorized related data is ever exposed; no temporary ownership or eligibility bypass | The exact date and availability eligibility rules for each content type (for example offer validity windows, event occurrence dates); and, under the refined scope approved by the gate (P-D43; canonical register refinement pending Batch 6), the behaviour when a related catalog record that was valid when linked later becomes ineligible, keeping four cases distinct: an invalid cross-owner reference at creation or update; a valid reference that later loses eligibility; the eligibility of the parent record; and exposure of the now-ineligible related record | The recorded decision, per-type eligibility tests and related-record tests | The issue cannot become Ready for the affected behaviour; no date or availability rule and no parent-record outcome is chosen here |
 | OQ-25b | Stale cached results never bypass suspension, unpublication or access restrictions | The eligibility side of the decided mechanism: what the eligibility contract exposes so that caches and indexes honour loss of eligibility immediately | The recorded decision and tests showing a cached eligible result is not served after suspension or unpublication | No caching mechanism, invalidation algorithm or cache package configuration is chosen; S6-T02 owns the caching implementation |
 
 A documented dependency is not a satisfied dependency.
@@ -84,7 +84,7 @@ A documented dependency is not a satisfied dependency.
 | FR-05 | Soft-deleted records are never eligible | [SPEC][spec] L79 |
 | FR-06 | Date and availability eligibility follow the decided OQ-17 rules, using the OQ-11a availability values; no rule is applied before those decisions | OQ-17; OQ-11a |
 | FR-07 | Business-profile eligibility follows the decided OQ-08 coordination of admission and publication state | OQ-08; [SPEC][spec] L109 |
-| FR-08 | A related record returned with an eligible record is itself eligible; an ineligible related record (for example a Place of a suspended business) is never exposed. Whether the related record is omitted or the parent is excluded is confirmed per relation at intake | [SPEC][spec] L144, L398 |
+| FR-08 | A related record returned with an eligible record is itself eligible: a related record that is not eligible through `PublishedCatalog` is never exposed. Four cases stay distinct: (a) an invalid cross-owner reference is refused at write time by the owning write path (S2-T09 refuses every non-null `place_id`; S3-T05 accepts only an eligible same-owner or public Place), and this issue supplies the eligibility check those paths call; (b) a reference valid when linked whose target later loses eligibility (for example an unpublished Place) is never exposed; (c) whether the parent stays eligible without the relation or itself becomes ineligible follows the OQ-17 decision and is not chosen here; (d) owner suspension is handled independently by FR-03 | [SPEC][spec] L144, L398 |
 | FR-09 | Eligibility is decided from committed data at read time; it never depends on asynchronous index, cache or CDN state | [MOD — eligibility](../../architecture/moderation-and-publication.md#publishedcatalog-eligibility); A-04 invariant 6 |
 | FR-10 | The eligibility contract exposes what OQ-25b decides caches and indexes must honour, so that loss of eligibility (suspension, unpublication) is never extended by a cached result | OQ-25b; [INF §8](../../architecture/infrastructure-and-integrations.md#8-caching) |
 | FR-11 | Internal administrative and business-panel queries do not use `PublishedCatalog`, and `PublishedCatalog` does not read panel or session context | [SPEC][spec] L79; [repository-conventions.md §5](../../development/repository-conventions.md#5-models-policies-and-filament-resources) |
@@ -171,11 +171,12 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | AC-04 | A soft-deleted published fixture is excluded | PostgreSQL feature test | Test output | FR-05 |
 | AC-05 | For each decided OQ-17 rule and OQ-11a value, a fixture inside the valid window is eligible and one outside it is not | PostgreSQL feature tests driven by the decided rules | Per-rule test output | FR-06 |
 | AC-06 | Business-profile eligibility follows each decided OQ-08 state combination | Feature tests | Per-combination test output | FR-07 |
-| AC-07 | An eligible experience whose Place belongs to a suspended business follows the intake-confirmed per-relation outcome (returned without that Place, or excluded) and is never returned with that Place | PostgreSQL feature test against the confirmed outcome | Result payload | FR-08 |
+| AC-07 | Scenario B: an eligible experience whose same-owner (or public) Place was eligible when linked, after that Place is unpublished, is never returned together with that Place; the parent's own outcome (returned without the Place, or excluded) matches the OQ-17 decision | PostgreSQL feature test with an ownership-respecting fixture, asserted against the decided OQ-17 outcome | Result payload before and after unpublication | FR-08; OQ-17 |
 | AC-08 | A test that simulates a cached eligible result shows that, after suspension or unpublication, the eligibility contract reports the record ineligible and the cached result is not served by a consumer honouring the contract | Feature test with a fake consumer honouring the OQ-25b contract | Test output | FR-10; OQ-25b |
 | AC-09 | Architecture tests fail if a public read path bypasses `PublishedCatalog`, if panel resources use it, or if it reads panel or session context | Architecture tests | Test output | FR-11 |
 | AC-10 | With the code of this issue integrated and no publication action available, no real record can become eligible: a search for code paths setting a live published state outside the owning action services finds none | Code review and architecture test | Review record; test output | FR-12; A-03 |
 | AC-11 | An unknown content type or invalid filter returns no data rather than an unfiltered set | Feature test | Test output | FR-01 |
+| AC-12 | Scenario A: the eligibility check used by the write paths reports another business's private Place as not linkable, so a cross-owner Place reference is refused (confirmed end-to-end by S3-T05 AC-11); a same-owner eligible Place and an eligible admin-managed public Place are reported linkable | PostgreSQL feature test of the check; cross-reference to S3-T05 AC-11 | Test output | FR-08; L144 |
 
 A retired criterion stays listed and is marked **Retired**; its identifier is never reused.
 
@@ -187,8 +188,8 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | yes | Rule composition for date and availability decisions where expressible without a database (AC-05) |
 | Architecture tests | yes | Public readers pinned to `PublishedCatalog`; panels and session context excluded (AC-09, AC-10) |
-| Feature tests | yes | Eligibility results per state, owner status and type (AC-01…AC-07, AC-11) |
-| PostgreSQL integration | yes | Real queries over the catalog schema, soft deletes and joins on an isolated disposable PostgreSQL verified per C7 (AC-01…AC-07) |
+| Feature tests | yes | Eligibility results per state, owner status and type (AC-01…AC-07, AC-11, AC-12) |
+| PostgreSQL integration | yes | Real queries over the catalog schema, soft deletes and joins on an isolated disposable PostgreSQL verified per C7 (AC-01…AC-07, AC-12) |
 | Redis integration | no | No cache is implemented here; OQ-25b behaviour is proven with a fake consumer (AC-08) and with real Redis in S6-T02 |
 | Filament / Livewire | no | No Filament surface |
 | Concurrency | yes | Suspension committed concurrently with a read: the read after commit excludes the content (AC-02) |
@@ -210,7 +211,7 @@ Not applicable — not an evaluation.
 
 | Reference | Class | Resolution point | Mitigation |
 | --- | --- | --- | --- |
-| OQ-17 | B | Ready: S3-T07 (first affected) | No date or availability rule invented |
+| OQ-17 | B | Ready: S3-T07 (first affected); refined related-record component approved, register refinement pending Batch 6 | No date, availability or parent-record rule invented |
 | OQ-25b | B | Before the affected eligibility or caching contract is implemented: Ready: S3-T07 (first affected); S7 issues verify | Eligibility is read-time over committed data; no cache added |
 | OQ-08 | B | Ready: S1-T17 (first affected) | Consumed; no profile state invented |
 | OQ-11a | B | Ready: S2-T06 (first affected) | Consumed; no availability value invented |
@@ -250,6 +251,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | AC-09 | Method stated in AC-09 | Not run | — | — | Not yet implemented | Not applicable |
 | AC-10 | Method stated in AC-10 | Not run | — | — | Not yet implemented | Not applicable |
 | AC-11 | Method stated in AC-11 | Not run | — | — | Not yet implemented | Not applicable |
+| AC-12 | Method stated in AC-12 | Not run | — | — | Not yet implemented | Not applicable |
 
 ## Related work
 

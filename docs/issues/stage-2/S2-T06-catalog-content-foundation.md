@@ -49,7 +49,7 @@
 | OQ | Invariant | Component this issue needs | Required future evidence | Boundary pending the decision |
 | --- | --- | --- | --- | --- |
 | OQ-11a | Availability is on the instant-edit allowlist (L186) | The `availability_status` value set shared by all four content types | Recorded value set; the shared value domain and CHECK convention matching it | No value set chosen; the shared domain is not created with guessed values |
-| OQ-56 | Stale versions rejected; newer edits never silently overwritten; approval never overwrites instant-edited availability; no stale-version merge or extra version field authorized | Whether an instant edit advances `content_version`, and how an availability-only intervening change is treated, as far as the `content_version` convention must encode it | Recorded decision; `content_version` behaviour and tests matching it | The issue cannot become Ready. No additional version counter, snapshot or rebase is introduced; the interim rule "a `base_version` mismatch fails as stale" is never relaxed by this issue |
+| OQ-56 | Stale versions rejected; newer edits never silently overwritten; approval never overwrites instant-edited availability; no stale-version merge or extra version field authorized | Whether an instant edit advances `content_version`, and how an availability-only intervening change is treated, as far as the `content_version` convention must encode it | Recorded decision; `content_version` behaviour and tests matching it | The issue cannot become Ready. No additional version counter, snapshot or rebase is introduced; the interim rule "a `base_version` mismatch fails as stale" stays in force unless and until the OQ-56 decision explicitly approves an availability-only exception; this issue approves none |
 | OQ-55a | Unique, immutable public ULID | Physical ULID representation used by the shared `public_id` convention for the four content tables | Recorded decision; convention and uniqueness test | No storage type chosen here |
 
 A documented dependency is not a satisfied dependency.
@@ -86,7 +86,7 @@ A documented dependency is not a satisfied dependency.
 | FR-04 | `state` is constrained to `draft`/`in_review`/`published`/`rejected`/`archived`; the state classes allow only draft → in_review, in_review → published, in_review → rejected and published → archived plus the controlled republication path, and a direct state write outside an action is rejected | [SPEC][spec] L168, L176; [MOD lifecycle](../../architecture/moderation-and-publication.md#catalog-content-lifecycle) |
 | FR-05 | In Stage 2 no action, route, resource or bulk action executes a transition out of `draft`; new records start in `draft` | [CAT §7](../../architecture/catalog-and-taxonomy.md#7-workflow-responsibilities-by-stage); A-03 |
 | FR-06 | `content_version` starts at 0 and advances only when live data changes; edits to a record that has never been published do not advance it; its behaviour for instant edits follows the approved OQ-56 decision exactly | [SPEC][spec] L168; OQ-56 |
-| FR-07 | No additional version counter, snapshot column, rebase or merge mechanism is introduced, and nothing in this foundation lets a request with a mismatched `base_version` succeed | [MOD §4.3](../../architecture/moderation-and-publication.md#43-moderation-concurrency-and-instant-edits); OQ-56 invariant |
+| FR-07 | No additional version counter, snapshot column, rebase or merge mechanism is introduced, and nothing in this foundation lets a request with a mismatched `base_version` succeed while no OQ-56 exception is approved | [MOD §4.3](../../architecture/moderation-and-publication.md#43-moderation-concurrency-and-instant-edits); OQ-56 invariant |
 | FR-08 | Slugs are generated from the translated name through the accepted sluggable package, unique per table, and unchanged by later edits once `published_at` is set; no redirect is created | [SPEC][spec] L140; [CAT §4.12](../../architecture/catalog-and-taxonomy.md#412-slugs) |
 | FR-09 | `name`, `summary` and `description` are translated (`es`/`en`/`fr`) with the S1-T16 fallback; `description` is Markdown rendered only through the S2-T02 safe renderer | [SPEC][spec] L140; [LOC §3](../../architecture/localization-geography-and-accessibility.md#32-translatable-content) |
 | FR-10 | `created_by` and `updated_by` are set server-side from the authenticated actor and are not mass-assignable from input | [DM shared columns](../../architecture/data-model.md#shared-catalog-content-columns) |
@@ -94,6 +94,7 @@ A documented dependency is not a satisfied dependency.
 | FR-12 | The shared `availability_status` value domain is exactly the OQ-11a set, each type's column carries its CHECK, and `availability_updated_at` records when availability last changed | [SPEC][spec] L142–150, L186; OQ-11a |
 | FR-13 | `destination` uses the `DestinationCode` CHECK from S1-T16 | [DM §3.3](../../architecture/data-model.md#33-shared-value-domains) |
 | FR-14 | Shared builder fragments render the shared columns with labelled fields and text state badges, and never authorize through visibility | [FIL §5](../../architecture/filament-panels-and-resources.md#5-shared-builders), [§6](../../architecture/filament-panels-and-resources.md#6-page-and-interaction-conventions) |
+| FR-15 | The `content_version` convention supports three distinct outcomes that consumers apply: (1) a stale moderated change is always rejected; (2) while no approved exception exists, any `base_version` mismatch is rejected (interim strict rule); (3) an availability-only preservation behaviour applies only if the OQ-56 decision explicitly approves it. This issue approves no exception, and (2) and (3) are never mandatory at the same time | [MOD §4.3](../../architecture/moderation-and-publication.md#43-moderation-concurrency-and-instant-edits); [SPEC][spec] L180, L186; OQ-56 |
 
 After approval, identifiers are never renumbered or reused; a retired requirement stays listed and is marked **Retired** with its reason and gate reference.
 
@@ -174,7 +175,7 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 
 | ID | Observable expected result | Verification method | Required evidence | References |
 | --- | --- | --- | --- | --- |
-| AC-01 | A fixture table built with the convention matches the dictionary's shared columns, nullability, defaults and indexes | PostgreSQL schema inspection on a disposable database | Schema listing compared with data-model.md | FR-01, FR-13 |
+| AC-01 | A fixture table built with the convention matches the dictionary's shared columns, nullability, defaults and indexes, and an unknown `destination` value is rejected by the `DestinationCode` CHECK | PostgreSQL schema inspection on a disposable database | Schema listing compared with data-model.md | FR-01, FR-13 |
 | AC-02 | The production migration set contains no generic, base or duplicate catalog table | Migration review | Migration listing | FR-02 |
 | AC-03 | The recorded category-column naming rule exists and the fixture applies it with a RESTRICT FK | Documentation and schema review | Rule reference; FK listing | FR-03 |
 | AC-04 | Invalid `state` values are rejected by the database; disallowed transitions (for example draft → published, rejected → published) fail; a direct attribute write of `state` outside an action is refused | PostgreSQL CHECK test; unit tests on state classes; feature test | Test output | FR-04 |
@@ -187,6 +188,7 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | AC-11 | Business A's user creating or updating with Business B's `business_id`, or with a null `business_id`, ends with Business A's ownership or a denial, and Business B's records are never selected | Feature tests with two factory businesses | Test output | FR-11 |
 | AC-12 | `availability_status` accepts exactly the OQ-11a values and rejects others; `availability_updated_at` changes only when availability changes | PostgreSQL CHECK test; feature test | Test output | FR-12 |
 | AC-13 | The shared fragments render labelled fields and text state badges, and a resource using them gains no access through hidden fields | Filament test on a test resource using the fixture | Test output | FR-14 |
+| AC-14 | On the fixture: a moderated change based on a stale `content_version` is rejected; while no exception is approved, any `base_version` mismatch is rejected; an availability-only preservation case is tested only if the OQ-56 decision approves it; in every case the approved live data is unchanged after rejection and the version check and write are atomic | Domain workflow tests on the fixture against the recorded OQ-56 decision | Test output with decision reference | FR-07, FR-15; OQ-56 |
 
 A retired criterion stays listed and is marked **Retired**; its identifier is never reused.
 
@@ -198,11 +200,11 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | yes | State transition rules (AC-04) |
 | Architecture tests | yes | No direct state writes and no extra version mechanism; models do not read the panel (AC-04, AC-07) |
-| Feature tests | yes | Ownership, actors, slugs, translations, draft-only boundary (AC-05, AC-08…AC-11) |
+| Feature tests | yes | Ownership, actors, slugs, translations, draft-only boundary (AC-05, AC-08…AC-11); stale, strict-mismatch and (only if approved) availability-only outcomes with preserved live data (AC-14) |
 | PostgreSQL integration | yes | Shared columns, CHECKs, FKs and indexes on a test-only fixture in an isolated disposable PostgreSQL verified per C7 (AC-01, AC-03, AC-04, AC-12) |
 | Redis integration | no | No Redis behaviour |
 | Filament / Livewire | yes | Shared fragments on a test resource (AC-13) |
-| Concurrency | no | No concurrent write path exists in Stage 2; stale-version and instant-edit concurrency are verified by S3-T03 and S3-T06 against this convention |
+| Concurrency | no | No concurrent write path exists in Stage 2; the convention's outcomes are proven sequentially on the fixture (AC-14), and concurrent stale-version, strict-mismatch and (if approved) availability-only behaviour with atomicity are verified by S3-T03 and S3-T06 against this convention |
 | External integration fakes | no | No external service |
 | Authorized sandbox | no | No external service |
 | Manual verification | yes | Migration and schema reviews (AC-02, AC-07) |
@@ -264,6 +266,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | AC-11 | Method stated in AC-11 | Not run | — | — | Not yet implemented | Not applicable |
 | AC-12 | Method stated in AC-12 | Not run | — | — | Not yet implemented | Not applicable |
 | AC-13 | Method stated in AC-13 | Not run | — | — | Not yet implemented | Not applicable |
+| AC-14 | Method stated in AC-14 | Not run | — | — | Not yet implemented | Not applicable |
 
 ## Related work
 

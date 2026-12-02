@@ -56,7 +56,7 @@ A documented dependency is not a satisfied dependency.
   - IANA timezone validation (names only; offsets and abbreviations rejected) and the convention that timezones are stored as text.
   - Translatable foundation: install and accept `spatie/laravel-translatable`; the convention that `tr` columns are `jsonb` keyed only `es`, `en`, `fr` with `en` content fallback; validation rejecting unknown keys.
   - Model-states foundation: install and accept `spatie/laravel-model-states`; the convention that domain owners define their own state classes and transitions.
-  - Shared model conventions: strict-mode compatibility, text-backed enums with CHECK, UTC timestamps, the identity-column flavour for `id` ([data-model.md §3.1](../../architecture/data-model.md#31-source-abbreviations-and-their-postgresql-meaning) assigns this implementation decision to S1-T16), and the morph-alias naming convention with an enforced alias map.
+  - Shared model conventions: strict-mode compatibility, text-backed enums with CHECK, UTC timestamps, recording (not deciding) the application-owned `bigint` identity-generation strategy approved under OQ-55h (approved pending Batch 6 register integration; [data-model.md §3.1](../../architecture/data-model.md#31-source-abbreviations-and-their-postgresql-meaning)), and the morph-alias naming convention with an enforced alias map.
 - **Explicitly excluded:**
   - Money value type and opening-hours schedules (S2-T01); `ST_DWithin` query helpers (S2-T01).
   - Translatable, Markdown and map Filament fields (S2-T02).
@@ -82,7 +82,7 @@ A documented dependency is not a satisfied dependency.
 | FR-07 | `spatie/laravel-translatable` and `spatie/laravel-model-states` pass the acceptance procedure (stable resolution, review, audit, upstream migration review where any) before use | [DEP §6](../../development/dependencies-and-compatibility.md#6-acceptance-procedure); VER-01, VER-02 |
 | FR-08 | Polymorphic columns store only aliases from an enforced map; persisting a morph to an unmapped model fails | [SPEC][spec] L170, L226; [DM §3.5](../../architecture/data-model.md#35-morph-aliases) |
 | FR-09 | At integration, every morph-target model already present in the authorized base receives its alias; later model owners register their aliases following the recorded convention | [DM §3.5](../../architecture/data-model.md#35-morph-aliases) |
-| FR-10 | The identity-column flavour for `id` and the alias naming convention are recorded for later table owners; existing migrations are not rewritten, and any inconsistency with an already-integrated table is reported as a decision | [DM §3.1](../../architecture/data-model.md#31-source-abbreviations-and-their-postgresql-meaning); [repository-conventions.md §7](../../development/repository-conventions.md#7-database-conventions) |
+| FR-10 | The model conventions record the identity-generation strategy approved under OQ-55h (this issue does not decide it, and no other schema owner waits for this issue to obtain it) and the alias naming convention for later table owners; existing migrations are not rewritten, and any inconsistency with an already-integrated table is reported as a decision | [DM §3.1](../../architecture/data-model.md#31-source-abbreviations-and-their-postgresql-meaning); [repository-conventions.md §7](../../development/repository-conventions.md#7-database-conventions) |
 
 After approval, identifiers are never renumbered or reused; a retired requirement stays listed and is marked **Retired** with its reason and gate reference.
 
@@ -204,6 +204,7 @@ Not applicable — not an evaluation.
 | Reference | Class | Resolution point | Mitigation |
 | --- | --- | --- | --- |
 | OQ-06 | B | Ready: S1-T16 | No presentation invented; code values and order fixed by source |
+| OQ-55h (related; approved pending Batch 6 register integration; not a blocker of this issue) | B | Before the first affected schema-owning issue becomes Ready | Recorded in conventions as decided; not decided here |
 | RISK-01 | — | — | Early Stage 1 decision; S1-T17 and Stage 2 wait on this issue |
 
 Remaining assumptions: S1-T01 may integrate before this issue (no graph edge between them); FR-10 covers consistency without rewriting its migration. An unresolved direct Class B decision component that the register assigns to this issue blocks its readiness until its resolution point; this specification settles no decision.

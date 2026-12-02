@@ -225,6 +225,7 @@ Not applicable — not an evaluation.
 | OQ-43 | B | Lifecycle: Ready: S1-T19. Each mapping: Ready of its producer or consumer | No refresh signal or event name invented; Ready waits for the note mapping |
 | OQ-45 (consumed) | B | As decided for S1-T14 | Activity entries use the approved catalog only |
 | RISK-03 | — | — | Source review before adoption; replacement only by approval; blocks acceptance until reviewed |
+| OQ-55h (approved pending Batch 6 register integration; related, not a direct blocker) | B | Before the first affected schema-owning issue becomes Ready | `comments` is a package-owned table with application columns; the application-owned identity-generation answer applies only as far as actual package verification (VER-02) permits, and no representation is imposed on the upstream migration |
 | Intake confirmations | — | Scope freeze | Sanitization rules and the rule for notes without an author are recorded at scope freeze; none is assumed |
 
 Remaining assumptions: None. An unresolved direct Class B decision component that the register assigns to this issue blocks its readiness until its resolution point. This specification settles no decision.

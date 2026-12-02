@@ -98,6 +98,7 @@ A documented dependency is not a satisfied dependency.
 | FR-15 | Neither the pending business nor its profile is publicly visible or eligible; no publication path exists | [SPEC][spec] L109; [MOD — business profile publication](../../architecture/moderation-and-publication.md#business-profile-publication) |
 | FR-16 | Registration and pending screens are localized (es/en/fr) and use only the Localization settings fields decided at S1-T12 | [SPEC][spec] L279; OQ-44b-LOC |
 | FR-17 | The registration form and pending screens meet the WCAG 2.2 AA target checks in [testing-and-quality-gates.md §7](../../development/testing-and-quality-gates.md#7-accessibility-acceptance) | [SPEC][spec] L312 |
+| FR-18 | The atomic registration contract is the only way any authenticated person — including one authenticated through Google sign-in (S1-T07) — obtains a business, a business role, ownership and pending admission; this issue is accepted without S1-T07 being present, and when both are integrated the combined behaviour is verified before STAGE-1-EXIT | [SPEC][spec] L130–132; Stage 1 plan |
 
 After approval, identifiers are never renumbered or reused; a retired requirement stays listed and is marked **Retired** with its reason and gate reference.
 
@@ -188,6 +189,7 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | AC-15 | The pending business and its profile do not appear in any public read path available at this stage, and no publication action exists | Feature test; resource action listing | Empty public result; action list | FR-15 |
 | AC-16 | Registration and pending screens render in es, en and fr with fallback per S1-T12 and read no Localization field beyond those decided | Feature test per locale; settings usage review | Rendered output; review note | FR-16; OQ-44b-LOC |
 | AC-17 | Keyboard-only registration, labelled fields, text error messages and screen-reader announcements work on the registration and pending screens | Manual accessibility check (VER-11) | Per-check results | FR-17 |
+| AC-18 | When S1-T07 is already integrated in the base (this issue integrated second), a Google-authenticated person completing registration gets exactly the same atomic result (user type, role, business, category, pending admission, approval request) as password registration, and no Google path creates a business outside this contract; when S1-T07 is not yet integrated this check is recorded as not applicable and transfers to S1-T07 | Feature tests at integration | Results, or a not-applicable record naming S1-T07 | FR-18 |
 
 A retired criterion stays listed and is marked **Retired**; its identifier is never reused.
 
@@ -222,6 +224,7 @@ Not applicable — not an evaluation.
 
 | Reference | Class | Resolution point | Mitigation |
 | --- | --- | --- | --- |
+| Google–business-registration integration (intake confirmation) | — | Before STAGE-1-EXIT | The integration check runs in whichever of S1-T07 and S1-T11 is integrated second (no edge between them); how a Google-authenticated person enters the S1-T11 registration form is confirmed at intake, without inventing an interim authentication behaviour |
 | OQ-45 | B | Ready: S1-T14 (first affected). If registration requires an activity event, the optional edge S1-T11 → S1-T14 applies | Activity entry and edge only if the catalog requires it |
 | OQ-39 | B | Ready: S1-T17 (first affected) | No field set or default content invented |
 | OQ-40 | B | Ready: S1-T11 for business categories; each other taxonomy by its first consumer | Factories in tests only; production activation needs loaded approved data |
@@ -270,6 +273,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | AC-15 | Method stated in AC-15 | Not run | — | — | Not yet implemented | Not applicable |
 | AC-16 | Method stated in AC-16 | Not run | — | — | Not yet implemented | Not applicable |
 | AC-17 | Method stated in AC-17 | Not run | — | — | Not yet implemented | Not applicable |
+| AC-18 | Method stated in AC-18 | Not run | — | — | Not yet implemented | Not applicable |
 
 ## Related work
 

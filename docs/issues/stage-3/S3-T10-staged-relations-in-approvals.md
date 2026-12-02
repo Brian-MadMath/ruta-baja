@@ -36,7 +36,7 @@
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
 | Directly blocked issues | S3-T04, S3-T05, S3-T11 |
 | Direct Class B decisions | OQ-52 |
-| Resolution points | OQ-52: "Ready: S1-T18 where schema-dependent; otherwise S3-T03 (first affected)" |
+| Resolution points | OQ-52: "Ready: S1-T18 where schema-dependent; otherwise S3-T03 (first affected)", as refined by the gate (P-D43, pending Batch 6 register integration) into independently timed components, each resolved before its actual first affected implementation. This issue owns **component 3** (staged relation changes for update requests) |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-12 (consumed: private-zone and promotion behaviour verified by S3-T09; this issue relies on it for staged media) |
@@ -48,7 +48,7 @@
 
 | OQ | Invariant | Component this issue needs | Required future evidence | Boundary pending the decision |
 | --- | --- | --- | --- | --- |
-| OQ-52 | Payload is update-only; no payload use invented for sign-up or first publication | The staged-relation sections of the `update` payload schema: representation of tag, accessibility-assignment and media-membership changes, their allowlists and their `schema_version` | Recorded schema sections (decided at S3-T03 as first affected for non-schema parts); validation tests against them | No staged-relation representation is invented; the media association for payload-less `business_signup`/`publish` requests is not addressed here |
+| OQ-52 (refined; component 3) | Payload is update-only; no payload use invented for sign-up or first publication | Component 3: the staged-relation sections of the `update` payload schema — representation of tag, accessibility-assignment and media-membership changes, their allowlists and their `schema_version` — within the component-2 payload schema decided for S3-T03 | Recorded component decision; validation tests against it | No staged-relation representation is invented. Component 4 (media associations for payload-less `business_signup`/`publish` requests) and component 5 (validation and application of approved media references) are decided at their own first consumers and are not chosen here |
 
 Consumes, not direct: OQ-14b (promotion protocol decided at S3-T09), OQ-56 (stale-version rule from S2-T06 through S3-T03), OQ-11f (sensitive diets are traveler data owned by S4-T07; never staged as tags).
 
@@ -65,7 +65,9 @@ A documented dependency is not a satisfied dependency.
 - **Explicitly excluded:**
   - The `update` handler, update submission UI and instant edits (S3-T06).
   - Media upload, processing and the promotion protocol itself (S3-T08, S3-T09).
-  - Relation handling for payload-less `business_signup` and `publish` requests (OQ-52 with S3-T05/S3-T04).
+  - Media associations for payload-less `business_signup` and `publish` requests: unresolved under refined OQ-52 component 4 and owned by their first consumers (S3-T04, S3-T05, S3-T09 as applicable).
+  - Ordinary authorized initial draft associations of a never-published record (tags, accessibility assignments, media membership saved directly on the draft by its owner, under the S2-T04, S2-T05 and S3-T08 rules); the update-only payload rule does not prohibit them, and they are not staged here.
+  - Public activation of approved relations, which follows `PublishedCatalog` eligibility (S3-T07) once the record is published.
   - Review UI and diff rendering (S3-T11).
   - Creating tags or accessibility features (dictionary and catalog are admin-managed by S2-T04 and S2-T05).
   - Traveler preferences, sensitive diets and accessibility needs (Stage 4).
@@ -87,7 +89,7 @@ A documented dependency is not a satisfied dependency.
 | FR-07 | Applying a staged accessibility assignment change clears that assignment's verification (`verified_at`, `verified_by`) | [SPEC][spec] L162 |
 | FR-08 | On rejection or withdrawal, no staged relation reaches the live record, live media stays published and available, and staged media is not promoted | [SPEC][spec] L184; [MOD §4.4](../../architecture/moderation-and-publication.md#44-rejection); [MED invariant 7](../../architecture/media-and-storage.md#promotion-invariants) |
 | FR-09 | Review diff data shows live relations and staged changes side by side for S3-T11; staged media in a diff is served to authorized reviewers only, per request, without a long-lived public URL | [SPEC][spec] L184; [MED §6](../../architecture/media-and-storage.md#6-ownership-and-authorization) |
-| FR-10 | Staged relations are never accepted on `business_signup` or `publish` requests; no association mechanism for those kinds is invented | [SPEC][spec] L170; OQ-52 |
+| FR-10 | Staged relation changes in a request payload are never accepted on `business_signup` or `publish` requests, which carry no payload; this does not prohibit ordinary authorized initial draft associations on a never-published record, and no media-association mechanism for those payload-less kinds is invented here (refined OQ-52 component 4) | [SPEC][spec] L170; OQ-52 |
 | FR-11 | A tag representing a sensitive diet (outside the lifestyle `diet` values) cannot be staged | [data-model.md](../../architecture/data-model.md#tags-and-taggables); [PRV sensitive preferences](../../architecture/privacy-and-security.md#sensitive-preferences) |
 
 After approval, identifiers are never renumbered or reused; a retired requirement stays listed and is marked **Retired** with its reason and gate reference.
@@ -180,7 +182,7 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | AC-08 | Approving a staged accessibility change clears `verified_at`/`verified_by` on that assignment | Feature test | Row before/after | FR-07 |
 | AC-09 | After rejection or withdrawal, live relations and published media are unchanged and the staged media remains unpromoted and inaccessible by direct URL | Feature test with storage fake; direct-URL check | Test output | FR-08 |
 | AC-10 | The diff shows live vs staged relations; staged media in the diff is reachable only by an authorized reviewer through a per-request authorization, not a public URL | Feature test; URL inspection | Test output | FR-09 |
-| AC-11 | A staged relation on a `business_signup` or `publish` request is refused | Feature test | Test output | FR-10 |
+| AC-11 | A staged relation payload on a `business_signup` or `publish` request is refused and no payload is stored; an owner's ordinary authorized association of an existing permitted tag on its own never-published draft is not refused by this rule | Feature tests | Test output; payload column null | FR-10 |
 | AC-12 | Staging a tag outside the lifestyle `diet` values for diets is refused | Feature test | Test output | FR-11 |
 
 A retired criterion stays listed and is marked **Retired**; its identifier is never reused.

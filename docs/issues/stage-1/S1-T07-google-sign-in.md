@@ -73,6 +73,7 @@ A documented dependency is not a satisfied dependency.
 | FR-07 | Business and traveler Google flows do not apply the admin existing-account or domain restriction; they follow their approved admission rules: a traveler may be created as `type=user` with no role input, and a business account is created only through the S1-T11 registration flow | [SPEC][spec] L131–132, L136 |
 | FR-08 | After Google authentication, the S1-T06 rules still apply: disabled or unverified users and users of another type are refused panel admission; the session rotates | [SPEC][spec] L117, L134 |
 | FR-09 | Google client credentials come only from environment configuration and are never logged | [SPEC][spec] L289; [privacy-and-security.md §10](../../architecture/privacy-and-security.md#10-security-controls) |
+| FR-10 | Google authentication is distinct from business registration: no Google flow creates a business, assigns a business role, sets ownership or grants pending admission; a Google-authenticated person obtains a business only through the S1-T11 atomic registration contract (category, role, ownership and pending admission included). This issue is accepted without S1-T11 being present, and when both are integrated the combined behaviour is verified before STAGE-1-EXIT | [SPEC][spec] L130–132; [IDN §4](../../architecture/identity-and-authorization.md); Stage 1 plan |
 
 After approval, identifiers are never renumbered or reused; a retired requirement stays listed and is marked **Retired** with its reason and gate reference.
 
@@ -155,6 +156,8 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | AC-07 | A traveler signing in with a new Google identity becomes `type=user` with only the base role; Google sign-in never creates a business or bypasses S1-T11 | Feature tests | Results | FR-07 |
 | AC-08 | A disabled or unverified user, or a user of another panel's type, is refused admission after Google authentication; the session identifier rotates on success | Feature tests | Results | FR-08 |
 | AC-09 | Google credentials are read from environment configuration and do not appear in logs | Configuration and log review | Review record | FR-09 |
+| AC-10 | With S1-T11 absent from the base, a Google sign-in on the Business panel by a person without a business creates no `businesses` row, assigns no business role and grants no business admission (fails closed) | Feature tests | Results; row and role counts | FR-10 |
+| AC-11 | When S1-T11 is already integrated in the base (this issue integrated second), a Google-authenticated person can create a business only through the S1-T11 atomic contract, and an attempted bypass (forged business fields or direct route) creates nothing; when S1-T11 is not yet integrated this check is recorded as not applicable and transfers to S1-T11 | Feature tests at integration | Results, or a not-applicable record naming S1-T11 | FR-10 |
 
 A retired criterion stays listed and is marked **Retired**; its identifier is never reused.
 
@@ -189,6 +192,7 @@ Not applicable — not an evaluation.
 
 | Reference | Class | Resolution point | Mitigation |
 | --- | --- | --- | --- |
+| Google–business-registration integration (intake confirmation) | — | Before STAGE-1-EXIT | The integration check runs in whichever of S1-T07 and S1-T11 is integrated second (no edge between them); how a Google-authenticated person enters the S1-T11 registration form is confirmed at intake, without inventing an interim authentication behaviour |
 | OQ-07 | B | Ready: S1-T07 | No domain assumed; admin path refused by default |
 | OQ-38 | B | Ready: S1-T06 (first affected) | Plugin enabled only behind the decided flag |
 | OQ-28 (related; owned by S7-T04) | B | Not a blocker of this issue | No admin hardening assumed |
@@ -225,6 +229,8 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | AC-07 | Method stated in AC-07 | Not run | — | — | Not yet implemented | Not applicable |
 | AC-08 | Method stated in AC-08 | Not run | — | — | Not yet implemented | Not applicable |
 | AC-09 | Method stated in AC-09 | Not run | — | — | Not yet implemented | Not applicable |
+| AC-10 | Method stated in AC-10 | Not run | — | — | Not yet implemented | Not applicable |
+| AC-11 | Method stated in AC-11 | Not run | — | — | Not yet implemented | Not applicable |
 
 ## Related work
 

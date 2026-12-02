@@ -21,7 +21,7 @@
 
 ## Objective and context
 
-- **Desired outcome:** admins with the approvals permission can list, filter, group and open approval requests and see each request's subject, kind, state, submission age and a scoped diff of the proposed changes against the live data, and an approved business can see its own submissions as published data plus the pending diff and can withdraw or resubmit them. The interfaces expose **only** actions whose underlying authorized services already exist in the integrated base; approve and reject for each workflow appear only when the issue that owns that workflow's service integrates them (A-03).
+- **Desired outcome:** admins with the approvals permission can list, filter, group and open approval requests and see each request's subject, kind, state, submission age and a scoped diff of the proposed changes against the live data, and an approved business can see its own submissions as published data plus the pending diff and can withdraw or resubmit them, while a pending business, under the source-defined admission exception, reaches only its own permitted submission and status screen. The interfaces expose **only** actions whose underlying authorized services already exist in the integrated base; approve and reject for each workflow appear only when the issue that owns that workflow's service integrates them (A-03).
 - **Relevant existing architecture:** [moderation-and-publication.md §6](../../architecture/moderation-and-publication.md#6-ownership-and-action-sequencing) (A-03 action sequencing), [approval-request states](../../architecture/moderation-and-publication.md#approval-request-states), [§4.1 approval payload](../../architecture/moderation-and-publication.md#41-approval-payload), [§5.5 withdrawal and resubmission](../../architecture/moderation-and-publication.md#55-withdrawal-and-resubmission); [filament-panels-and-resources.md §6](../../architecture/filament-panels-and-resources.md#6-page-and-interaction-conventions), [§7](../../architecture/filament-panels-and-resources.md#7-authorization-in-panels), [§9.1](../../architecture/filament-panels-and-resources.md#91-admin-panel) (Approvals row), [§9.2](../../architecture/filament-panels-and-resources.md#92-business-panel) ("My submissions" row); [media-and-storage.md — promotion invariants](../../architecture/media-and-storage.md#promotion-invariants).
 - **Source authority:** [SPEC][spec] L95 ("My submissions" read-only except withdrawal and resubmission), L99–101 (list and view pages, slide-overs, action-level policies), L170 (request states and kinds), L174 (submitted payload immutable), L176 (no self-review; approval is an action), L184 (business sees published data plus the pending diff), L202 (unapproved media private), L316–330 (resource conventions; Approvals groups, filters and stats), L397 (direct routes, Livewire, cross-business isolation).
 - **Behaviour that must be preserved:** the request lifecycle and its transitions remain S3-T03's; payload stays update-only (OQ-52 boundaries); no direct state editing; no self-review; staged media and unapproved content are never exposed through a public or guessable URL; business A never sees business B's requests.
@@ -83,6 +83,7 @@ A documented dependency is not a satisfied dependency.
 | FR-10 | Every action rendered by these resources is authorized again server-side inside its action, so a hidden or disabled control invoked directly (route or Livewire) is refused; an admin can never act on their own submission through these interfaces | [SPEC][spec] L176, L397 |
 | FR-11 | Staged or unapproved media appear only through the authorized private serving path, to admins with approve permission and to the owning business; no public, permanent or guessable URL is rendered | A-04; [SPEC][spec] L202 |
 | FR-12 | The review surfaces meet the WCAG 2.2 AA target checks: keyboard operation, labelled controls, text state badges, diff changes conveyed in text and not by colour alone, slide-over focus trapping and return | [SPEC][spec] L312; [testing §7](../../development/testing-and-quality-gates.md#7-accessibility-acceptance) |
+| FR-13 | Under the source-defined pending-business admission exception, a pending business admitted by S1-T04/S1-T11 reaches its own permitted submission and status surface, scoped to its own business; it cannot retrieve another business's submissions by list, guessed or forged ID, direct route or Livewire call; the surface grants no general catalog-management privilege and no moderation or review authority, and exposes no action whose authorized service is not yet integrated | [SPEC][spec] L77, L95, L117, L397; S1-T04 and S1-T11 admission contracts |
 
 After approval, identifiers are never renumbered or reused; a retired requirement stays listed and is marked **Retired** with its reason and gate reference.
 
@@ -113,7 +114,7 @@ Not applicable — no schema change. The one-open-request uniqueness and state r
 ### Authorization and ownership
 
 - Canonical `ApprovalRequest` policy (from S3-T03 / [S1-T02](../stage-1/S1-T02-roles-permissions-and-shield.md) permission keys): view-any and view for admins by permission; business users only their own requests via `BusinessContext` in `BusinessResource::getEloquentQuery`.
-- Pending, rejected and suspended businesses do not reach "My submissions" unless S1-T04/S1-T11 admission rules allow the submission screen; a pending business sees only its own signup submission status.
+- The source-defined pending-business admission exception is preserved ([SPEC][spec] L77: pending businesses reach only their application, profile and submission screens; L117): a pending business admitted by S1-T04/S1-T11 reaches only its own permitted submission and status surface, scoped through `BusinessContext`, which grants no general catalog-management, moderation or review authority. Rejected and suspended businesses reach it only as the S1-T04 admission rules allow. No pending-business privilege is expanded here.
 - Self-review prevention is enforced in decision services; these interfaces never hide that check behind visibility.
 
 ### Filament resources and UI behaviour
@@ -180,6 +181,7 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | AC-10 | A test action registered in the slot for a fixture is refused server-side when the actor is the submitter, even if the control is forced visible | Feature test with a test-only slot action and a self-submitted request | Test output | FR-10; L176 |
 | AC-11 | Staged media of a pending request is visible to an approving admin and the owning business through the authorized path; an anonymous request, another business and the bare storage key or public CDN URL receive no content | HTTP tests against the authorized and public paths | Status codes per actor and path | FR-11; A-04; VER-12 (consumed) |
 | AC-12 | Manual checks on both resources pass keyboard navigation, screen-reader labels, focus trap and return, text-only state and diff change markers, contrast and mobile reflow | Manual accessibility verification | Per-surface checklist with failures recorded | FR-12; VER-11 |
+| AC-13 | A pending business admitted by S1-T04/S1-T11 opens its own submission and status surface and sees only its own signup request; listing, a forged or guessed ID, a direct URL and a Livewire call for another business's request are denied; catalog-management and decision controls are absent and a forced Livewire call to a decision or catalog-management action is refused; no action without an integrated service is rendered | HTTP and Filament feature tests with a pending business and a second business | Test output per access path; list of rendered actions | FR-13; L77, L397 |
 
 A retired criterion stays listed and is marked **Retired**; its identifier is never reused.
 
@@ -191,10 +193,10 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | yes | Diff computation from `base_snapshot`, live values and payload (AC-03, AC-04) without services |
 | Architecture tests | yes | Resources call actions and never write state directly; models and policies do not read the current panel |
-| Feature tests | yes | Route, view and action authorization per role and business (AC-01, AC-05…AC-07, AC-10) |
+| Feature tests | yes | Route, view and action authorization per role and business (AC-01, AC-05…AC-07, AC-10); pending-business own-surface access and denials (AC-13) |
 | PostgreSQL integration | yes | Fixtures, scoped queries and aggregate stats run on an isolated disposable PostgreSQL service verified per C7 (AC-02, AC-05) |
 | Redis integration | yes | Sessions and permission cache are Redis-backed; authorization tests run with C7-verified disposable Redis so permission-cache behaviour is real |
-| Filament / Livewire | yes | Rendered actions, filters, grouping, stats and Livewire call refusals (AC-02, AC-08, AC-09) |
+| Filament / Livewire | yes | Rendered actions, filters, grouping, stats and Livewire call refusals (AC-02, AC-08, AC-09, AC-13) |
 | Concurrency | no | No state change is owned here; concurrency of decisions belongs to S3-T03…S3-T06 |
 | External integration fakes | yes | Storage fake for the authorized media path; the real private-zone behaviour is S3-T09's VER-12 |
 | Authorized sandbox | no | No provider sandbox is needed for read interfaces |
@@ -202,7 +204,7 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | Accessibility | yes | VER-11 on both resources (AC-12) |
 | Dependency acceptance | no | No new package |
 | Filament Blueprint | required | Two substantive resources with views, filters, stats and action slots; if Blueprint cannot run, an explicitly approved alternative workflow is required before acceptance (P-D25) |
-| Security audit | required | High-risk authorization surface: Admin Approvals resource and Business "My submissions" resource, `ApprovalRequest` policy, `BusinessContext` scoping, action slot server-side authorization and staged-media access |
+| Security audit | required | High-risk authorization surface: Admin Approvals resource and Business "My submissions" resource, `ApprovalRequest` policy, `BusinessContext` scoping including the pending-business admission exception, action slot server-side authorization and staged-media access |
 
 PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
@@ -253,6 +255,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | AC-10 | Method stated in AC-10 | Not run | — | — | Not yet implemented | Not applicable |
 | AC-11 | Method stated in AC-11 | Not run | — | — | Not yet implemented | Not applicable |
 | AC-12 | Method stated in AC-12 | Not run | — | — | Not yet implemented | Not applicable |
+| AC-13 | Method stated in AC-13 | Not run | — | — | Not yet implemented | Not applicable |
 
 ## Related work
 

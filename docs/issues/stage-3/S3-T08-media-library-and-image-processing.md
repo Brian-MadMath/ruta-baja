@@ -230,6 +230,7 @@ Not applicable — not an evaluation.
 | OQ-13 | B | Storage and moderation: Ready: S3-T08 (first affected); generated-avatar precedence is an S6-T12 outcome | Avatar collection private; no generated avatars |
 | OQ-44b-MED | B | Ready: S3-T08 | No invented limits or defaults |
 | OQ-55a | B | Before any affected table-owning issue becomes Ready | Migration waits for the decision |
+| OQ-55h (approved pending Batch 6 register integration; related, not a direct blocker) | B | Before the first affected schema-owning issue becomes Ready | `media` is a package-owned table with application columns; the application-owned identity-generation answer applies only as far as actual package verification (VER-02) permits, and no representation is imposed on the upstream migration |
 | OQ-14b (related; owned by S3-T09) | B | Ready: S3-T09 (first affected) | No promotion or public serving here |
 | OQ-52 (related) | B | Ready: S1-T18 where schema-dependent; otherwise S3-T03 (first affected) | No association use invented for payload-less requests |
 

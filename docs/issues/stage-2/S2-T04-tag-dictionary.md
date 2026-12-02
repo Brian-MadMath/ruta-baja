@@ -35,8 +35,8 @@
 | Own stage entry | STAGE-2-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
 | Directly blocked issues | S2-T08, S2-T09, S2-T10, S2-T11, S3-T10, S4-T07, S5-T03, S5-T08 |
-| Direct Class B decisions | None in the register |
-| Resolution points | Not applicable — no direct decision |
+| Direct Class B decisions | OQ-63 — tag active state and deletion (Class B; approved pending Batch 6 register integration; not yet a register row) |
+| Resolution points | OQ-63: "Before S2-T04 becomes Ready for the affected implementation" (approved pending Batch 6 register integration), with package discovery and upstream migration inspection at intake |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-01 (acceptance of `spatie/laravel-tags` and `filament/spatie-laravel-tags-plugin`); VER-02 (upstream tag migrations reviewed against the dictionary, including whether the source constraints need an application migration); VER-11 (manual accessibility of the Tags resource) |
@@ -55,12 +55,12 @@ A documented dependency is not a satisfied dependency.
   - The lifestyle-only rule for `diet`: the source-listed lifestyle choices (vegetarian, vegan, pescatarian, no seafood) are the diet tags; a medical or religious diet is never created as a tag. Whether the source list is exhaustive is confirmed at intake.
   - A reusable server-side existing-tag selection rule for content write paths: accepts only existing tag IDs of the types allowed for that field, and rejects unknown or forged IDs, free text and tags of other types.
   - Taggable morph types limited to allowlisted aliases (S1-T16 convention).
-  - An Admin Tags resource in the Taxonomy cluster: list and view pages, slide-over create and edit with translated name and slug, type and order; type and active filters (see the observation on "active" below); grouping by type; three scoped stats (total, active, usage); usage-records relation manager; CRUD restricted to allowed types.
+  - An Admin Tags resource in the Taxonomy cluster: list and view pages, slide-over create and edit with translated name and slug, type and order; type filter, and an active filter only as the OQ-63 decision determines; grouping by type; three scoped stats (total, active — represented only as the OQ-63 decision determines — and usage); usage-records relation manager; CRUD restricted to allowed types.
   - A tag policy: admins manage by permission; business and traveler users can only read tags for selection.
 - **Explicitly excluded:**
   - Tag selection fields inside content forms (S2-T08…S2-T11 compose the rule delivered here); staged tag changes on published content (S3-T10).
   - Traveler tag preferences and sensitive diets (S4-T07; sensitive diets are encrypted traveler data, OQ-11f).
-  - Production tag data or seeders; categories (S2-T03); accessibility features (S2-T05).
+  - Unapproved production tag data or seeders (authorized admin creation remains in scope); categories (S2-T03); accessibility features (S2-T05).
 - **Preserved behaviour:** the translatable foundation of S1-T16 and the fields of S2-T02; base resource scope of S1-T05.
 - **Expected deliverables:** package acceptance records, any constraint migration, the allowlist and selection rule, the Tags resource and policy, tests, manual accessibility results.
 - **Authorized documentation changes:** to be fixed by this issue's scope freeze; expected only the compatibility register and the VER-02 review record. No architecture change is pre-authorized.
@@ -77,10 +77,10 @@ A documented dependency is not a satisfied dependency.
 | FR-05 | Only admins with the tag permission can create, edit, reorder or delete tags; business and traveler users can never create a tag through any path | [SPEC][spec] L156 |
 | FR-06 | The selection rule accepts only existing tag IDs of the types allowed for the target field; unknown or forged IDs, free-text values and tags of a disallowed type are rejected server-side and nothing is attached | [SPEC][spec] L156 |
 | FR-07 | Taggable morph types are limited to the allowlisted aliases; attaching a tag to an unmapped model fails | [SPEC][spec] L170, L226; [DM §3.5](../../architecture/data-model.md#35-morph-aliases) |
-| FR-08 | The Admin Tags resource provides list and view pages, slide-over create and edit with translated fields, type filtering and grouping, three scoped stats (total, active, usage) and a usage-records relation manager | [SPEC][spec] L99–101, L316, L326; [FIL §9.1](../../architecture/filament-panels-and-resources.md#91-admin-panel) |
+| FR-08 | The Admin Tags resource provides list and view pages, slide-over create and edit with translated fields, type filtering and grouping, three scoped stats (total, active — represented only as the OQ-63 decision determines — and usage) and a usage-records relation manager | [SPEC][spec] L99–101, L316, L326; [FIL §9.1](../../architecture/filament-panels-and-resources.md#91-admin-panel) |
 | FR-09 | Direct routes, Livewire requests and bulk actions on the Tags resource are authorized per record; hidden navigation never grants access | [FIL §7](../../architecture/filament-panels-and-resources.md#7-authorization-in-panels) |
-| FR-10 | Deleting a tag removes no content row; a tag in use is either protected from deletion or detached transactionally as the scope freeze records, and the chosen behaviour is tested | [SPEC][spec] L156 (composite pivot); [CAT §4.10](../../architecture/catalog-and-taxonomy.md#410-tags) |
-| FR-11 | No migration, seeder or factory outside tests writes tag rows | [CAT §4.9](../../architecture/catalog-and-taxonomy.md#49-category-taxonomies) (no invented seed data) |
+| FR-10 | Deleting a tag removes no content row; the behaviour for a tag in use (for example blocked deletion or transactional detachment) follows the OQ-63 decision and is tested; neither option is chosen here | [SPEC][spec] L156 (composite pivot); [CAT §4.10](../../architecture/catalog-and-taxonomy.md#410-tags) |
+| FR-11 | Tag rows are created only through the authorized admin management path (FR-05) or an approved initial-data route; no migration or seeder writes unapproved production tag data, factories are used only in tests, and no business-side or other unauthorized path creates tags | [CAT §4.9](../../architecture/catalog-and-taxonomy.md#49-category-taxonomies) (no invented seed data); [SPEC][spec] L156 |
 
 After approval, identifiers are never renumbered or reused; a retired requirement stays listed and is marked **Retired** with its reason and gate reference.
 
@@ -92,7 +92,7 @@ After approval, identifiers are never renumbered or reused; a retired requiremen
 - **Additive application migration (only if VER-02 shows it is needed):** unique normalized (type, slug), composite unique pivot, and a CHECK or equivalent on the six types.
 - **Consumed only:** none. Content taggables are added by S2-T08…S2-T11.
 - **Deferred:** traveler tag usage (S4-T07); staged tag membership (S3-T10).
-- **Observation — "active":** SPEC's resource matrix gives tags an "active" filter and stat, but the source schema (L156) lists no active flag. Whether the installed package provides one, or the filter and stat are omitted for tags, is determined at intake from the VER-02 review; adding a column is a schema change requiring gate approval at the scope freeze. No column is invented here.
+- **OQ-63 — active state and deletion (approved pending Batch 6 register integration).** SPEC's resource matrix gives tags an "active" filter and stat, but the source schema (L156) lists no active flag. Unresolved under OQ-63: whether and how the selected package represents active/inactive tags; how permitted tag selection excludes disallowed or inactive tags; what happens when an admin attempts to delete an in-use tag; whether package extensions or schema changes are required. Invariant: authorized admin management, businesses selecting only existing permitted tags, server-side rejection of forged IDs and invalid types, source tag-type boundaries, sensitive preferences never stored as lifestyle tags, and no catalog content deleted by a tag deletion. Required evidence: the recorded OQ-63 decision, informed by package discovery and the VER-02 upstream migration review at intake. Boundary pending the decision: no active column, pivot or competing dictionary is added, and neither blocked deletion nor transactional detachment is chosen here.
 
 ### Models and casts
 
@@ -117,7 +117,7 @@ Admin-only dictionary management by explicit permission; read-only selection for
 
 ### Filament resources and UI behaviour
 
-- Admin Tags resource on `AdminResource` with shared builders: list and view pages; slide-over create/edit with translated name/slug (S2-T02 tabs), type select limited to the allowlist, order; type filter and grouping; stats total, active (per the intake determination above) and usage; usage-records relation manager; text badges.
+- Admin Tags resource on `AdminResource` with shared builders: list and view pages; slide-over create/edit with translated name/slug (S2-T02 tabs), type select limited to the allowlist, order; type filter and grouping; stats total, active (only as the OQ-63 decision determines) and usage; usage-records relation manager; text badges.
 - Presentation details (visible columns, search fields, sort keys, stat wording) are recorded at the scope freeze. Component APIs are verified against installed versions.
 
 ### Events and jobs
@@ -148,7 +148,7 @@ Name and slug translated in `es`/`en`/`fr`; slug normalization applies per langu
 ## Ordered implementation tasks
 
 1. Confirm at intake that S1-T05, S1-T16 and S2-T02 are integrated.
-2. Accept both tag packages; review their migrations (FR-01) and determine whether a constraint migration and an "active" representation are needed, recording any schema change for gate approval.
+2. Accept both tag packages; review their migrations (FR-01) and determine whether a constraint migration is needed, and provide the package discovery and upstream migration evidence the OQ-63 decision requires; any schema change needs that decision.
 3. Install the package schema and any approved constraint migration (FR-02, FR-03, FR-07).
 4. Implement the type allowlist, lifestyle-only diet validation and admin actions (FR-03…FR-05, FR-10, FR-11).
 5. Implement the reusable selection rule (FR-06).
@@ -170,8 +170,8 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | AC-07 | Attaching a tag to a model without an allowlisted morph alias fails | Feature test | Test output | FR-07 |
 | AC-08 | The Tags resource shows list and view pages, slide-over create/edit with translated fields, a type filter and grouping, stats whose counts match scoped queries on factory data, and usage records | Filament/Livewire tests | Test output | FR-08 |
 | AC-09 | A bulk delete including a record the admin may not modify processes none of the unauthorized records; hidden navigation does not prevent the direct-URL authorization check from denying access | Filament bulk-action and direct-route tests | Test output | FR-09 |
-| AC-10 | Deleting an in-use tag follows the recorded behaviour (blocked, or detached transactionally) and never deletes a content row | Feature test | Test output with row-count assertions | FR-10 |
-| AC-11 | No code path outside tests writes tag rows | Code review; repository search | Review note; search result | FR-11 |
+| AC-10 | Deleting an in-use tag follows the OQ-63 decision and never deletes a content row | Feature test | Test output with row-count assertions | FR-10 |
+| AC-11 | An authorized admin can create, edit and (subject to OQ-63) delete a tag through the Tags resource; a business user's attempt to create a tag by free text, a forged ID, a direct route or a Livewire request is refused and writes no row; no migration or seeder contains unapproved production tag data, and factories are referenced only from tests | Feature and Livewire tests; repository search of migrations, seeders and factories | Test output; row-count assertions; search result | FR-05, FR-11 |
 | AC-12 | Manual keyboard, screen-reader, focus and contrast checks pass on the Tags resource list, filters, slide-over and relation manager | Manual accessibility verification | Per-check results | FR-08; VER-11 |
 
 A retired criterion stays listed and is marked **Retired**; its identifier is never reused.
@@ -184,14 +184,14 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | no | Validation depends on database lookups; covered by feature tests |
 | Architecture tests | yes | Tags resource extends `AdminResource`; policy does not read the panel (S0-T06 suite applied to new classes) |
-| Feature tests | yes | Type allowlist, diet rule, selection rule, morph aliases, deletion behaviour and authorization (AC-03…AC-07, AC-10) |
+| Feature tests | yes | Type allowlist, diet rule, selection rule, morph aliases, deletion behaviour and authorization (AC-03…AC-07, AC-10, AC-11) |
 | PostgreSQL integration | yes | Unique (type, slug) and pivot constraints on an isolated disposable PostgreSQL verified per C7 (AC-02) |
 | Redis integration | no | No Redis behaviour beyond S1-T02's permission cache |
 | Filament / Livewire | yes | Tags resource, filters, stats, relation manager, bulk actions and Livewire authorization (AC-05, AC-08, AC-09) |
 | Concurrency | no | Concurrent duplicate creation is resolved by the unique constraints proved in AC-02 |
 | External integration fakes | no | No external service |
 | Authorized sandbox | no | No external service |
-| Manual verification | yes | VER-11 accessibility (AC-12) and the data-creation review (AC-11) |
+| Manual verification | yes | VER-11 accessibility (AC-12) and the migration/seeder review for unapproved production tag data (AC-11) |
 | Accessibility | yes | VER-11 on the Tags resource |
 | Dependency acceptance | yes | Both tag packages, with VER-02 migration review (AC-01) |
 | Filament Blueprint | required | New Admin resource with filters, stats, relation manager and actions; read-only Blueprint planning after the scope freeze, or an explicitly approved alternative under P-D25 if Blueprint cannot run |
@@ -208,10 +208,10 @@ Not applicable — not an evaluation.
 | Reference | Class | Resolution point | Mitigation |
 | --- | --- | --- | --- |
 | OQ-11f (related; owned by S4-T07; not a blocker of this issue) | B | Ready: S4-T07 | Sensitive diets are never tags here, whatever the final code list |
-| VER-02 | — | This issue's intake | Constraint migration and any "active" representation decided from the actual upstream schema, with gate approval for any schema change |
-| "Active" filter for tags (observation) | — | Scope freeze | SPEC's matrix lists it but the schema has no active flag; no column invented |
+| OQ-63 (approved pending Batch 6 register integration) | B | Before S2-T04 becomes Ready for the affected implementation | Active-state representation and in-use deletion follow the decision; no column, pivot or deletion mechanism chosen here |
+| VER-02 | — | This issue's intake | Upstream schema reviewed; constraint migration and the evidence OQ-63 requires recorded |
 
-Remaining assumptions: None. This issue has no direct Class B decision; an unresolved direct Class B decision component that the register assigns to an issue blocks its readiness until its resolution point. This specification settles no decision.
+Remaining assumptions: None. OQ-63 is this issue's direct Class B decision; an unresolved direct Class B decision component that the register assigns to an issue blocks its readiness until its resolution point. This specification settles no decision.
 
 ## Deployment and rollback
 

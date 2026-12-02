@@ -36,7 +36,7 @@
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
 | Directly blocked issues | S3-T04, S3-T05, S3-T10, S3-T13, S4-T07, S4-T10, S4-T11, S5-T01, S6-T04, S6-T07 |
 | Direct Class B decisions | OQ-14a, OQ-14b, OQ-52 |
-| Resolution points | OQ-14a: "Ready: S3-T09; may require a separately approved scope change (no graph edge)". OQ-14b: "Ready: S3-T09 (first affected)". OQ-52: "Ready: S1-T18 where schema-dependent; otherwise S3-T03 (first affected)" — scoping observation (listed for Batch 6 register reconciliation, register unchanged): because the register lists this issue directly and it has no edge to S3-T03, the media-association component must be resolved before this issue becomes Ready, even if this issue reaches Ready before S3-T03 |
+| Resolution points | OQ-14a: "Ready: S3-T09; may require a separately approved scope change (no graph edge)". OQ-14b: "Ready: S3-T09 (first affected)". OQ-52: "Ready: S1-T18 where schema-dependent; otherwise S3-T03 (first affected)" — as refined by the gate (P-D43, pending Batch 6 register integration) into independently timed components: the components this issue's implementation requires (component 4, media associations for payload-less `business_signup` and `publish` requests, and component 5, validation and application of approved media references, as applicable) are decided before this issue becomes Ready. This issue does not depend on S3-T03 executing first; the gate can settle those components before their first consumer, and no graph edge is added |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-12 (Bunny adapter: private zone denied, promotion behaviour), VER-01 and VER-02 (adapter acceptance), VER-11 (manual accessibility of the staged-media review and upload surfaces) |
@@ -50,7 +50,7 @@
 | --- | --- | --- | --- | --- |
 | OQ-14a | The S3-compatible adapter is not an approved Bunny replacement; a material storage substitution needs separate approval | Bunny private-zone and region availability; whether an additional S3 disk is needed for any purpose | The recorded decision; if a substitution or additional disk is proposed, a separately approved scope change | The Bunny adapter is configured only for an approved zone; no S3 disk is added without approval |
 | OQ-14b | Private staging; shared subject/media concurrency protection; atomic approved references; external processing outside DB transactions; compensation; no direct-URL exposure; no eligibility before media safety | The complete promotion protocol relative to the database transaction, the concurrency protection for shared subject and media records, and the compensation and recovery contracts | The recorded protocol, then tests proving each of the nine invariants | No promotion is implemented and the issue cannot become Ready; pre-copying to an unprotected public key is not an acceptable protocol (invariant 2); no lock implementation, persistence structure or storage product is chosen here |
-| OQ-52 | Payload is update-only; no payload use invented for sign-up or first publication | How payload-less `business_signup` and `publish` requests identify the media they review, so promotion promotes exactly those media | The recorded decision; tests for each request kind | Promotion for payload-less requests is not implemented before the decision; no payload is invented for them |
+| OQ-52 (refined; components 4 and 5 as applicable) | Payload is update-only; no payload use invented for sign-up or first publication | Component 4: how payload-less `business_signup` and `publish` requests identify the media they review, so promotion promotes exactly those media; component 5: validation and application of approved media references, as this issue's promotion requires | The recorded decision; tests for each request kind | Promotion for payload-less requests is not implemented before the decision; no payload is invented for them |
 
 A documented dependency is not a satisfied dependency.
 
@@ -226,7 +226,7 @@ Not applicable — not an evaluation.
 | --- | --- | --- | --- |
 | OQ-14a | B | Ready: S3-T09; may require a separately approved scope change (no graph edge) | Bunny only; no silent substitution |
 | OQ-14b | B | Ready: S3-T09 (first affected) | Nine invariants tested; no protocol chosen here |
-| OQ-52 | B | Ready: S1-T18 where schema-dependent; otherwise S3-T03 (first affected) | Resolved before this issue's Ready; no payload invented |
+| OQ-52 (refined) | B | Ready: S1-T18 where schema-dependent; otherwise S3-T03 (first affected); refined: each component before its actual first affected implementation — components 4 and 5, as this issue requires them, before this issue's Ready | Settled by the gate before its first consumer without waiting for S3-T03; no payload invented; no graph change |
 | OQ-43 (related; not a direct blocker here) | B | Lifecycle: Ready: S1-T19. Each mapping: Ready of its producer or consumer | Consumes only source event names; no new mapping decided here |
 | RISK-04 | — | — | Idempotent purge consumer; at-least-once delivery |
 
