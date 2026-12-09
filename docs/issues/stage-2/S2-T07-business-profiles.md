@@ -40,7 +40,7 @@
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-11 (manual accessibility of both resources) |
-| Other readiness prerequisites | An explicitly authorized implementation environment with isolated, disposable PostgreSQL (with PostGIS) and Redis (sessions, permission cache) verified per C7 |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md), [S1-T11](../stage-1/S1-T11-business-registration-and-pending-admission.md), [S1-T17](../stage-1/S1-T17-business-and-category-foundation.md), S2-T02, S2-T03 and S2-T05 accepted and integrated in the authorized base; to be confirmed at intake |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -184,20 +184,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | no | Behaviour is authorization and UI wiring; no pure logic is introduced |
 | Architecture tests | yes | Resources extend the per-panel bases and call actions; `PanelContext` is presentation only (supports AC-03, AC-04) |
-| Feature tests | yes | Ownership, pending limits, validation, guest access (AC-04…AC-08, AC-11) |
-| PostgreSQL integration | yes | Policies, scoped aggregates and validation against real constraints on an isolated disposable PostgreSQL verified per C7 (AC-01, AC-08, AC-10) |
-| Redis integration | yes | Authenticated panel sessions and permission cache on an isolated disposable Redis verified per C7, so authorization tests run with the real session and permission stores (AC-01, AC-05) |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | yes | Ownership, pending limits, validation, guest access (AC-04…AC-08, AC-11) |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | yes | The PostgreSQL-only behaviour below is covered by tests in the suite that skip on SQLite; portable behaviour is proved by the automated tests |
+| Manual PostgreSQL verification (operator, after cherry-pick) | yes | Policies, scoped aggregates and validation against real constraints on real PostgreSQL by the operator (AC-01, AC-08, AC-10) |
+| Manual Redis verification (operator, after cherry-pick) | yes | Authenticated panel sessions and permission cache on real Redis by the operator, so authorization tests run with the real session and permission stores (AC-01, AC-05). Automated tests use the in-process drivers, with failing fakes for fail-closed paths |
 | Filament / Livewire | yes | Resource pages, actions, relation managers, direct Livewire calls (AC-01…AC-03, AC-05, AC-09) |
 | Concurrency | no | Stage 2 introduces no concurrent profile-update workflow; update concurrency belongs to S3-T06 |
 | External integration fakes | no | No external service |
 | Authorized sandbox | no | No external service |
-| Manual verification | yes | Schema and migration review (AC-10) |
+| Other manual verification | yes | Schema and migration review (AC-10) |
 | Accessibility | yes | VER-11 manual checks (AC-12) |
 | Dependency acceptance | no | No new package |
-| Filament Blueprint | required | Two resources with pages, relation managers and actions; read-only Blueprint planning after the scope freeze, or an explicitly approved alternative under P-D25 |
-| Security audit | required | High-risk ownership and panel boundary: Admin Businesses resource and Business-panel profile resource, `BusinessContext` resolution, pending confinement and relation managers; the audit does not replace AC-05, AC-06 and AC-09 |
+| Filament Blueprint | required | Two resources with pages, relation managers and actions; read-only Blueprint planning after the scope freeze, or an explicitly approved alternative under P-D25. Large UI work under D49: a separate read-only Blueprint prompt |
+| Security audit | required | High-risk ownership and panel boundary: Admin Businesses resource and Business-panel profile resource, `BusinessContext` resolution, pending confinement and relation managers; the audit does not replace AC-05, AC-06 and AC-09. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -232,7 +233,7 @@ Remaining assumptions: None. An unresolved direct Class B decision component tha
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -261,4 +262,4 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | Documentation affected | None expected, as fixed by the scope freeze |
 
 [spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../../decision-gate-template.md>

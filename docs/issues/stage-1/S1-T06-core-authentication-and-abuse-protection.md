@@ -40,7 +40,7 @@
 | Acceptance-only Class C verification | OQ-32 — abuse-protection package privacy behaviour; "Verified before S1-T06 acceptance". Not a readiness blocker |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-16 (Redis session revocation, including failed invalidation), VER-02 (package migrations), VER-01 (package acceptance for `l3aro/filament-turnstile` and `wallacemartinss/filament-security`), VER-11 (manual accessibility of auth pages) |
-| Other readiness prerequisites | An authorized isolated PostgreSQL and Redis environment (TPL C7); fakes for Turnstile and mail |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks; fakes for Turnstile and mail |
 | Prerequisite changes present in the authorized base | To be confirmed at intake: S1-T01, S1-T02, S1-T04, S1-T19 and S0-T04 changes must be accepted and integrated in the actual authorized base; never assumed from their specifications |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated |
 
@@ -49,7 +49,7 @@
 - **OQ-38 (feature-flag mechanism).** Invariant: authentication and security plugins are enabled one at a time behind flags (L380). Component for this issue: the mechanism itself, first needed here for Turnstile and the security package. Evidence: recorded decision; then a flag gating each plugin in tests. Boundary: no flag mechanism is invented; without the decision the issue is not Ready.
 - **OQ-53 (consumed component).** Invariant: cache, queue and sessions are Redis-backed. This issue needs the S0-T02 disposition of the default `password_reset_tokens` and notifications migrations; it does not reopen it. Boundary: no duplicate migration.
 - **OQ-36 (recent-authentication window).** Invariant: sensitive system actions recheck recent authentication. Component: the window length used by the service this issue provides. Evidence: decision; tests at and beyond the window. Boundary: no duration is invented.
-- **OQ-46 (session-revocation mechanism).** Invariant: revocation on role, type or status change and on deletion; authorization fails closed. Component: the mechanism this issue establishes for consumers S1-T13, S3-T04 and S4-T11. Evidence: decision; Redis integration tests including a failed invalidation (VER-16). Boundary: fail-closed authorization (FR-09) holds whatever mechanism is chosen.
+- **OQ-46 (session-revocation mechanism).** Invariant: revocation on role, type or status change and on deletion; authorization fails closed. Component: the mechanism this issue establishes for consumers S1-T13, S3-T04 and S4-T11. Evidence: decision; automated fail-closed tests and manual (Redis) checks including a failed invalidation (VER-16). Boundary: fail-closed authorization (FR-09) holds whatever mechanism is chosen.
 - **OQ-42 (authentication mail delivery).** Invariant: the outbox stays in S1-T19; reset and verification secrets never enter `safe_payload`. Component: how verification and reset mail is delivered and whether it uses the outbox. Evidence: decision; tests showing delivery and no secret in persisted payloads. Boundary: no new outbox event name; a need for one is a proposed amendment, not implemented here.
 
 A documented dependency is not a satisfied dependency.
@@ -183,17 +183,17 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | --- | --- | --- | --- | --- |
 | AC-01 | Valid credentials admit an active, verified user to their own panel; disabled or unverified users, and users of another type, are refused | Feature tests per panel | Test names and results | FR-01 |
 | AC-02 | A registration request carrying `type`, `role` or `is_super_admin` input creates a `type=user` user with only the base role | Feature test with forged fields | Persisted user and role rows | FR-02 |
-| AC-03 | A reused or expired reset token is rejected; no reset or verification secret appears in logs, mail log metadata or `outbox_events.safe_payload` | Feature tests; log and table inspection on isolated PostgreSQL | Test results; inspected rows | FR-03 |
+| AC-03 | A reused or expired reset token is rejected; no reset or verification secret appears in logs, mail log metadata or `outbox_events.safe_payload` | Automated (PHP 8.3, SQLite in-memory): feature tests; log and table inspection on SQLite | Test results; inspected rows | FR-03 |
 | AC-04 | Login and registration without a valid Turnstile token fail (Turnstile faked) | Feature tests | Results | FR-04 |
-| AC-05 | Exceeding the authentication rate limit rejects further attempts within the window on isolated Redis | Redis integration test | Results | FR-05 |
+| AC-05 | Exceeding the authentication rate limit rejects further attempts within the window | Automated (PHP 8.3, SQLite in-memory): test with in-process drivers and a failing-store fake. Manual (Redis), operator, isolated verification environment after cherry-pick: send requests above the limit to the verification environment configured with the Redis limiter store; expected: requests over the limit are rejected until the window resets; evidence: response log and limiter key TTLs | Results; operator-recorded response log and limiter key TTLs | FR-05 |
 | AC-06 | A disposable address and a honeypot-filled submission are rejected; the package persists no IP address or user agent | Feature tests; configuration and schema review (OQ-32) | Results; review record | FR-06; OQ-32 |
 | AC-07 | A form post without a CSRF token is rejected; the session identifier differs before and after login and after a privilege change | Feature tests | Results | FR-07 |
-| AC-08 | After a role, type or status change commits, the user's existing sessions no longer authenticate | Redis integration test (VER-16) | Results | FR-08; OQ-46 |
-| AC-09 | With revocation forced to fail, a stale session still cannot reach any panel or action the user's current state denies | Redis integration test with injected invalidation failure | Results | FR-09; VER-16 |
+| AC-08 | After a role, type or status change commits, the user's existing sessions no longer authenticate | Automated (PHP 8.3, SQLite in-memory): test with in-process drivers and a failing-store fake (VER-16). Manual (Redis), operator, isolated verification environment after cherry-pick: sign in with the Redis session driver, perform the change, then replay the existing session cookie; repeat with the verification build's invalidation-failure toggle enabled where the criterion covers failure; expected: the replayed session is denied in every run and any invalidation failure is logged; evidence: response log and redacted session-key listing | Results; operator-recorded response log and redacted session-key listing | FR-08; OQ-46 |
+| AC-09 | With revocation forced to fail, a stale session still cannot reach any panel or action the user's current state denies | Automated (PHP 8.3, SQLite in-memory): test with in-process drivers and a failing-store fake with injected invalidation failure. Manual (Redis), operator, isolated verification environment after cherry-pick: sign in with the Redis session driver, perform the change, then replay the existing session cookie; repeat with the verification build's invalidation-failure toggle enabled where the criterion covers failure; expected: the replayed session is denied in every run and any invalidation failure is logged; evidence: response log and redacted session-key listing | Results; operator-recorded response log and redacted session-key listing | FR-09; VER-16 |
 | AC-10 | A sensitive action guarded by the service refuses a session outside the OQ-36 window and allows it after re-authentication | Feature tests at boundary times | Results | FR-10; OQ-36 |
 | AC-11 | With a plugin's flag off, its protection is inactive and the flow behaves as decided; enabling one flag does not enable another | Feature tests | Results | FR-11; OQ-38 |
-| AC-12 | The seeder creates one admin without super-admin authority, whose verification state matches the intake-confirmed rule so it is admissible under S1-T04; in the production environment a missing `ADMIN_EMAIL` or `ADMIN_PASSWORD` fails the installation with no admin created | Seeder tests on isolated PostgreSQL in a production-configured test environment | Results; created rows | FR-12 |
-| AC-13 | Verification and reset mail are delivered (mail faked) by the OQ-42 path; any outbox row uses a source event name and contains no secret | Feature tests; table inspection | Results | FR-13 |
+| AC-12 | The seeder creates one admin without super-admin authority, whose verification state matches the intake-confirmed rule so it is admissible under S1-T04; in the production environment a missing `ADMIN_EMAIL` or `ADMIN_PASSWORD` fails the installation with no admin created | Automated (PHP 8.3, SQLite in-memory): seeder tests in a production-configured test environment | Results; created rows | FR-12 |
+| AC-13 | Verification and reset mail are delivered (mail faked) by the OQ-42 path; any outbox row uses a source event name and contains no secret | Automated (PHP 8.3, SQLite in-memory): feature tests; table inspection on SQLite | Results | FR-13 |
 | AC-14 | No admin registration route exists; a request to a guessed registration URL on `/admin` is refused | Route listing; feature test | Route list; result | FR-14 |
 | AC-15 | The full authentication suite passes in an environment with no `visitors` table and no claim service | Test run with Stage 4 artefacts absent | Results | FR-15 |
 | AC-16 | Auth pages pass the manual accessibility checks | Manual keyboard, screen-reader, contrast and mobile checks (VER-11) | Per-page results | FR-01, FR-02, FR-04 |
@@ -208,20 +208,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | yes | Recent-authentication window arithmetic and seeder environment check, where they need no services |
 | Architecture tests | yes | Proves registration and auth actions do not read panel state for authorization decisions and that no action assigns roles from input |
-| Feature tests | yes | Proves login, registration, reset, verification, CSRF, Turnstile, disposable-email, honeypot and admin-registration behaviour (AC-01–AC-04, AC-06, AC-07, AC-10–AC-14) |
-| PostgreSQL integration | yes | Proves user and token persistence, rollback and seeder behaviour on an isolated disposable PostgreSQL verified per C7 |
-| Redis integration | yes | Proves rate limits, session rotation, revocation and fail-closed behaviour on an isolated disposable Redis verified per C7 (VER-16) |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | yes | Proves login, registration, reset, verification, CSRF, Turnstile, disposable-email, honeypot and admin-registration behaviour (AC-01–AC-04, AC-06, AC-07, AC-10–AC-14) |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | yes | The PostgreSQL-only behaviour below is covered by tests in the suite that skip on SQLite; portable behaviour is proved by the automated tests |
+| Manual PostgreSQL verification (operator, after cherry-pick) | yes | Proves user and token persistence, rollback and seeder behaviour on real PostgreSQL by the operator |
+| Manual Redis verification (operator, after cherry-pick) | yes | Proves rate limits, session rotation, revocation and fail-closed behaviour on real Redis by the operator (VER-16). Automated tests use the in-process drivers, with failing fakes for fail-closed paths |
 | Filament / Livewire | yes | Proves the auth pages and their Livewire requests enforce the same rules as HTTP routes |
-| Concurrency | yes | Proves a reset token cannot be consumed twice by concurrent requests |
-| External integration fakes | yes | Turnstile and mail faked; fakes never replace the Redis and PostgreSQL integration tests |
+| Concurrency | yes | Proves a reset token cannot be consumed twice by concurrent requests. Automated: sequential and guard tests on SQLite; Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the described operations from two database sessions with interleaved transactions (both begin, both act, then commit in turn); expected: the stated end state with no partial, lost or duplicated rows; evidence: interleaving transcript and final rows |
+| External integration fakes | yes | Turnstile and mail faked; fakes never replace the manual Redis and PostgreSQL checks |
 | Authorized sandbox | no | No provider sandbox is required; Turnstile is faked |
-| Manual verification | yes | Seeder production-failure behaviour reviewed in a production-configured test environment |
+| Other manual verification | yes | Seeder production-failure behaviour reviewed in a production-configured test environment |
 | Accessibility | yes | VER-11 manual checks on every auth page (AC-16) |
 | Dependency acceptance | yes | `l3aro/filament-turnstile` and `wallacemartinss/filament-security` acceptance (VER-01, VER-02); OQ-32 privacy verification |
-| Filament Blueprint | required | Filament auth pages and registration are substantively planned; read-only Blueprint planning after the scope freeze, or an explicitly approved P-D25 alternative (OQ-04) |
-| Security audit | required | High-risk authentication and panel-access work: audit login, registration, reset and verification across the Admin, Business and Account panels, session revocation and recent-authentication boundaries |
+| Filament Blueprint | not required | Filament auth pages and registration are substantively planned; read-only Blueprint planning after the scope freeze, or an explicitly approved P-D25 alternative (OQ-04). Under D49 this is not large UI work: the Blueprint guidelines apply during implementation and no separate Blueprint prompt runs |
+| Security audit | required | High-risk authentication and panel-access work: audit login, registration, reset and verification across the Admin, Business and Account panels, session revocation and recent-authentication boundaries. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -259,7 +260,7 @@ Remaining assumptions: None. An unresolved direct Class B decision component tha
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -292,4 +293,4 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | Documentation affected | [dependencies-and-compatibility.md](../../development/dependencies-and-compatibility.md), as fixed by the scope freeze |
 
 [spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../../decision-gate-template.md>

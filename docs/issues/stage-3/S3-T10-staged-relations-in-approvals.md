@@ -40,7 +40,7 @@
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-12 (consumed: private-zone and promotion behaviour verified by S3-T09; this issue relies on it for staged media) |
-| Other readiness prerequisites | An explicitly authorized implementation environment with isolated, disposable PostgreSQL (and Redis where staged-media processing jobs are exercised) verified per C7 |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | S2-T04 (tag dictionary), S2-T05 (accessibility catalog), S3-T03 (lifecycle and approval framework), S3-T09 (private staging and promotion) accepted and integrated; to be confirmed at intake |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -164,7 +164,7 @@ Staged accessibility notes are translatable (`tr` JSON) and validated per the S2
 3. Implement the base capture and diff data (FR-09).
 4. Implement approval-side re-validation and atomic application, including verification clearing and media switching under S3-T09 (FR-05…FR-07).
 5. Implement rejection/withdrawal behaviour (FR-08).
-6. Add negative, rollback and isolation tests on disposable PostgreSQL.
+6. Add negative, rollback and isolation tests on SQLite in-memory, with real concurrency as a manual (PostgreSQL) check.
 
 Tasks describe outcomes in prerequisite order; they do not prescribe an algorithm that has not been approved.
 
@@ -172,11 +172,11 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 
 | ID | Observable expected result | Verification method | Required evidence | References |
 | --- | --- | --- | --- | --- |
-| AC-01 | After staging tag, accessibility and media changes on a pending update, the live `taggables`, `accessibility_featurables` and live media collections are unchanged and public reads return the old relations | Feature and PostgreSQL integration tests | Before/after relation rows; public-read output | FR-01 |
+| AC-01 | After staging tag, accessibility and media changes on a pending update, the live `taggables`, `accessibility_featurables` and live media collections are unchanged and public reads return the old relations | Automated (PHP 8.3, SQLite in-memory): feature and integration test | Before/after relation rows; public-read output | FR-01 |
 | AC-02 | Staging an unknown tag ID, a tag of a disallowed type, or a free-text tag is refused | Feature tests | Test output | FR-02 |
 | AC-03 | Staging an unknown feature, an invalid status or verification fields is refused | Feature tests | Test output | FR-03 |
 | AC-04 | Business A staging Business B's media (guessed or forged ID) is refused; staging media in a disallowed collection is refused | Feature tests | Test output | FR-04 |
-| AC-05 | If a staged tag is removed from the dictionary, or staged media lacks conversion readiness or localized cover alt text at approval, the approval is refused and nothing is applied | PostgreSQL integration tests | Test output; unchanged live rows | FR-05 |
+| AC-05 | If a staged tag is removed from the dictionary, or staged media lacks conversion readiness or localized cover alt text at approval, the approval is refused and nothing is applied | Automated (PHP 8.3, SQLite in-memory): integration test | Test output; unchanged live rows | FR-05 |
 | AC-06 | A successful approval applies field and relation changes together; a forced failure after relation application but before commit leaves neither applied | Rollback test | Before/after rows | FR-06 |
 | AC-07 | No network call is made inside the approval transaction while staged media is switched | Test with instrumented storage fake | Instrumentation output | FR-06 |
 | AC-08 | Approving a staged accessibility change clears `verified_at`/`verified_by` on that assignment | Feature test | Row before/after | FR-07 |
@@ -195,20 +195,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | yes | Staged-change validation rules (AC-02, AC-03, AC-12) |
 | Architecture tests | yes | Live pivots written only by the approval-side application; no network client in the transaction path (AC-01, AC-07) |
-| Feature tests | yes | Ownership and type validation, verification clearing, rejection behaviour, kind restriction (AC-02…AC-04, AC-08…AC-12) |
-| PostgreSQL integration | yes | Atomic application and rollback, constraint interaction on an isolated disposable PostgreSQL verified per C7 (AC-01, AC-05, AC-06) |
-| Redis integration | no | No Redis behaviour of its own; media jobs are S3-T08/S3-T09's |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | yes | Ownership and type validation, verification clearing, rejection behaviour, kind restriction (AC-02…AC-04, AC-08…AC-12) |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | yes | The PostgreSQL-only behaviour below is covered by tests in the suite that skip on SQLite; portable behaviour is proved by the automated tests |
+| Manual PostgreSQL verification (operator, after cherry-pick) | yes | Atomic application and rollback, constraint interaction on real PostgreSQL by the operator (AC-01, AC-05, AC-06) |
+| Manual Redis verification (operator, after cherry-pick) | no | No Redis behaviour of its own; media jobs are S3-T08/S3-T09's |
 | Filament / Livewire | no | No Filament surface; form and diff integration is tested by S3-T06 and S3-T11 |
-| Concurrency | yes | Approval-time re-validation against concurrent dictionary or media changes (AC-05) under the S3-T03 locking |
+| Concurrency | yes | Approval-time re-validation against concurrent dictionary or media changes (AC-05) under the S3-T03 locking. Automated: sequential and guard tests on SQLite; Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the described operations from two database sessions with interleaved transactions (both begin, both act, then commit in turn); expected: the stated end state with no partial, lost or duplicated rows; evidence: interleaving transcript and final rows |
 | External integration fakes | yes | Storage fake proves no in-transaction network call and no promotion on rejection (AC-07, AC-09) |
 | Authorized sandbox | no | Real storage behaviour is VER-12, verified by S3-T09 |
-| Manual verification | no | All criteria automated |
+| Other manual verification | no | No other manual checks; the manual PostgreSQL and Redis checks are listed above |
 | Accessibility | no | No user interface |
 | Dependency acceptance | no | No package is first accepted here |
 | Filament Blueprint | not required | No Filament resource, page, schema, table or action is created; UI planning belongs to S3-T06 and S3-T11 |
-| Security audit | required | High-risk tenancy boundary: audit server-side ownership validation of staged tags, accessibility assignments and media, and the review-time media access path |
+| Security audit | required | High-risk tenancy boundary: audit server-side ownership validation of staged tags, accessibility assignments and media, and the review-time media access path. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -241,7 +242,7 @@ Remaining assumptions: None. An unresolved direct Class B decision component tha
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -270,4 +271,4 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | Documentation affected | None expected beyond the OQ-52 record named by the scope freeze |
 
 [spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../../decision-gate-template.md>

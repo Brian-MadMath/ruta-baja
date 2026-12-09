@@ -21,7 +21,7 @@
 
 ## Objective and context
 
-- **Desired outcome:** a live, evidence-based compatibility register exists, created from the approved planned inventory, and the **mandatory foundation** (Laravel framework, Filament, the Livewire version Filament resolves, Tailwind CSS and the quality tooling) has been resolved to stable versions with PHP 8.4 in an explicitly authorized disposable project, with resolution output, dependency analysis, maintenance and licence review and a `composer audit` result recorded per package. Every other package remains recorded but unresolved until its feature owner accepts it.
+- **Desired outcome:** a live, evidence-based compatibility register exists, created from the approved planned inventory, and the **mandatory foundation** (Laravel framework, Filament, the Livewire version Filament resolves, Tailwind CSS and the quality tooling) has been resolved to stable versions with PHP 8.3 in an explicitly authorized disposable project, with resolution output, dependency analysis, maintenance and licence review and a `composer audit` result recorded per package. Every other package remains recorded but unresolved until its feature owner accepts it.
 - **Relevant existing architecture:** [dependencies-and-compatibility.md](../../development/dependencies-and-compatibility.md) (planned inventory §4, layered delivery §5, acceptance procedure §6, register maintenance §7); [infrastructure-and-integrations.md §3](../../architecture/infrastructure-and-integrations.md#3-runtime-stack-and-dependency-status); [local-environment.md §3](../../development/local-environment.md#3-runtime-targets).
 - **Source authority:** [SPEC][spec] §1 L29–35 (runtime stack), §17 L338–380 (package manifest, status codes V/T/H, acceptance gates, "resolve in a disposable project"), §19 L423 (open validations); [TPL][tpl] §2 (stack check), C5 (dependencies and credentials).
 - **Behaviour that must be preserved:** source status (V/T/H) and source version evidence stay separate from actual resolved compatibility; no package is treated as accepted because SPEC marks it V; no compatibility is forced against a development branch; no licensed package is installed by bypassing credentials.
@@ -40,7 +40,7 @@
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-01 (Composer resolution and audit — foundation portion only; later owners and S7-T04 complete it) |
-| Other readiness prerequisites | An explicitly authorized disposable project environment with PHP 8.4 and network access to the public package repositories; no access to credentials is implied |
+| Other readiness prerequisites | An explicitly authorized disposable project environment with PHP 8.3 and network access to the public package repositories; no access to credentials is implied |
 | Prerequisite changes present in the authorized base | Not applicable — no prerequisite. The accepted PRE-003 documentation must be integrated in the authorized base (STAGE-0-ENTRY) |
 | Inherited blockers | None beyond stage entry |
 
@@ -50,7 +50,7 @@ A documented dependency is not a satisfied dependency.
 
 - **Included:**
   - Creating the live compatibility register from the planned inventory, one entry per package or capability, carrying source status, source version evidence, target constraint, resolved version, installation, verification, classification and first owner as separate fields.
-  - Resolving the mandatory foundation set only — `laravel/framework` `^13`, `filament/filament` `^5`, the Livewire version Filament resolves (target 4.x), Tailwind CSS 4.x, Pest, Larastan and Pint — to stable versions with PHP 8.4 in a disposable project.
+  - Resolving the mandatory foundation set only — `laravel/framework` `^13`, `filament/filament` `^5`, the Livewire version Filament resolves (target 4.x), Tailwind CSS 4.x, Pest, Larastan and Pint — to stable versions with PHP 8.3 in a disposable project.
   - Per foundation package: `composer why-not` analysis where a constraint conflicts, transitive-dependency review, maintainer activity and licence review, and `composer audit`.
   - Recording the expected tooling (Laravel Boost, Filament Blueprint) with its availability status, without installing licensed tooling by any credential workaround.
 - **Explicitly excluded:**
@@ -70,7 +70,7 @@ A documented dependency is not a satisfied dependency.
 | --- | --- | --- |
 | FR-01 | The live register contains every package in the planned inventory (§4.1), every queued capability (§4.2) and the expected tooling (§4.3), with no package added where the source names only a capability | [DEP §4](../../development/dependencies-and-compatibility.md#4-source-manifest); [SPEC][spec] L376 |
 | FR-02 | Each register entry records source status, source version evidence, target constraint, resolved version, installation status, verification status, classification and first owner as separate fields; a SPEC "V" status is never recorded as resolved or verified compatibility | [DEP §3](../../development/dependencies-and-compatibility.md#3-status-vocabulary); [SPEC][spec] L340 |
-| FR-03 | The foundation set is resolved with PHP 8.4 to **stable** versions under the target constraints `^13` and `^5`, in an explicitly authorized disposable project, never in the primary checkout | [SPEC][spec] L29–35, L340, L380; [TPL][tpl] C3, C5 |
+| FR-03 | The foundation set is resolved with PHP 8.3 to **stable** versions under the target constraints `^13` and `^5`, in an explicitly authorized disposable project, never in the primary checkout | [SPEC][spec] L29–35, L340, L380; [TPL][tpl] C3, C5 |
 | FR-04 | No foundation package is forced to a development branch or unstable version to make resolution succeed; an unresolvable conflict is recorded with `composer why-not` evidence and escalated as a decision | [DEP §6](../../development/dependencies-and-compatibility.md#6-acceptance-procedure) items 2, 5, 9 |
 | FR-05 | The Livewire version is recorded as the one Filament resolves, compared against the 4.x target; a mismatch is recorded as a finding, not overridden | [SPEC][spec] L29; [DEP §4.3](../../development/dependencies-and-compatibility.md#43-expected-tooling) |
 | FR-06 | Each resolved foundation package has a recorded maintainer-activity, licence and transitive-dependency review and a `composer audit` result | [DEP §6](../../development/dependencies-and-compatibility.md#6-acceptance-procedure) items 3, 5 |
@@ -139,7 +139,7 @@ Not applicable — no user-facing text.
 
 ## Ordered implementation tasks
 
-1. Confirm the authorized disposable project environment: PHP 8.4 present, isolated from the primary checkout and from any other task.
+1. Confirm the authorized disposable project environment: PHP 8.3 present, isolated from the primary checkout and from any other task.
 2. Create the live register from the planned inventory, carrying every field separately (FR-01, FR-02, FR-09, FR-10).
 3. Resolve the foundation set under the approved constraints with stable versions (FR-03), recording resolver output.
 4. Analyse any conflict with `composer why-not`; record and escalate instead of forcing (FR-04).
@@ -157,7 +157,7 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | --- | --- | --- | --- | --- |
 | AC-01 | Every inventory package, queued capability and tooling item appears exactly once in the live register, with no invented package for a capability-only row | Documentation review: compare register rows with DEP §4 | Row-by-row comparison listing | FR-01; DEP §4 |
 | AC-02 | No register entry marks a package resolved, installed or verified without attached resolution evidence; V-status rows still show "not resolved" unless resolved here | Documentation review of every row's fields | Field audit showing evidence per resolved row | FR-02, FR-09 |
-| AC-03 | The foundation set resolves to stable versions with PHP 8.4 under `^13` and `^5` in the disposable project | Composer resolution in the authorized disposable project | Resolver output, PHP version output, resolved version list | FR-03; VER-01 |
+| AC-03 | The foundation set resolves to stable versions with PHP 8.3 under `^13` and `^5` in the disposable project | Composer resolution in the authorized disposable project | Resolver output, PHP version output, resolved version list | FR-03; VER-01 |
 | AC-04 | No resolved foundation version is a development branch or pre-release | Inspection of resolved versions | Version list with stability flags | FR-04 |
 | AC-05 | Any conflict is explained with `composer why-not` output and recorded as a finding or decision request rather than overridden | Review of conflict records | `why-not` output; finding entry (or a statement that no conflict occurred) | FR-04 |
 | AC-06 | The resolved Livewire version and its relation to the 4.x target are recorded | Inspection of the resolution output | Livewire version entry | FR-05; VER-06 (input) |
@@ -176,20 +176,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | no | No application code exists |
 | Architecture tests | no | No application layers exist (S0-T06 introduces them) |
-| Feature tests | no | No HTTP surface |
-| PostgreSQL integration | no | No database is touched; PostgreSQL verification belongs to S0-T03 and S0-T06 |
-| Redis integration | no | No Redis is touched; Redis verification belongs to S0-T04 and S0-T06 |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | no | No HTTP surface |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | no | No PostgreSQL-only behaviour |
+| Manual PostgreSQL verification (operator, after cherry-pick) | no | No database is touched; PostgreSQL verification belongs to S0-T03 and S0-T06 |
+| Manual Redis verification (operator, after cherry-pick) | no | No Redis is touched; Redis verification belongs to S0-T04 and S0-T06 |
 | Filament / Livewire | no | Filament is resolved, not exercised; the build is verified by S0-T05 |
 | Concurrency | no | No concurrent behaviour |
 | External integration fakes | no | Composer resolution is the real activity being verified; it is not faked |
 | Authorized sandbox | no | Not applicable; the disposable project is a resolution environment, not a provider sandbox |
-| Manual verification | yes | Review of register completeness and field separation (AC-01, AC-02, AC-10) |
+| Other manual verification | yes | Review of register completeness and field separation (AC-01, AC-02, AC-10) |
 | Accessibility | no | No user interface |
-| Dependency acceptance | yes | VER-01 foundation portion: stable resolution with PHP 8.4, `why-not` where needed, licence and maintenance review, `composer audit` (AC-03…AC-07) |
+| Dependency acceptance | yes | VER-01 foundation portion: stable resolution with PHP 8.3, `why-not` where needed, licence and maintenance review, `composer audit` (AC-03…AC-07) |
 | Filament Blueprint | not required | No Filament resource, page, schema, table or action is planned |
 | Security audit | not required | Standard tier; no authorization, panel access or tenancy surface. `composer audit` is a dependency check, not the Blueprint security audit |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -222,7 +223,7 @@ Remaining assumptions: None. An unresolved direct Class B decision component tha
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -249,4 +250,4 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | Documentation affected | [dependencies-and-compatibility.md](../../development/dependencies-and-compatibility.md), as fixed by the scope freeze |
 
 [spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../../decision-gate-template.md>

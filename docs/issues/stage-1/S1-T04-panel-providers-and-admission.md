@@ -40,7 +40,7 @@
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-11 (manual accessibility of panel shells and navigation) |
-| Other readiness prerequisites | An authorized implementation environment with disposable PostgreSQL and Redis (TPL C7) for admission feature tests |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | To be confirmed at intake: the `users` model (S1-T01), roles and base-role sync (S1-T02), `businesses` with `status` and `BusinessContext` (S1-T17) and the Filament toolchain (S0-T05) must be integrated; never assumed from their specifications |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; their own decisions (for example OQ-55a, OQ-08) are not listed as direct decisions |
 
@@ -155,7 +155,7 @@ Panel chrome strings are translatable; the active UI locale comes from S1-T12 on
 3. Implement the per-panel admission decision from type, status and verification, and wire it into the provider access hook and middleware for page and Livewire requests (FR-02…FR-04, FR-10).
 4. Implement the pending-business guard over `BusinessContext` with an explicit screen allowlist and fail-closed handling of other statuses (FR-06…FR-08).
 5. Declare navigation shells per the navigation map (FR-09).
-6. Add feature, Livewire and isolation tests on disposable PostgreSQL and Redis, then run manual accessibility checks.
+6. Add feature, Livewire and isolation tests on SQLite in-memory with in-process drivers, then run manual accessibility checks.
 7. Record verification evidence.
 
 Tasks describe outcomes in prerequisite order; they do not prescribe an algorithm that has not been approved.
@@ -187,20 +187,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | yes | The admission decision as a pure function of type, status and verification (AC-02, AC-03), isolated from HTTP |
 | Architecture tests | yes | Proves the admission guard and models do not read panel state from models, and admission does not consult roles to choose a panel (FR-03) |
-| Feature tests | yes | Proves direct-route, cross-panel and role-drift isolation (AC-01…AC-11) — the L387/L397 requirement |
-| PostgreSQL integration | yes | Feature tests run on isolated disposable PostgreSQL (C7) because admission reads live user and business rows |
-| Redis integration | yes | Sessions are Redis-backed; tests that mutate the user mid-session run against isolated disposable Redis (C7) to prove admission does not depend on session-cached state (AC-05, AC-10) |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | yes | Proves direct-route, cross-panel and role-drift isolation (AC-01…AC-11) — the L387/L397 requirement |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | yes | The PostgreSQL-only behaviour below is covered by tests in the suite that skip on SQLite; portable behaviour is proved by the automated tests |
+| Manual PostgreSQL verification (operator, after cherry-pick) | yes | Feature tests run on real PostgreSQL by the operator because admission reads live user and business rows |
+| Manual Redis verification (operator, after cherry-pick) | yes | Sessions are Redis-backed; tests that mutate the user mid-session run on real Redis by the operator to prove admission does not depend on session-cached state (AC-05, AC-10). Automated tests use the in-process drivers, with failing fakes for fail-closed paths |
 | Filament / Livewire | yes | Livewire requests into non-admitted panels and non-allowlisted Business components are denied (AC-05, AC-07, AC-09) |
 | Concurrency | no | No competing writes; mid-session state changes are covered by sequential feature tests |
 | External integration fakes | no | No external service |
 | Authorized sandbox | no | No provider integration |
-| Manual verification | yes | Navigation and denial behaviour reviewed in a running panel per panel |
+| Other manual verification | yes | Navigation and denial behaviour reviewed in a running panel per panel |
 | Accessibility | yes | VER-11 manual checks of panel shells (AC-12) |
 | Dependency acceptance | no | No new package; Filament was accepted by S0-T05 |
-| Filament Blueprint | required | Substantive Filament panel configuration (providers, access hooks, navigation). Read-only Blueprint planning after the scope freeze; if it cannot run, an explicitly approved alternative workflow is required before acceptance (P-D25, OQ-04) |
-| Security audit | required | High-risk panel-access work: audit all three panels' admission, the pending-business guard and direct-route/Livewire enforcement after implementation |
+| Filament Blueprint | required | Substantive Filament panel configuration (providers, access hooks, navigation). Read-only Blueprint planning after the scope freeze; if it cannot run, an explicitly approved alternative workflow is required before acceptance (P-D25, OQ-04). Large UI work under D49: a separate read-only Blueprint prompt |
+| Security audit | required | High-risk panel-access work: audit all three panels' admission, the pending-business guard and direct-route/Livewire enforcement after implementation. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -233,7 +234,7 @@ Remaining assumptions: the exact pending-business screen allowlist grows as S1-T
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -262,4 +263,4 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | Documentation affected | None expected |
 
 [spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../../decision-gate-template.md>

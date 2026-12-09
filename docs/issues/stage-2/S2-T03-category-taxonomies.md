@@ -40,7 +40,7 @@
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-11 (manual accessibility of the five resources) |
-| Other readiness prerequisites | An explicitly authorized implementation environment with an isolated, disposable PostgreSQL verified per C7 |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | S1-T17 (`business_categories`, its guards and policy), S1-T05 (base resources, shared builders, stat contract) and S2-T02 (translatable fields) must be accepted and integrated in the authorized base; to be confirmed at intake |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -174,9 +174,9 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 
 | ID | Observable expected result | Verification method | Required evidence | References |
 | --- | --- | --- | --- | --- |
-| AC-01 | Each of the four migrated tables matches the shared dictionary definition column by column, with its indexes and constraints; schema inspection shows each application-owned `id` uses the identity generation decided under OQ-55h | PostgreSQL schema inspection on the disposable database | Schema listings compared with data-model.md; identity-column definition with the OQ-55h decision reference | FR-01, FR-12; OQ-55h |
-| AC-02 | In each new table, setting a category's parent to itself fails at the database, and a two-level and a three-level cycle created by parent updates are rejected with all rows unchanged | PostgreSQL constraint test; domain workflow test | Test output per table | FR-02 |
-| AC-03 | Two concurrent transactions whose parent changes would jointly form a cycle cannot both commit | Concurrency test on PostgreSQL | Test output | FR-02 |
+| AC-01 | Each of the four migrated tables matches the shared dictionary definition column by column, with its indexes and constraints; schema inspection shows each application-owned `id` uses the identity generation decided under OQ-55h | Automated (PHP 8.3, SQLite in-memory): migration review. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the migrations on an empty verification database and inspect the definitions (`\d+`, `pg_constraint`, `pg_indexes`); expected: every column, nullability, default, CHECK, FK and index matches data-model.md (and each application-owned identity column matches the OQ-55h decision record where the criterion names it); evidence: redacted schema listing | Schema listings compared with data-model.md; identity-column definition with the OQ-55h decision reference; operator-recorded redacted schema listing | FR-01, FR-12; OQ-55h |
+| AC-02 | In each new table, setting a category's parent to itself fails at the database, and a two-level and a three-level cycle created by parent updates are rejected with all rows unchanged | Automated (PHP 8.3, SQLite in-memory): constraint test (PostgreSQL-only parts skip on SQLite); domain workflow test. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: attempt the self-parent and cycle-forming updates against the verification database; expected: each is rejected and every parent column is unchanged; evidence: transcript and parent values before/after | Test output per table; operator-recorded transcript and parent values before/after | FR-02 |
+| AC-03 | Two concurrent transactions whose parent changes would jointly form a cycle cannot both commit | Automated (PHP 8.3, SQLite in-memory): sequential guard test. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: attempt the self-parent and cycle-forming updates against the verification database; run the competing operations from two database sessions with interleaved transactions (both begin, both act, then commit in turn); expected: each is rejected and every parent column is unchanged; the invariant stated in the criterion holds: one operation commits and the other blocks, fails or is rejected as stale, with no partial state; evidence: transcript and parent values before/after, interleaving transcript and final rows | Test output; operator-recorded transcript and parent values before/after, interleaving transcript and final rows | FR-02 |
 | AC-04 | Deleting (soft or hard) a category with a child is rejected; deleting a leaf with no references succeeds; for `business_categories`, deletion is rejected while a business references it | Domain workflow and FK tests | Test output | FR-03, FR-11 |
 | AC-05 | Selecting an inactive category for a new reference is rejected by the reusable validation, while an existing reference to a category that later becomes inactive remains valid | Unit or feature test with factories | Test output | FR-04 |
 | AC-06 | Slugs are unique within each table (the same slug may exist in two different category tables); an attempt to change `public_id` is rejected; category routes resolve by `public_id` | Feature test; route listing | Test output; route list | FR-05 |
@@ -198,20 +198,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | no | Behaviour depends on the database constraints and policies, covered by integration and feature tests |
 | Architecture tests | yes | Resources extend `AdminResource`; models and policies do not read the panel (S0-T06 suite applied to the new classes) |
-| Feature tests | yes | Policies, direct routes, active-selection validation, slugs and `public_id` (AC-05…AC-07) |
-| PostgreSQL integration | yes | Table definitions, CHECKs, FK RESTRICT, cycle and deletion guards on an isolated disposable PostgreSQL verified per C7 (AC-01, AC-02, AC-04) |
-| Redis integration | no | No Redis behaviour beyond the permission cache owned by S1-T02 |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | yes | Policies, direct routes, active-selection validation, slugs and `public_id` (AC-05…AC-07) |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | yes | The PostgreSQL-only behaviour below is covered by tests in the suite that skip on SQLite; portable behaviour is proved by the automated tests |
+| Manual PostgreSQL verification (operator, after cherry-pick) | yes | Table definitions, CHECKs, FK RESTRICT, cycle and deletion guards on real PostgreSQL by the operator (AC-01, AC-02, AC-04) |
+| Manual Redis verification (operator, after cherry-pick) | no | No Redis behaviour beyond the permission cache owned by S1-T02 |
 | Filament / Livewire | yes | Five resources, filters, stats, relation managers, bulk actions and Livewire authorization (AC-07…AC-11) |
-| Concurrency | yes | Concurrent parent changes cannot jointly form a cycle (AC-03) |
+| Concurrency | yes | Concurrent parent changes cannot jointly form a cycle (AC-03). Automated: sequential and guard tests on SQLite; Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the described operations from two database sessions with interleaved transactions (both begin, both act, then commit in turn); expected: the stated end state with no partial, lost or duplicated rows; evidence: interleaving transcript and final rows |
 | External integration fakes | no | No external service |
 | Authorized sandbox | no | No external service |
-| Manual verification | yes | VER-11 accessibility checks (AC-13) and the data-creation review (AC-12) |
+| Other manual verification | yes | VER-11 accessibility checks (AC-13) and the data-creation review (AC-12) |
 | Accessibility | yes | VER-11 on the Taxonomy cluster resources |
 | Dependency acceptance | no | No new package; sluggable and translatable were accepted by S1-T17 and S1-T16 |
-| Filament Blueprint | required | Five new Admin resources with filters, stats, relation managers and actions; read-only Blueprint planning after the scope freeze, or an explicitly approved alternative under P-D25 if Blueprint cannot run |
+| Filament Blueprint | required | Five new Admin resources with filters, stats, relation managers and actions; read-only Blueprint planning after the scope freeze, or an explicitly approved alternative under P-D25 if Blueprint cannot run. Large UI work under D49: a separate read-only Blueprint prompt |
 | Security audit | not required | Standard tier and admin-only management; authorization is proved by AC-07 and AC-08. The release-wide authorization review (S7-T01) covers these resources |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -247,7 +248,7 @@ Remaining assumptions: None. An unresolved direct Class B decision component tha
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -277,4 +278,4 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | Documentation affected | Decision references and the recorded cycle-prevention mechanism, as fixed by the scope freeze |
 
 [spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../../decision-gate-template.md>

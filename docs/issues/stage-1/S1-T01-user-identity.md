@@ -39,8 +39,8 @@
 | Resolution points | OQ-53: "Ready: S0-T02 (first affected)" — this issue consumes the recorded disposition for the `users` migration. OQ-55a: "Before **any** affected table-owning issue becomes Ready. S1-T19 does not depend on S1-T01, so S1-T01 is not assumed to come first". OQ-55h: "Before the first affected schema-owning issue becomes Ready" (approved pending Batch 6 integration; this issue is one of several Stage 1 schema owners with no edge between them, so none is assumed to come first and none waits on S1-T16). |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
-| VER references | None owned. PostgreSQL constraint behaviour is verified on disposable services established by S0-T03/S0-T06 |
-| Other readiness prerequisites | An explicitly authorized isolated, disposable PostgreSQL environment (TPL C7) for constraint tests |
+| VER references | None owned. PostgreSQL constraint behaviour is verified by the operator's manual (PostgreSQL) checks; automated tests use the S0-T06 PHP 8.3 / SQLite in-memory harness |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | S0-T03 (PostgreSQL baseline) and S0-T06 (harness) must be accepted and integrated in the actual authorized base; to be confirmed at intake, never assumed |
 | Inherited blockers | Blocked by inheritance while S0-T03 or S0-T06 is not accepted and integrated; their own decisions (OQ-01 and others) are not listed here as direct decisions |
 
@@ -66,7 +66,7 @@ A documented dependency is not a satisfied dependency.
   - Panel providers and admission (S1-T04); authentication, verification, password reset, registration, the default-admin seeder (S1-T06) and `password_reset_tokens` (S1-T06).
   - Locale resolution behaviour and the default locale value (S1-T12; OQ-44b-LOC).
   - Account deletion workflow behind `deletion_requested_at` (S4-T11; OQ-20d), avatar media (S3-T08), visitors and travelers' data (Stage 4).
-- **Preserved behaviour:** S0-T02's migration disposition; S0-T06's isolated PostgreSQL harness; no SQLite.
+- **Preserved behaviour:** S0-T02's migration disposition; S0-T06's PHP 8.3 / SQLite in-memory test harness; SQLite is never a production database.
 - **Expected deliverables:** migration, model, enum, factory, PostgreSQL constraint and model tests, updates to the dictionary if the normalization rule must be recorded there.
 - **Authorized documentation changes:** determined by this issue's scope freeze; expected: record the email normalization rule in [data-model.md — users](../../architecture/data-model.md#users).
 - **Prohibited expansion:** no work belonging to other issues; no unapproved packages, schema or behaviour.
@@ -162,14 +162,14 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 
 | ID | Observable expected result | Verification method | Required evidence | References |
 | --- | --- | --- | --- | --- |
-| AC-01 | Inserting a user with a `type` outside `admin`/`business`/`user`, or a NULL `type`, is rejected by PostgreSQL | PostgreSQL constraint test on the isolated database | Test name and failing-insert assertion output | FR-01 |
-| AC-02 | Inserting a `locale` outside the seven allowed values, or NULL, is rejected by PostgreSQL; no column default exists | PostgreSQL constraint test; schema inspection | Test output; column definition listing | FR-02; OQ-44b-LOC boundary |
-| AC-03 | Two users whose emails differ only in ways the recorded rule normalizes cannot both be stored; the second write fails on the unique constraint | Model and PostgreSQL test | Test output showing the stored normalized value and the uniqueness violation | FR-03 |
-| AC-04 | A created user has a non-null `public_id` in the OQ-55a representation; an attempt to change it (model update or direct SQL update path used by the application) is rejected or has no effect, and a duplicate `public_id` insert fails | Model and PostgreSQL tests | Test output | FR-04; OQ-55a |
+| AC-01 | Inserting a user with a `type` outside `admin`/`business`/`user`, or a NULL `type`, is rejected by PostgreSQL | Automated (PHP 8.3, SQLite in-memory): constraint test (PostgreSQL-only parts skip on SQLite). Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: inside a rolled-back transaction, write each invalid value the criterion lists directly with SQL, then one valid value; expected: each invalid write fails with a CHECK or NOT NULL violation (SQLSTATE 23514 or 23502) and the valid value is accepted; evidence: redacted psql transcript | Test name and failing-insert assertion output; operator-recorded redacted psql transcript | FR-01 |
+| AC-02 | Inserting a `locale` outside the seven allowed values, or NULL, is rejected by PostgreSQL; no column default exists | Automated (PHP 8.3, SQLite in-memory): constraint test (PostgreSQL-only parts skip on SQLite); migration review. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: inside a rolled-back transaction, write each invalid value the criterion lists directly with SQL, then one valid value; insert a row through SQL without the column; expected: each invalid write fails with a CHECK or NOT NULL violation (SQLSTATE 23514 or 23502) and the valid value is accepted; the stored value follows the documented default (or the insert fails where no default exists); evidence: redacted psql transcript, query output | Test output; column definition listing; operator-recorded redacted psql transcript, query output | FR-02; OQ-44b-LOC boundary |
+| AC-03 | Two users whose emails differ only in ways the recorded rule normalizes cannot both be stored; the second write fails on the unique constraint | Automated (PHP 8.3, SQLite in-memory): model and pgsql-group tests that skip on SQLite and run in the operator's manual PostgreSQL check. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: inside a transaction that is rolled back, insert the duplicate rows the criterion describes; expected: the second row fails with a unique violation (SQLSTATE 23505) naming the expected constraint; evidence: redacted psql transcript with the error | Test output showing the stored normalized value and the uniqueness violation; operator-recorded redacted psql transcript with the error | FR-03 |
+| AC-04 | A created user has a non-null `public_id` in the OQ-55a representation; an attempt to change it (model update or direct SQL update path used by the application) is rejected or has no effect, and a duplicate `public_id` insert fails | Automated (PHP 8.3, SQLite in-memory): model and pgsql-group tests that skip on SQLite and run in the operator's manual PostgreSQL check. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: inside a transaction that is rolled back, insert the duplicate rows the criterion describes; inside a rolled-back transaction, write each invalid value the criterion lists directly with SQL, then one valid value; expected: the second row fails with a unique violation (SQLSTATE 23505) naming the expected constraint; each invalid write fails with a CHECK or NOT NULL violation (SQLSTATE 23514 or 23502) and the valid value is accepted; evidence: redacted psql transcript with the error, redacted psql transcript | Test output; operator-recorded redacted psql transcript with the error, redacted psql transcript | FR-04; OQ-55a |
 | AC-05 | Filling or updating a `User` with `is_super_admin=true` or a different `type` through mass assignment leaves both values unchanged | Model test with forged attributes | Test output | FR-05, FR-06 |
-| AC-06 | A new user's `is_super_admin` is `false` when not explicitly set by an authorized path | PostgreSQL default test | Test output | FR-05 |
+| AC-06 | A new user's `is_super_admin` is `false` when not explicitly set by an authorized path | Automated (PHP 8.3, SQLite in-memory): default test (PostgreSQL-only parts skip on SQLite). Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: insert a row through SQL without the column; expected: the stored value follows the documented default (or the insert fails where no default exists); evidence: query output | Test output; operator-recorded query output | FR-05 |
 | AC-07 | A stored password is a hash and never the plain value; a user with NULL password can be stored | Model test | Test output | FR-07 |
-| AC-08 | Schema inspection shows the nullable timestamps, the nullable `remember_token`, the unique and composite indexes, no `deleted_at` column and no legal-name column; schema inspection shows each application-owned `id` uses the identity generation decided under OQ-55h | Schema inspection on the isolated database | Redacted `\d users`-equivalent output; identity-column definition with the OQ-55h decision reference | FR-08, FR-09; OQ-55h |
+| AC-08 | Schema inspection shows the nullable timestamps, the nullable `remember_token`, the unique and composite indexes, no `deleted_at` column and no legal-name column; schema inspection shows each application-owned `id` uses the identity generation decided under OQ-55h | Automated (PHP 8.3, SQLite in-memory): migration review. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the migrations on an empty verification database and inspect the definitions (`\d+`, `pg_constraint`, `pg_indexes`); inside a transaction that is rolled back, insert the duplicate rows the criterion describes; expected: every column, nullability, default, CHECK, FK and index matches data-model.md (and each application-owned identity column matches the OQ-55h decision record where the criterion names it); the second row fails with a unique violation (SQLSTATE 23505) naming the expected constraint; evidence: redacted schema listing, redacted psql transcript with the error | Redacted `\d users`-equivalent output; identity-column definition with the OQ-55h decision reference; operator-recorded redacted schema listing, redacted psql transcript with the error | FR-08, FR-09; OQ-55h |
 | AC-09 | The migration directory contains exactly one `users` migration and no `password_reset_tokens`, sessions, cache or jobs migration introduced by this issue | Migration listing compared with the OQ-53 disposition | Listing and decision reference | FR-10; OQ-53 |
 
 A retired criterion stays listed and is marked **Retired**; its identifier is never reused.
@@ -182,20 +182,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | yes | Email normalization function and enum mapping (AC-03) |
 | Architecture tests | yes | The `User` model does not read the current panel; protected fields are not in fillable lists (AC-05) |
-| Feature tests | no | No HTTP surface is introduced |
-| PostgreSQL integration | yes | Proves the CHECK, unique and index constraints and defaults on real PostgreSQL (AC-01…AC-04, AC-06, AC-08) |
-| Redis integration | no | No Redis behaviour is introduced |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | no | No HTTP surface is introduced |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | yes | The PostgreSQL-only behaviour below is covered by tests in the suite that skip on SQLite; portable behaviour is proved by the automated tests |
+| Manual PostgreSQL verification (operator, after cherry-pick) | yes | Proves the CHECK, unique and index constraints and defaults on real PostgreSQL (AC-01…AC-04, AC-06, AC-08) |
+| Manual Redis verification (operator, after cherry-pick) | no | No Redis behaviour is introduced |
 | Filament / Livewire | no | No panel or resource |
-| Concurrency | yes | Two concurrent inserts of emails that normalize to the same value: exactly one succeeds (AC-03) |
+| Concurrency | yes | Two concurrent inserts of emails that normalize to the same value: exactly one succeeds (AC-03). Automated: sequential and guard tests on SQLite; Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the described operations from two database sessions with interleaved transactions (both begin, both act, then commit in turn); expected: the stated end state with no partial, lost or duplicated rows; evidence: interleaving transcript and final rows |
 | External integration fakes | no | No external integration |
 | Authorized sandbox | no | No provider |
-| Manual verification | yes | Review of the recorded normalization rule and OQ-53/OQ-55a decision references (AC-03, AC-09) |
+| Other manual verification | yes | Review of the recorded normalization rule and OQ-53/OQ-55a decision references (AC-03, AC-09) |
 | Accessibility | no | No user interface |
 | Dependency acceptance | no | No package is added |
 | Filament Blueprint | not required | No Filament resource, page, schema, table or action |
 | Security audit | not required | High-risk because it defines identity and protected authority fields, but it adds no panel access, authorization rule or tenancy; protected-field guarding is verified by AC-05. The security audits of these authority fields' use run with S1-T03 and S1-T13 (and panel access with S1-T04, S1-T05), which require them; AC-05 here proves mass-assignment protection of `is_super_admin` and `type` |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -226,12 +227,12 @@ Remaining assumptions: None. An unresolved direct Class B decision component tha
 | Cache and configuration refresh | Not applicable |
 | Workers and scheduler | Not applicable |
 | External side-effect recovery | Not applicable |
-| Safe rollback boundary | Before any dependent table exists, the migration may be rolled back in a disposable environment; once dependents or real users exist, rollback is a forward fix, never a table drop |
+| Safe rollback boundary | Before any dependent table exists, the migration may be rolled back in the operator's verification environment; once dependents or real users exist, rollback is a forward fix, never a table drop |
 | Manual operational verification | Schema inspection after migration in the target environment |
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -257,4 +258,4 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | Documentation affected | [data-model.md — users](../../architecture/data-model.md#users), as fixed by the scope freeze |
 
 [spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../../decision-gate-template.md>

@@ -20,7 +20,7 @@ Defines backup confidentiality and retention, the data lifecycle for every perso
 | Key access | Segregated from ordinary application access |
 | Downloads | Least-privilege, explicit permission, recent authentication (OQ-36) |
 | Retention | Bounded; duration **OQ-20a** (no duration is invented) |
-| Restores | Tested in an isolated environment (VER-10, S6-T16) |
+| Restores | Tested in an isolated environment by the operator (VER-10, S6-T16); agents never run real backup, restore, replay, queue, scheduler, migration or Redis recovery commands (D49) |
 | Deletion replay | Deletions are replayed after restore (**OQ-41**) |
 | Package | shuvroroy/filament-spatie-laravel-backup (S6-T07) |
 | Secrets | No secrets or provider/model selection exposed through backups; provenance treatment **OQ-57** |

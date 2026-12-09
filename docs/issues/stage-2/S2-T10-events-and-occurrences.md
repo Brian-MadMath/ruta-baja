@@ -40,7 +40,7 @@
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-11 (manual accessibility of the Events resources and occurrence views) |
-| Other readiness prerequisites | An explicitly authorized implementation environment with isolated, disposable PostgreSQL (with PostGIS), and Redis where Filament tests or a queued materialization need it, verified per C7 |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | S2-T01 (timezone, schedule, money and geography contracts), S2-T03, S2-T04, S2-T05, S2-T06 and S2-T08 accepted and integrated; to be confirmed at intake |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -160,7 +160,7 @@ Translatable fields (es/en/fr); dates and times displayed in the event's timezon
 ## Ordered implementation tasks
 
 1. Confirm prerequisites integrated and OQ-11a, OQ-12, OQ-40, OQ-55a, OQ-55b, OQ-55d decided.
-2. Create both migrations and verify constraints, cascade and uniqueness on disposable PostgreSQL (FR-01, FR-02).
+2. Create both migrations and verify constraints, cascade and uniqueness with automated tests on SQLite in-memory, listing the PostgreSQL-only constraints as manual (PostgreSQL) checks (FR-01, FR-02).
 3. Implement models, casts and policy (FR-03, FR-05, FR-09).
 4. Implement draft actions with venue ownership validation (FR-04, FR-08, FR-10, FR-11).
 5. Implement the OQ-12 materialization service with DST-correct, idempotent behaviour (FR-06, FR-07).
@@ -173,8 +173,8 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 
 | ID | Observable expected result | Verification method | Required evidence | References |
 | --- | --- | --- | --- | --- |
-| AC-01 | `events` rejects `end_at < start_at`, a negative price, an unpaired amount or currency and an unknown currency at the database; schema inspection shows each application-owned `id` uses the identity generation decided under OQ-55h | PostgreSQL constraint tests on a C7 disposable database | Failing-insert output; identity-column definition with the OQ-55h decision reference | FR-01, FR-08; OQ-55h |
-| AC-02 | Inserting two occurrences with the same (event_id, start_at) fails; purging an event deletes its occurrences; soft-deleting an event does not | PostgreSQL tests | Test output; row counts | FR-02 |
+| AC-01 | `events` rejects `end_at < start_at`, a negative price, an unpaired amount or currency and an unknown currency at the database; schema inspection shows each application-owned `id` uses the identity generation decided under OQ-55h | Automated (PHP 8.3, SQLite in-memory): constraint test (PostgreSQL-only parts skip on SQLite). Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the migrations on an empty verification database and inspect the definitions (`\d+`, `pg_constraint`, `pg_indexes`); inside a rolled-back transaction, write each invalid value the criterion lists directly with SQL, then one valid value; expected: every column, nullability, default, CHECK, FK and index matches data-model.md (and each application-owned identity column matches the OQ-55h decision record where the criterion names it); each invalid write fails with a CHECK or NOT NULL violation (SQLSTATE 23514 or 23502) and the valid value is accepted; evidence: redacted schema listing, redacted psql transcript | Failing-insert output; identity-column definition with the OQ-55h decision reference; operator-recorded redacted schema listing, redacted psql transcript | FR-01, FR-08; OQ-55h |
+| AC-02 | Inserting two occurrences with the same (event_id, start_at) fails; purging an event deletes its occurrences; soft-deleting an event does not | Automated (PHP 8.3, SQLite in-memory): pgsql-group tests that skip on SQLite and run in the operator's manual PostgreSQL check. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: inside a transaction that is rolled back, insert the duplicate rows the criterion describes; inside a rolled-back transaction, delete the referenced and unreferenced rows the criterion describes; expected: the second row fails with a unique violation (SQLSTATE 23505) naming the expected constraint; the referenced delete fails with a foreign-key violation (SQLSTATE 23503) or cascades exactly as stated, and the unreferenced delete succeeds; evidence: redacted psql transcript with the error, redacted psql transcript and before/after row counts | Test output; row counts; operator-recorded redacted psql transcript with the error, redacted psql transcript and before/after row counts | FR-02 |
 | AC-03 | A business user's event is stored with its own `business_id` despite a forged value | Feature test | Test output | FR-03 |
 | AC-04 | A `venue_place_id` of another business's Place is rejected; a same-owner Place and a public Place are accepted for a draft | Feature tests | Test output | FR-04 |
 | AC-05 | A recurring event in `America/Tijuana` spanning a DST transition materializes occurrences whose stored UTC values and displayed local times match the OQ-12 format's defined interpretation in the event's timezone (expected: unchanged local wall-clock time, as confirmed at OQ-12 intake) | DST test with the decided OQ-12 format | Test output listing local and UTC values | FR-05, FR-06; L402 |
@@ -197,20 +197,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | yes | Local-to-UTC conversion and DST behaviour of the materialization logic (AC-05, AC-07) |
 | Architecture tests | yes | Policy and model independence from the panel; materialization in a service, not the UI |
-| Feature tests | yes | Ownership, venue validation, idempotency, taxonomy and state protection (AC-03, AC-04, AC-06, AC-08…AC-10) |
-| PostgreSQL integration | yes | CHECKs, unique (event_id, start_at), cascade on purge and GiST on a C7 disposable database authorized at intake (AC-01, AC-02) |
-| Redis integration | yes | Conditional on intake: if the OQ-12 decision makes materialization a queued job, retry idempotency is proved on a C7 disposable Redis service; otherwise intake records this row as not applicable with the evidence |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | yes | Ownership, venue validation, idempotency, taxonomy and state protection (AC-03, AC-04, AC-06, AC-08…AC-10) |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | yes | The PostgreSQL-only behaviour below is covered by tests in the suite that skip on SQLite; portable behaviour is proved by the automated tests |
+| Manual PostgreSQL verification (operator, after cherry-pick) | yes | CHECKs, unique (event_id, start_at), cascade on purge and GiST on real PostgreSQL by the operator (AC-01, AC-02) |
+| Manual Redis verification (operator, after cherry-pick) | yes | Conditional on intake: if the OQ-12 decision makes materialization a queued job, retry idempotency is proved on real Redis by the operator; otherwise intake records this row as not applicable with the evidence. Automated tests use the in-process drivers, with failing fakes for fail-closed paths |
 | Filament / Livewire | yes | Scoping and relation managers, direct Livewire calls (AC-11, AC-12) |
-| Concurrency | yes | Two concurrent materialization runs for the same event produce no duplicates, relying on the unique constraint |
+| Concurrency | yes | Two concurrent materialization runs for the same event produce no duplicates, relying on the unique constraint. Automated: sequential and guard tests on SQLite; Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the described operations from two database sessions with interleaved transactions (both begin, both act, then commit in turn); expected: the stated end state with no partial, lost or duplicated rows; evidence: interleaving transcript and final rows |
 | External integration fakes | no | No external service |
 | Authorized sandbox | no | No external service |
-| Manual verification | yes | Accessibility (AC-13) |
+| Other manual verification | yes | Accessibility (AC-13) |
 | Accessibility | yes | VER-11 (AC-13) |
 | Dependency acceptance | no | No new package is selected; a recurrence library, if the OQ-12 decision requires one, becomes a dependency decision at intake |
-| Filament Blueprint | required | Substantive resources with occurrence relation managers; read-only planning after the scope freeze, or the P-D25 approved alternative |
-| Security audit | required | High-risk: Admin and Business Events resources, `Event` policy, venue ownership boundary, occurrence access through the parent, direct routes and Livewire |
+| Filament Blueprint | required | Substantive resources with occurrence relation managers; read-only planning after the scope freeze, or the P-D25 approved alternative. Large UI work under D49: a separate read-only Blueprint prompt |
+| Security audit | required | High-risk: Admin and Business Events resources, `Event` policy, venue ownership boundary, occurrence access through the parent, direct routes and Livewire. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -248,7 +249,7 @@ Remaining assumptions: None. An unresolved direct Class B decision component tha
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -278,4 +279,4 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | Documentation affected | None expected; as fixed by the scope freeze |
 
 [spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../../decision-gate-template.md>

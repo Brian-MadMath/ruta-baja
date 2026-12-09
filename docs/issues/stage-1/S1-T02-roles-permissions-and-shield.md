@@ -40,7 +40,7 @@
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-02 (upstream permission migrations), VER-05 (Shield multi-panel permission keys), VER-17 (Shield shortcut restrictions); VER-01 package resolution and audit for the two packages |
-| Other readiness prerequisites | Authorized isolated, disposable PostgreSQL and Redis environments (TPL C7) |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | S1-T01, S0-T04 and S0-T05 accepted and integrated in the actual authorized base; confirmed at intake |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated (including the S1-T01 decision OQ-55a and S0-T04's OQ-02) |
 
@@ -145,9 +145,9 @@ Not applicable — role and permission keys are internal identifiers; display la
 
 ## Ordered implementation tasks
 
-1. Confirm prerequisites integrated and the disposable PostgreSQL and Redis environments authorized.
+1. Confirm prerequisites integrated and the operator's PostgreSQL and Redis verification environment available for the manual checks.
 2. Resolve and accept the two packages; record register evidence (FR-01).
-3. Review the upstream migrations and run them on the disposable database (FR-02).
+3. Review the upstream migrations and run them on the SQLite in-memory test database, driver-guarding any PostgreSQL-only DDL (FR-02).
 4. Configure Shield for three panels with stable keys; disable shortcuts; confirm no `super_admin` role (FR-05, FR-06).
 5. Create the base roles and the synchronization action (FR-03, FR-08).
 6. Implement the panel-scoped additional-role guard (FR-04).
@@ -161,12 +161,12 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | ID | Observable expected result | Verification method | Required evidence | References |
 | --- | --- | --- | --- | --- |
 | AC-01 | The two packages are resolved to stable versions and accepted with audit and licence evidence; no other role or permission package exists in `composer.json` | Dependency acceptance review | Register entries, `composer audit` output, require list | FR-01; VER-01 |
-| AC-02 | The upstream migration list is reviewed and the created tables match the reviewed migration | Migration review; schema listing on the disposable database | Review notes; redacted table listing | FR-02; VER-02 |
-| AC-03 | Changing a user's `type` from `user` to `business` leaves exactly the `business` base role; forcing the role write to fail rolls back the `type` change as well | Domain workflow test with an injected failure on PostgreSQL | Test output showing both outcomes | FR-03 |
+| AC-02 | The upstream migration list is reviewed and the created tables match the reviewed migration | Automated (PHP 8.3, SQLite in-memory): migration review; schema listing. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the migrations on an empty verification database and inspect the definitions (`\d+`, `pg_constraint`, `pg_indexes`); expected: every column, nullability, default, CHECK, FK and index matches data-model.md (and each application-owned identity column matches the OQ-55h decision record where the criterion names it); evidence: redacted schema listing | Review notes; redacted table listing; operator-recorded redacted schema listing | FR-02; VER-02 |
+| AC-03 | Changing a user's `type` from `user` to `business` leaves exactly the `business` base role; forcing the role write to fail rolls back the `type` change as well | Automated (PHP 8.3, SQLite in-memory): domain workflow test with an injected failure. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the action with the documented failure injection enabled, then without it; expected: with the injection every listed table is unchanged; without it every listed row commits together; evidence: before/after row counts per table | Test output showing both outcomes; operator-recorded before/after row counts per table | FR-03 |
 | AC-04 | Assigning a Business-panel role to a `user`-type user is rejected; a mismatched role inserted directly into the pivot grants no Admin or Business permission | Authorization test | Test output | FR-04 |
 | AC-05 | Generating permissions for the three panels yields one key set per model with no conflicting policy files | Configuration and generation check | Key listing per panel; policy file listing | FR-05; VER-05 |
 | AC-06 | The shortcuts are disabled in effective configuration, and a search of roles after seeding and generation finds no `super_admin` role | Configuration review; database query in the test | Configuration excerpt; empty role query result | FR-06; VER-17 |
-| AC-07 | After revoking a permission from a role, a subsequent authorization check for an affected user is denied without waiting for cache expiry; a simulated reset failure is logged and the check still reflects the database | Redis integration test on the disposable Redis | Test output; log excerpt | FR-07 |
+| AC-07 | After revoking a permission from a role, a subsequent authorization check for an affected user is denied without waiting for cache expiry; a simulated reset failure is logged and the check still reflects the database | Automated (PHP 8.3, SQLite in-memory): test with in-process drivers and a failing-store fake. Manual (Redis), operator, isolated verification environment after cherry-pick: with the Redis cache store warm, perform the change and immediately repeat the authorization check or read; expected: the result reflects the database without waiting for cache expiry; evidence: response log and cache-key listing | Test output; log excerpt; operator-recorded response log and cache-key listing | FR-07 |
 | AC-08 | A request or registration payload containing role names or IDs does not change the user's roles | Feature test with forged role fields against a test-only endpoint or the creating action | Test output | FR-08 |
 | AC-09 | The custom permission keys exist and are not granted to any role by default | Database query in test | Key listing and role grants | FR-09 |
 
@@ -180,20 +180,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | yes | Panel-to-type mapping for the additional-role guard (AC-04) |
 | Architecture tests | yes | No code outside the synchronization action writes base roles; no `Gate::before` added here |
-| Feature tests | yes | Forged role input is ignored (AC-08) |
-| PostgreSQL integration | yes | Upstream tables, transactional role sync and rollback (AC-02, AC-03, AC-09) |
-| Redis integration | yes | Permission-cache reset and stale-cache denial on the disposable Redis (AC-07) |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | yes | Forged role input is ignored (AC-08) |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | yes | The PostgreSQL-only behaviour below is covered by tests in the suite that skip on SQLite; portable behaviour is proved by the automated tests |
+| Manual PostgreSQL verification (operator, after cherry-pick) | yes | Upstream tables, transactional role sync and rollback (AC-02, AC-03, AC-09) |
+| Manual Redis verification (operator, after cherry-pick) | yes | Permission-cache reset and stale-cache denial on real Redis by the operator (AC-07). Automated tests use the in-process drivers, with failing fakes for fail-closed paths |
 | Filament / Livewire | no | No resource is exposed; Shield key generation is checked by configuration tests (AC-05) |
-| Concurrency | yes | Concurrent type changes for the same user end with one consistent base role |
+| Concurrency | yes | Concurrent type changes for the same user end with one consistent base role. Automated: sequential and guard tests on SQLite; Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the described operations from two database sessions with interleaved transactions (both begin, both act, then commit in turn); expected: the stated end state with no partial, lost or duplicated rows; evidence: interleaving transcript and final rows |
 | External integration fakes | no | No external service |
 | Authorized sandbox | no | No provider |
-| Manual verification | yes | Configuration review for shortcut disabling (AC-06) |
+| Other manual verification | yes | Configuration review for shortcut disabling (AC-06) |
 | Accessibility | no | No user interface |
 | Dependency acceptance | yes | VER-01, VER-02 for both packages (AC-01, AC-02) |
 | Filament Blueprint | not required | No resource, page, schema, table or action is created; Shield is configured, not used to build UI. Blueprint planning applies to S1-T13's Roles and Users resources |
-| Security audit | required | High-risk authorization foundation: audit the three panels' permission configuration, shortcut disabling, absence of a `super_admin` role and role/type drift handling after implementation. If the audit cannot run, an explicitly approved alternative (P-D25) is required before acceptance |
+| Security audit | required | High-risk authorization foundation: audit the three panels' permission configuration, shortcut disabling, absence of a `super_admin` role and role/type drift handling after implementation. If the audit cannot run, an explicitly approved alternative (P-D25) is required before acceptance. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -226,7 +227,7 @@ Remaining assumptions: None. This issue has no direct Class B decision; this spe
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -252,4 +253,4 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | Documentation affected | [dependencies-and-compatibility.md](../../development/dependencies-and-compatibility.md) register entries, as fixed by the scope freeze |
 
 [spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../../decision-gate-template.md>

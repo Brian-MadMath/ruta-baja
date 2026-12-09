@@ -40,7 +40,7 @@
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-02 (upstream `activity_log` migration), VER-15 (activity-log privacy: no IP or user agent; redaction), VER-01 (package resolution and audit at acceptance) |
-| Other readiness prerequisites | An explicitly authorized implementation environment with isolated, disposable PostgreSQL (TPL C7) |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | S0-T06 and S1-T01 accepted and integrated in the authorized base; to be confirmed at intake |
 | Inherited blockers | Blocked by inheritance while S0-T06 or S1-T01 is not accepted and integrated |
 
@@ -161,12 +161,12 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | ID | Observable expected result | Verification method | Required evidence | References |
 | --- | --- | --- | --- | --- |
 | AC-01 | The package resolves to a stable version, `composer audit` is clean or findings are recorded, and its migration is reviewed against the dictionary | Dependency acceptance procedure; migration review | Resolution and audit output; migration review notes | FR-01; VER-01, VER-02 |
-| AC-02 | Saving a model without calling the recording service creates no activity entry | PostgreSQL feature test | Entry count unchanged | FR-02 |
+| AC-02 | Saving a model without calling the recording service creates no activity entry | Automated (PHP 8.3, SQLite in-memory): feature test | Entry count unchanged | FR-02 |
 | AC-03 | Recording a catalog event stores actor, subject and event; recording a non-catalog event name fails | Feature test | Stored row; error | FR-03 |
-| AC-04 | A transaction that records an event and then fails leaves no entry; a committed change that requires an event has exactly one entry | PostgreSQL transaction test | Row counts | FR-04 |
+| AC-04 | A transaction that records an event and then fails leaves no entry; a committed change that requires an event has exactly one entry | Automated (PHP 8.3, SQLite in-memory): transaction test (PostgreSQL-only parts skip on SQLite). Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the action with the documented failure injection enabled, then without it; expected: with the injection every listed table is unchanged; without it every listed row commits together; evidence: before/after row counts per table | Row counts; operator-recorded before/after row counts per table | FR-04 |
 | AC-05 | No application route, action or model path lets an ordinary user update or delete an entry; reading without the permission is denied | Feature and architecture tests | Responses; test output | FR-05 |
-| AC-06 | Entries recorded during authenticated requests contain no IP address or user agent and no password, token or secret in properties | Feature test inspecting stored rows; configuration review (VER-15) | Row inspection; configuration excerpt | FR-06; VER-15 |
-| AC-07 | Running the anonymization operation for an erased actor removes their identification from existing entries, keeps the events, and is idempotent | PostgreSQL feature test | Before/after rows | FR-07; OQ-51 |
+| AC-06 | Entries recorded during authenticated requests contain no IP address or user agent and no password, token or secret in properties | Automated (PHP 8.3, SQLite in-memory): feature test inspecting stored rows; configuration review (VER-15) | Row inspection; configuration excerpt | FR-06; VER-15 |
+| AC-07 | Running the anonymization operation for an erased actor removes their identification from existing entries, keeps the events, and is idempotent | Automated (PHP 8.3, SQLite in-memory): feature test | Before/after rows | FR-07; OQ-51 |
 | AC-08 | Entries older than the decided retention are removed by the retention mechanism and newer entries remain | Feature test with controlled timestamps | Row counts and decision reference | FR-08; OQ-20a |
 | AC-09 | With only S1-T14 integrated (no field-auditing package installed), a recording call from an S1-T03-style action succeeds | Architecture or dependency check plus feature test | Package list; test output | FR-09 |
 
@@ -180,20 +180,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | yes | Proves catalog validation and property redaction rules independently of storage |
 | Architecture tests | yes | Proves domain actions record through the service and that no ordinary path updates or deletes entries (AC-05) |
-| Feature tests | yes | Proves explicit-event recording, permission-controlled reads and privacy (AC-02, AC-03, AC-05, AC-06) |
-| PostgreSQL integration | yes | Proves transactional atomicity, anonymization and retention on a C7 disposable PostgreSQL service authorized at intake (AC-04, AC-07, AC-08) |
-| Redis integration | no | Activity logging does not use Redis |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | yes | Proves explicit-event recording, permission-controlled reads and privacy (AC-02, AC-03, AC-05, AC-06) |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | yes | The PostgreSQL-only behaviour below is covered by tests in the suite that skip on SQLite; portable behaviour is proved by the automated tests |
+| Manual PostgreSQL verification (operator, after cherry-pick) | yes | Proves transactional atomicity, anonymization and retention on real PostgreSQL by the operator (AC-04, AC-07, AC-08) |
+| Manual Redis verification (operator, after cherry-pick) | no | Activity logging does not use Redis |
 | Filament / Livewire | no | No panel surface (S3-T02) |
 | Concurrency | no | Entries are append-only inserts inside the caller's transaction; concurrency of callers is tested by their owners |
 | External integration fakes | no | No external service |
 | Authorized sandbox | no | No external service |
-| Manual verification | yes | VER-15 configuration review of the installed package |
+| Other manual verification | yes | VER-15 configuration review of the installed package |
 | Accessibility | no | No user interface |
 | Dependency acceptance | yes | Package acceptance and upstream migration review (AC-01; VER-01, VER-02) |
 | Filament Blueprint | not required | No Filament resource, page, schema, table or action |
 | Security audit | not required | No panel access or tenancy surface; the security-relevant privacy and append-only rules are verified by AC-05 and AC-06 and audited again with the S3-T02 surfaces |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -227,7 +228,7 @@ Remaining assumptions: None. An unresolved direct Class B decision component tha
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -253,4 +254,4 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | Documentation affected | Catalog and anonymization contract recording, as fixed by the scope freeze |
 
 [spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../../decision-gate-template.md>

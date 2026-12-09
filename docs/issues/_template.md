@@ -19,6 +19,8 @@
 | Conditional implementation (CI) | All three CI specifications are written during PRE-003 whatever the evaluations later decide. A CI issue cannot become Ready until its evaluation's outcome is approved (and its other readiness prerequisites hold); once activated it becomes a prerequisite of S6-T16 and STAGE-6-EXIT. A rejected or deferred CI keeps its canonical specification and stays inactive |
 | Risk tier | Use the planned tier from the [issue index](README.md); raise it if intake finds new risk; never lower it to avoid Blueprint, audit or verification requirements |
 | Shared architecture | Link to `docs/architecture/` and [data-model.md](../architecture/data-model.md); do not copy full contracts or column lists |
+| Verification environment | Automated tests run on PHP 8.3 with SQLite in-memory and in-process drivers only; agents never connect to PostgreSQL or Redis. Behaviour that depends on PostgreSQL or Redis is an issue-specific **manual (PostgreSQL)** or **manual (Redis)** check that the operator runs after cherry-picking ([testing-and-quality-gates.md §5](../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)) |
+| Mixed acceptance criteria | When one criterion has both an automated part and a manual part, its Verification method names both ("Automated: … Manual (PostgreSQL): …"). It is reported part by part and is not Passed until the operator records a passing manual result. Split a criterion into a new stable ID only when the parts prove different behaviour |
 
 ## Issue identity
 
@@ -162,20 +164,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | {{yes, no}} | {{…}} |
 | Architecture tests | {{yes, no}} | {{…}} |
-| Feature tests | {{yes, no}} | {{…}} |
-| PostgreSQL integration | {{yes, no}} | {{…}} |
-| Redis integration | {{yes, no}} | {{…}} |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | {{yes, no}} | {{…}} |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | {{yes, no}} | {{…}} |
+| Manual PostgreSQL verification (operator, after cherry-pick) | {{yes, no}} | {{issue-specific checks and the criteria they complete}} |
+| Manual Redis verification (operator, after cherry-pick) | {{yes, no}} | {{issue-specific checks and the criteria they complete}} |
 | Filament / Livewire | {{yes, no}} | {{…}} |
-| Concurrency | {{yes, no}} | {{…}} |
+| Concurrency | {{yes, no}} | {{sequential guard tests automated; real concurrent transactions are manual (PostgreSQL)}} |
 | External integration fakes | {{yes, no}} | {{…}} |
 | Authorized sandbox | {{yes, no}} | {{only when explicitly authorized}} |
-| Manual verification | {{yes, no}} | {{…}} |
+| Other manual verification | {{yes, no}} | {{…}} |
 | Accessibility | {{yes, no}} | {{…}} |
 | Dependency acceptance | {{yes, no}} | {{…}} |
-| Filament Blueprint | {{required, not required}} | {{reason; an alternative needs explicit operator approval}} |
-| Security audit | {{required, not required}} | {{reason}} |
+| Filament Blueprint | {{required, not required}} | {{a separate Blueprint prompt only for large UI work (a new resource with several pages or relation managers, a new panel, a multi-screen flow) or on operator request; otherwise the guidelines apply during implementation}} |
+| Security audit | {{required, not required}} | {{High-risk authorization, panel-access or tenancy work: the last step of the implementation run; or a source-specific audit requirement}} |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual checks above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -217,7 +220,7 @@ Remaining assumptions: {{None, or listed}}. An unresolved direct Class B decisio
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |

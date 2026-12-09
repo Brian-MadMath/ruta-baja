@@ -40,7 +40,7 @@
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-15 is owned by S1-T14 (activity-log privacy); this issue's entries must satisfy it |
-| Other readiness prerequisites | Authorized isolated, disposable PostgreSQL (and Redis for the permission cache) environments (TPL C7) |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | S1-T01, S1-T02 and S1-T14 accepted and integrated; confirmed at intake |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated (including S1-T14's OQ-51 and OQ-20a own-log retention) |
 
@@ -150,13 +150,13 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 
 | ID | Observable expected result | Verification method | Required evidence | References |
 | --- | --- | --- | --- | --- |
-| AC-01 | An active admin super admin passes a policy check that an ordinary admin fails; a disabled admin super admin, and business and traveler users with the flag set directly in the database, receive no blanket grant | Authorization feature tests on PostgreSQL | Test output per user variant | FR-01, FR-02 |
+| AC-01 | An active admin super admin passes a policy check that an ordinary admin fails; a disabled admin super admin, and business and traveler users with the flag set directly in the database, receive no blanket grant | Automated (PHP 8.3, SQLite in-memory): authorization feature tests | Test output per user variant | FR-01, FR-02 |
 | AC-02 | A super admin is still refused admission to the Business and Account panels and cannot write `is_super_admin` or `type` through mass assignment; a representative service-level invariant still denies a super admin | Authorization tests (panel admission via S1-T04 once integrated, otherwise the admission contract test available at intake) and model tests | Test output | FR-03 |
 | AC-03 | `app:super-admin` on a non-existent email, a business or traveler user, or a disabled admin exits non-zero and changes nothing | Console tests | Exit codes; unchanged database state | FR-04 |
 | AC-04 | A successful grant and a successful revoke each create exactly one activity entry with actor and subject and the catalogued event; forcing the activity write to fail leaves the flag unchanged | Console and workflow tests with injected failure | Activity rows; rollback assertion | FR-05; OQ-45 |
 | AC-05 | Granting an existing super admin or revoking a non-super-admin leaves `is_super_admin` unchanged and reports the resulting state; activity behaviour matches the intake-confirmed rule | Console test | Exit status, output, flag value, activity count | FR-06 |
 | AC-06 | A search of registered routes, Filament actions and MCP tools finds no path that changes `is_super_admin`; a forged request including the field leaves it unchanged | Route and action listing review; feature test with forged payload against S1-T13 surfaces once they exist | Listing; test output | FR-07; L397 |
-| AC-07 | After revoke, the former super admin's next authorization check is denied without waiting for cache expiry | Redis integration test on the disposable Redis | Test output | FR-08 |
+| AC-07 | After revoke, the former super admin's next authorization check is denied without waiting for cache expiry | Automated (PHP 8.3, SQLite in-memory): test with in-process drivers and a failing-store fake. Manual (Redis), operator, isolated verification environment after cherry-pick: with the Redis cache store warm, perform the change and immediately repeat the authorization check or read; expected: the result reflects the database without waiting for cache expiry; evidence: response log and cache-key listing | Test output; operator-recorded response log and cache-key listing | FR-08 |
 
 A retired criterion stays listed and is marked **Retired**; its identifier is never reused.
 
@@ -168,20 +168,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | yes | Hook decision table for user type, active state and flag (AC-01) |
 | Architecture tests | yes | No class other than the grant/revoke action assigns `is_super_admin` (AC-06) |
-| Feature tests | yes | Forged flag in request payloads has no effect (AC-06); console command behaviour (AC-03…AC-05) |
-| PostgreSQL integration | yes | Transactional flag and activity write with rollback (AC-04) |
-| Redis integration | yes | Permission-cache reset after revoke (AC-07) |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | yes | Forged flag in request payloads has no effect (AC-06); console command behaviour (AC-03…AC-05) |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | yes | The PostgreSQL-only behaviour below is covered by tests in the suite that skip on SQLite; portable behaviour is proved by the automated tests |
+| Manual PostgreSQL verification (operator, after cherry-pick) | yes | Transactional flag and activity write with rollback (AC-04) |
+| Manual Redis verification (operator, after cherry-pick) | yes | Permission-cache reset after revoke (AC-07). Automated tests use the in-process drivers, with failing fakes for fail-closed paths |
 | Filament / Livewire | no | No resource; S1-T13 verifies its read-only display |
-| Concurrency | yes | Simultaneous grant and revoke for the same user end in one consistent state with matching activity entries |
+| Concurrency | yes | Simultaneous grant and revoke for the same user end in one consistent state with matching activity entries. Automated: sequential and guard tests on SQLite; Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the described operations from two database sessions with interleaved transactions (both begin, both act, then commit in turn); expected: the stated end state with no partial, lost or duplicated rows; evidence: interleaving transcript and final rows |
 | External integration fakes | no | No external service |
 | Authorized sandbox | no | No provider |
-| Manual verification | yes | Review of the operator procedure and that the default-admin seeder grants no super admin |
+| Other manual verification | yes | Review of the operator procedure and that the default-admin seeder grants no super admin |
 | Accessibility | no | No user interface |
 | Dependency acceptance | no | No package is added |
 | Filament Blueprint | not required | No Filament resource, page, schema, table or action |
-| Security audit | required | High-risk authorization change: audit the `Gate::before` hook, the command and the absence of any UI/API/MCP write path across the three panels after implementation; P-D25 applies if the audit cannot run |
+| Security audit | required | High-risk authorization change: audit the `Gate::before` hook, the command and the absence of any UI/API/MCP write path across the three panels after implementation; P-D25 applies if the audit cannot run. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -215,7 +216,7 @@ Remaining assumptions: the console context's actor identity is defined at intake
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -239,4 +240,4 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | Documentation affected | Operator procedure location fixed by the scope freeze |
 
 [spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../../decision-gate-template.md>

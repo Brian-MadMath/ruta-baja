@@ -57,7 +57,7 @@ None in this stage. Activated Stage 6 conditional implementations are already in
 
 | Category | Requirement |
 | --- | --- |
-| Environments | Isolated release-verification environment; disposable PostgreSQL and Redis |
+| Environments | Automated: PHP 8.3, SQLite in-memory, in-process drivers (D49). Manual: operator release verification on PostgreSQL and Redis in an approved isolated environment |
 | Deferred verification | VER-01, VER-11 |
 | Source tests | Every required test in L395–403 actually passing |
 
@@ -68,7 +68,7 @@ Phase 2 work starts only from an accepted Phase 1 release.
 ## 11. Exit criteria
 
 - Critical source-required automated tests pass.
-- Required PostgreSQL and Redis integration evidence.
+- Required manual (PostgreSQL) and manual (Redis) checks run by the operator and passed.
 - Full dependency and security audit.
 - Authorization and privacy isolation verified.
 - Required accessibility checks performed.

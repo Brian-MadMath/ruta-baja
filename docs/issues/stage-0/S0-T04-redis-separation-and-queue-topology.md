@@ -21,11 +21,11 @@
 
 ## Objective and context
 
-- **Desired outcome:** Redis is configured, with the PHP client approved under OQ-02, as the backend for cache, queue, session and permission cache, each using its own Redis database and key prefix, with no collision across environments. The queue connection defines the source queues `default`, `webhooks`, `media`, `ai` and `maintenance`; worker timeout configuration is shorter than the queue's `retry_after`; failed jobs persist as OQ-31 decides; and lightweight, non-destructive checks against an isolated disposable Redis service confirm availability, identity and separation before the S0-T06 harness exists.
+- **Desired outcome:** Redis is configured, with the PHP client approved under OQ-02, as the backend for cache, queue, session and permission cache, each using its own Redis database and key prefix, with no collision across environments. The queue connection defines the source queues `default`, `webhooks`, `media`, `ai` and `maintenance`; worker timeout configuration is shorter than the queue's `retry_after`; failed jobs persist as OQ-31 decides. Under D49 the agent never connects to Redis: automated tests on PHP 8.3 verify the production Redis configuration as configuration and run with in-process drivers (`array` cache and session, `sync` queue), and the operator runs the non-destructive manual (Redis) checks of availability, identity and separation after cherry-picking.
 - **Relevant existing architecture:** [infrastructure-and-integrations.md §5](../../architecture/infrastructure-and-integrations.md#5-redis) and [§5.1](../../architecture/infrastructure-and-integrations.md#51-queues-and-workers); [queues-scheduler-and-monitoring.md §3](../../operations/queues-scheduler-and-monitoring.md#3-redis-queues-and-workers); [local-environment.md §4–§5](../../development/local-environment.md#4-data-services); [data-model.md §7.6](../../architecture/data-model.md#76-operational-tables) and [§8](../../architecture/data-model.md#8-explicit-exclusions); [deployment-and-configuration.md §7](../../operations/deployment-and-configuration.md#7-database-and-redis-prerequisites).
 - **Source authority:** [SPEC][spec] L30 (Redis for cache, queues, sessions), L293 (separate Redis databases and prefixes for cache, queue, session and permission cache; the five queues; timeouts shorter than `retry_after`; visible failures), L111 (sessions in Redis), L365 (jobs monitor), §18 L386; [TPL][tpl] C7.
 - **Behaviour that must be preserved:** Redis is not a system of record and receives no database-backed replacement for cache, queue or session; idempotency of jobs remains required regardless of worker timing; a key prefix or logical database alone is never test isolation.
-- **Applicable approved decisions:** P-D5, PRE-001 (TPL C7).
+- **Applicable approved decisions:** P-D5, PRE-001 (TPL C7), D49 ([decision-traceability.md §9.1](../../decisions/decision-traceability.md#91-updated-decision-gate-guidelines-d49)).
 
 ## Dependencies and readiness
 
@@ -39,8 +39,8 @@
 | Resolution points | OQ-02: "Ready: S0-T04". OQ-31: "Ready: S0-T04 (first affected)". OQ-53: "Ready: S0-T02 (first affected)" — decided before S0-T02 and consumed here without being reopened |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
-| VER references | VER-04 (Redis test isolation — lightweight checks here; the permanent harness is S0-T06 and CI is S0-T08); VER-16 (Redis session revocation — the session store established here; revocation behaviour is verified by S1-T06) |
-| Other readiness prerequisites | An explicitly authorized, isolated, disposable Redis service for this task |
+| VER references | VER-04 (Redis isolation — the operator's manual check here; the automated in-process-driver configuration is S0-T06 and CI is S0-T08); VER-16 (Redis session revocation — the session store established here; revocation behaviour is verified by S1-T06) |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no Redis service is needed for Ready. For the manual checks after cherry-pick: the operator's isolated Redis verification environment at the OQ-02 version |
 | Prerequisite changes present in the authorized base | S0-T02's skeleton, including the OQ-53 migration disposition, must be accepted and integrated in the authorized base; to be confirmed at intake |
 | Inherited blockers | Blocked by inheritance while S0-T02 (and through it S0-T01) is not accepted and integrated |
 
@@ -61,15 +61,16 @@ A documented dependency is not a satisfied dependency.
   - Worker timeout configuration shorter than the queue connection's `retry_after`, recorded as a configuration invariant.
   - Session driver on Redis; cache store on Redis; a named cache store for the permission cache that S1-T02 points the permission package at.
   - Failed-job persistence per OQ-31.
-  - Lightweight non-destructive checks against an isolated disposable Redis service.
+  - A written, non-destructive manual (Redis) check procedure for the operator; the agent never runs it.
+  - The failed-job persistence contract: the OQ-31-decided store and the failure behaviour every queued job relies on, testable with the `sync` queue where the store is database-backed.
 - **Explicitly excluded:**
   - Worker supervision, supervisor product, restart procedures and monitoring UI (S6-T03; OQ-27).
   - Scheduler and scheduled tasks (S6-T03 and owning issues).
   - Job classes, outbox dispatch (S1-T19), response and model caching (S6-T02), health checks (S6-T08).
   - The permission package itself (S1-T02) and session revocation behaviour (S1-T06).
-  - The permanent Redis integration harness (S0-T06) and CI Redis services (S0-T08).
-- **Preserved behaviour:** S0-T02's driver selection and SQLite removal stay intact.
-- **Expected deliverables:** Redis, cache, queue and session configuration; the named permission-cache store; failed-job configuration; the environment template update; preflight and check evidence.
+  - The test harness and in-process-driver configuration (S0-T06) and CI (S0-T08).
+- **Preserved behaviour:** S0-T02's production driver selection stays intact; the testing environment's in-process drivers never reach production configuration.
+- **Expected deliverables:** Redis, cache, queue and session configuration; the named permission-cache store; failed-job configuration and contract; the environment template update; the manual (Redis) check procedure.
 - **Authorized documentation changes:** to be fixed by the scope freeze. Expected: [local-environment.md](../../development/local-environment.md) records the decided Redis version and client; [queues-scheduler-and-monitoring.md](../../operations/queues-scheduler-and-monitoring.md) only if a recorded configuration value must be documented.
 - **Prohibited expansion:** no work belonging to other issues; no unapproved packages, schema or behaviour.
 
@@ -85,8 +86,8 @@ A documented dependency is not a satisfied dependency.
 | FR-06 | No database table is used for cache or queue jobs, per the OQ-53 disposition | OQ-53; [data-model.md §8](../../architecture/data-model.md#8-explicit-exclusions) |
 | FR-07 | Failed jobs persist in the store decided under OQ-31 and are visible after a job fails permanently | OQ-31; [SPEC][spec] L293 |
 | FR-08 | A named cache store exists for the permission cache on its own database and prefix, ready for S1-T02 to use | [SPEC][spec] L293; [data-model.md §7.1](../../architecture/data-model.md#71-roles-and-permissions) |
-| FR-09 | Lightweight non-destructive checks against an isolated disposable Redis service record availability, server version, instance identity and the separation of the four uses | [local-environment.md §7](../../development/local-environment.md#7-preflight-before-migrations-or-integration-tests); [TPL][tpl] C7 items 9, 11 |
-| FR-10 | Verification never runs `FLUSHDB`, `FLUSHALL` or equivalent against any non-disposable or unverified instance | [TPL][tpl] C7 item 12 |
+| FR-09 | A documented non-destructive manual (Redis) check procedure, run by the operator after cherry-picking, records availability, server version, instance identity and the separation of the four uses; the agent never connects to Redis (D49) | [local-environment.md §7](../../development/local-environment.md#7-preflight-before-migrations-or-integration-tests); [TPL][tpl] C7 items 9, 11 |
+| FR-10 | No procedure the issue delivers runs `FLUSHDB`, `FLUSHALL` or equivalent against any non-disposable or unverified instance, and the agent runs none at all | [TPL][tpl] C7 item 12 |
 
 After approval, identifiers are never renumbered or reused; a retired requirement stays listed and is marked **Retired** with its reason and gate reference.
 
@@ -129,7 +130,7 @@ Not applicable — no UI. The jobs monitor is S6-T03's.
 
 ### External integrations
 
-None beyond the authorized disposable Redis service.
+None. The agent contacts no Redis or database server; the operator's Redis verification environment is used only for the manual checks.
 
 ### Cache and consistency
 
@@ -151,14 +152,14 @@ Not applicable.
 
 ## Ordered implementation tasks
 
-1. Confirm at intake that OQ-02 and OQ-31 are decided, OQ-53 is decided and applied by S0-T02, and an isolated disposable Redis service is authorized.
-2. Run non-destructive Redis preflight: availability, version, identity (FR-09, FR-10).
+1. Confirm at intake that OQ-02 and OQ-31 are decided and OQ-53 is decided and applied by S0-T02; run the effective-configuration preflight (PHP 8.3, SQLite in-memory, in-process drivers).
+2. Write the manual (Redis) check procedure: availability, version, identity, key placement, cache-clear isolation, queue placement and sessions (FR-09, FR-10).
 3. Install and configure the approved client (FR-01).
 4. Configure separate databases and prefixes for cache, queue, session and permission cache (FR-02, FR-08).
 5. Configure the queue connection, the five queues and `retry_after` with the timeout invariant (FR-03, FR-04).
 6. Configure the Redis session driver and confirm no database tables for cache, jobs or sessions (FR-05, FR-06).
 7. Configure failed-job persistence per OQ-31 (FR-07).
-8. Run the lightweight checks and record evidence; update documentation named by the scope freeze.
+8. Run the automated configuration and failed-job tests; record the manual check procedure; update documentation named by the scope freeze. The operator runs the manual checks after cherry-picking.
 
 Tasks describe outcomes in prerequisite order; they do not prescribe an algorithm that has not been approved.
 
@@ -166,16 +167,16 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 
 | ID | Observable expected result | Verification method | Required evidence | References |
 | --- | --- | --- | --- | --- |
-| AC-01 | The installed client matches the OQ-02 decision and connects to the isolated service | Client version inspection; non-destructive connection check | Version output; redacted connection result | FR-01; OQ-02 |
-| AC-02 | Effective configuration shows four distinct database numbers and four distinct environment-qualified prefixes for cache, queue, session and permission cache | Effective-configuration inspection | Redacted configuration listing | FR-02, FR-08 |
-| AC-03 | Writing a key through each of the four uses lands only in its own database with its own prefix | Non-destructive write-and-read check on the disposable instance, inspecting key placement | Key listing per database | FR-02 |
-| AC-04 | Clearing the cache store on the disposable instance leaves a queued test job, a test session and a permission-cache key intact | Negative check on the disposable instance | Before and after key listings | FR-02; [SPEC][spec] L293 |
-| AC-05 | The queue configuration lists exactly `default`, `webhooks`, `media`, `ai`, `maintenance`, and a test job dispatched to each lands in the queue database | Configuration inspection; dispatch check on the disposable instance | Queue listing; key placement | FR-03 |
+| AC-01 | The installed client matches the OQ-02 decision and connects to the operator's isolated verification service | Automated (PHP 8.3, SQLite in-memory): client and configuration inspection without connecting. Manual (Redis), operator, isolated verification environment after cherry-pick: connect with the installed client to the isolated verification service and run `PING`; expected: the client version matches OQ-02 and the reply is `PONG`; evidence: redacted connection result | Version output; operator-recorded redacted connection result | FR-01; OQ-02 |
+| AC-02 | Effective configuration shows four distinct database numbers and four distinct environment-qualified prefixes for cache, queue, session and permission cache | Automated (PHP 8.3, SQLite in-memory): configuration test of the production Redis configuration | Redacted configuration listing | FR-02, FR-08 |
+| AC-03 | Writing a key through each of the four uses lands only in its own database with its own prefix | Manual (Redis), operator, isolated verification environment after cherry-pick: write and read one test key through each of cache, session, queue and permission cache, then list keys per database; expected: each key is in its own database with its own prefix and nowhere else; evidence: key listing per database | Operator-recorded key listing per database | FR-02 |
+| AC-04 | Clearing the cache store on the verification instance leaves a queued test job, a test session and a permission-cache key intact | Manual (Redis), operator, isolated verification environment after cherry-pick: with a queued test job, a test session and a permission-cache key present, clear the cache store; expected: the job, session and permission-cache key remain; evidence: key listings before and after | Operator-recorded before and after key listings | FR-02; [SPEC][spec] L293 |
+| AC-05 | The queue configuration lists exactly `default`, `webhooks`, `media`, `ai`, `maintenance`, and a test job dispatched to each lands in the queue database | Automated (PHP 8.3, SQLite in-memory): configuration test of the five queues. Manual (Redis), operator, isolated verification environment after cherry-pick: dispatch one test job to each of the five queues; expected: each job appears under its queue in the queue database only; evidence: key listing | Queue listing; operator-recorded key placement | FR-03 |
 | AC-06 | The configured worker timeout is less than `retry_after`; the recorded configuration states that idempotency remains required | Configuration review | Configuration values and the recorded note | FR-04 |
-| AC-07 | A test session is stored in the Redis session database and no sessions, cache or jobs table exists in PostgreSQL | Session check; table listing on the authorized disposable PostgreSQL database | Key listing; table listing | FR-05, FR-06; OQ-53 |
-| AC-08 | A deliberately failing test job, after its final attempt, appears in the OQ-31-decided failed-job store | Failure check on disposable services | Failed-job record | FR-07; OQ-31 |
-| AC-09 | The preflight record shows availability, server version and instance identity, produced before any write | Review of the record and command order | Preflight record (redacted) | FR-09; VER-04 |
-| AC-10 | The command log contains no `FLUSHDB`/`FLUSHALL` against any instance other than the authorized disposable one | Command log review | Command log | FR-10 |
+| AC-07 | A test session is stored in the Redis session database and no sessions, cache or jobs table exists in PostgreSQL | Automated (PHP 8.3, SQLite in-memory): the migration set creates no sessions, cache or jobs table (table listing after `migrate` on SQLite); configuration test that the production configuration selects the Redis session and cache drivers and the Redis queue connection. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the full migration set on an empty verification database and list tables (`\dt`); expected: no `sessions`, `cache`, `cache_locks`, `jobs` or `job_batches` table exists (any table the OQ-53 decision approves is listed as such); evidence: redacted table listing. Manual (Redis), operator, isolated verification environment after cherry-pick: sign in once, then list keys in the session database and its prefix; expected: the session key exists only in the session database, with the decided prefix and TTL, and in no cache or queue database; evidence: redacted key listing with database numbers | Test output; operator-recorded table listing; operator-recorded key listing | FR-05, FR-06; OQ-53 |
+| AC-08 | A deliberately failing test job, after its final attempt, appears in the OQ-31-decided failed-job store | Automated (PHP 8.3, SQLite in-memory): the configured failed-job store contract (driver and table or store name per OQ-31), the job's `tries`/backoff configuration, and the application's failure handling when the job throws (the `failed` hook and the record written through the decided store's interface on the `sync` connection). This does not establish supervised-worker retry behaviour. Manual (Redis), operator, isolated verification environment after cherry-pick: dispatch the failing test job to the real Redis queue with a supervised worker; expected: the worker attempts it exactly the configured number of times with the configured backoff, the job leaves the queue after the final attempt, and one failed-job record is written; evidence: worker log with attempt timestamps and redacted queue listing. Manual (PostgreSQL), applies only if the OQ-31 store is database-backed, operator, isolated verification environment after cherry-pick: query the failed-job table after the run; expected: exactly one record with the job class, queue and a redacted exception, and no payload secret; evidence: redacted query output | Test output; operator-recorded worker log; operator-recorded failed-job record | FR-07; OQ-31 |
+| AC-09 | The manual check procedure records availability, server version and instance identity before any write | Review of the committed procedure; manual (Redis) record | Procedure; operator's redacted record | FR-09; VER-04 |
+| AC-10 | The agent's command log shows no connection to Redis or any database server and no `FLUSHDB`/`FLUSHALL`; the committed procedure contains none against a non-disposable instance | Command log and procedure review | Command log; procedure | FR-10; D49 |
 
 A retired criterion stays listed and is marked **Retired**; its identifier is never reused.
 
@@ -187,20 +188,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | no | No application logic |
 | Architecture tests | no | Introduced by S0-T06 |
-| Feature tests | no | No HTTP surface |
-| PostgreSQL integration | yes | Only to confirm no cache, jobs or sessions tables exist and, if OQ-31 selects it, that the failed-job table receives failures; on an isolated disposable PostgreSQL service verified per C7 |
-| Redis integration | yes | Lightweight non-destructive checks on an isolated disposable Redis service verified per C7: prove separation (AC-02…AC-04), queue placement (AC-05), sessions (AC-07) and failed-job visibility (AC-08). Permanent tests are backfilled by S0-T06; VER-04 is completed there and in S0-T08 |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | yes | Configuration tests and the failed-job contract on the `sync` queue (AC-01, AC-02, AC-05, AC-07, AC-08) |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | no | No PostgreSQL-only behaviour |
+| Manual PostgreSQL verification (operator, after cherry-pick) | yes | Confirms no cache, jobs or sessions tables exist on PostgreSQL and, if OQ-31 selects it, that the failed-job table receives failures |
+| Manual Redis verification (operator, after cherry-pick) | yes | Separation (AC-01, AC-03, AC-04), queue placement (AC-05), sessions (AC-07) and failed-job visibility (AC-08); VER-04 manual part |
 | Filament / Livewire | no | No UI |
 | Concurrency | no | Worker concurrency is not exercised here; idempotency is required of each job owner |
-| External integration fakes | no | Redis behaviour is real and never faked for these checks |
+| External integration fakes | no | Redis behaviour is never faked as evidence; the in-process drivers only keep automated tests off Redis |
 | Authorized sandbox | no | Not a provider integration |
-| Manual verification | yes | Configuration review (AC-06) and command-log review (AC-10) |
+| Other manual verification | yes | Configuration review (AC-06) and command-log review (AC-10) |
 | Accessibility | no | No UI |
 | Dependency acceptance | yes | The OQ-02 client (PHP extension or Composer package) passes the acceptance procedure ([DEP §6](../../development/dependencies-and-compatibility.md#6-acceptance-procedure)); VER-01 for any Composer package |
 | Filament Blueprint | not required | No Filament resource, page, schema, table or action |
 | Security audit | not required | The Blueprint security audit targets authorization, panel access and tenancy, none of which this issue touches. As a High-risk issue (queue behaviour), mandatory discovery, deployment sequencing and rollback notes and a broader test run apply instead |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -236,7 +238,7 @@ Remaining assumptions: None. An unresolved direct Class B decision component tha
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -263,4 +265,4 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | Documentation affected | [local-environment.md](../../development/local-environment.md); [queues-scheduler-and-monitoring.md](../../operations/queues-scheduler-and-monitoring.md) only if needed, as fixed by the scope freeze |
 
 [spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../../decision-gate-template.md>

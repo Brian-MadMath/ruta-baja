@@ -40,7 +40,7 @@
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-14 (settings consumer: the Moderation settings class on the installed package) |
-| Other readiness prerequisites | An explicitly authorized implementation environment with isolated, disposable PostgreSQL (and Redis where the outbox dispatch path is exercised) verified per C7 |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | S1-T18 (schema, state definitions, signup creation contract), S1-T19 (outbox persistence and recovery), S1-T14 (activity foundation and catalog), S1-T15 (settings infrastructure), S2-T06 (`content_version` behaviour per OQ-56) accepted and integrated; to be confirmed at intake |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -185,7 +185,7 @@ Validation and refusal messages are translatable (es/en/fr) through the applicat
 4. Implement the generic approval and rejection framework with locking, self-review prohibition, stale and schema checks, handler registration and refusal for unregistered kinds (FR-08…FR-11, FR-15).
 5. Wire activity and outbox persistence into the transaction; confirm no network I/O inside it (FR-12, FR-13).
 6. Add the Moderation settings class with decided fields only (FR-16).
-7. Add concurrency, rollback and negative tests on disposable PostgreSQL; update the documentation the scope freeze names.
+7. Add concurrency, rollback and negative tests on SQLite in-memory, with real concurrency as a manual (PostgreSQL) check; update the documentation the scope freeze names.
 
 Tasks describe outcomes in prerequisite order; they do not prescribe an algorithm that has not been approved.
 
@@ -198,12 +198,12 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | AC-03 | Withdrawal of own draft/pending request yields `withdrawn`; resubmission creates a new request; no action reopens the withdrawn one | Feature tests | Test output with request IDs and states | FR-03, FR-14 |
 | AC-04 | A non-null payload on a `business_signup` or `publish` request is refused | Feature test | Test output | FR-04 |
 | AC-05 | An `update` payload with a key outside the allowlist, an unknown `schema_version`, a file URL or a secret-like field is refused | Feature tests with representative values | Test output | FR-05 |
-| AC-06 | Supersession happens only as the OQ-62 decision defines (a newer request outside that rule supersedes nothing); at no time do two open requests exist for one (approvable, kind); a request locked by an in-flight decision is not superseded | Feature and PostgreSQL concurrency tests | Test output; index-violation handling evidence | FR-06 |
+| AC-06 | Supersession happens only as the OQ-62 decision defines (a newer request outside that rule supersedes nothing); at no time do two open requests exist for one (approvable, kind); a request locked by an in-flight decision is not superseded | Automated (PHP 8.3, SQLite in-memory): feature and pgsql-group sequential guard tests that skip on SQLite and run in the operator's manual PostgreSQL check. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: inside a transaction that is rolled back, insert the duplicate rows the criterion describes; run the competing operations from two database sessions with interleaved transactions (both begin, both act, then commit in turn); expected: the second row fails with a unique violation (SQLSTATE 23505) naming the expected constraint; the invariant stated in the criterion holds: one operation commits and the other blocks, fails or is rejected as stale, with no partial state; evidence: redacted psql transcript with the error, interleaving transcript and final rows | Test output; index-violation handling evidence; operator-recorded redacted psql transcript with the error, interleaving transcript and final rows | FR-06 |
 | AC-07 | Assignment sets `assigned_to` to a review-permitted admin without changing state; assignment to a non-reviewer is refused | Feature tests | Test output | FR-07 |
 | AC-08 | The requester cannot approve or reject their own request for any kind, including as super admin or via a direct action call or Livewire request | Feature tests per kind with a test-only handler | Test output | FR-08 |
-| AC-09 | A stale moderated change is rejected and applies nothing; while no OQ-56 exception is approved, every `base_version` ≠ `content_version` is rejected; a `schema_version` mismatch fails likewise. An availability-only case is tested only if the S2-T06 decision selects it | PostgreSQL integration tests | Test output; subject unchanged | FR-09 |
-| AC-10 | Two concurrent approvals of different requests on the same subject and base: exactly one applies, the other fails as stale | Concurrency test on disposable PostgreSQL | Test output with timings and final state | FR-10 |
-| AC-11 | A handler-declared approval writes only its explicit fields and never writes instant-edited availability values; if, and only if, the S2-T06 OQ-56 decision approves an availability-only exception, an instant-edited availability value set after `base_version` survives the approval unchanged | PostgreSQL integration test with a test-only handler | Before/after field values | FR-11 |
+| AC-09 | A stale moderated change is rejected and applies nothing; while no OQ-56 exception is approved, every `base_version` ≠ `content_version` is rejected; a `schema_version` mismatch fails likewise. An availability-only case is tested only if the S2-T06 decision selects it | Automated (PHP 8.3, SQLite in-memory): integration test (PostgreSQL-only parts skip on SQLite). Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: seed the listed fixtures on the verification database and run the read or approval the criterion describes; expected: results match the criterion under PostgreSQL query semantics (time zones, JSON, soft-delete scopes, version comparison); evidence: redacted query output | Test output; subject unchanged; operator-recorded redacted query output | FR-09 |
+| AC-10 | Two concurrent approvals of different requests on the same subject and base: exactly one applies, the other fails as stale | Automated (PHP 8.3, SQLite in-memory): sequential guard test. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the competing operations from two database sessions with interleaved transactions (both begin, both act, then commit in turn); seed the listed fixtures on the verification database and run the read or approval the criterion describes; expected: the invariant stated in the criterion holds: one operation commits and the other blocks, fails or is rejected as stale, with no partial state; results match the criterion under PostgreSQL query semantics (time zones, JSON, soft-delete scopes, version comparison); evidence: interleaving transcript and final rows, redacted query output | Test output with timings and final state; operator-recorded interleaving transcript and final rows, redacted query output | FR-10 |
+| AC-11 | A handler-declared approval writes only its explicit fields and never writes instant-edited availability values; if, and only if, the S2-T06 OQ-56 decision approves an availability-only exception, an instant-edited availability value set after `base_version` survives the approval unchanged | Automated (PHP 8.3, SQLite in-memory): integration test with a test-only handler | Before/after field values | FR-11 |
 | AC-12 | A forced failure after the decision write but before commit leaves no decided request, no activity entry and no outbox row | Rollback test | Row counts in all three tables | FR-12 |
 | AC-13 | With the outbox consumer forced to fail, the approval stays committed and the event remains recoverable; no external call is made inside the transaction | Test with failing fake consumer; instrumentation of the transaction | Test output; committed state; outbox row status | FR-13 |
 | AC-14 | No transition leaves a decided state; an attempt to approve a `rejected` request is refused | Feature tests | Test output | FR-14 |
@@ -220,20 +220,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | yes | Transition rules and payload allowlist validation logic (AC-05, AC-14) |
 | Architecture tests | yes | State changes only through actions; no network client used inside the decision transaction code path; models never read the panel (AC-13, AC-15) |
-| Feature tests | yes | Ownership, immutability, withdrawal, self-review across actors and entry points, refused kinds (AC-01…AC-05, AC-07, AC-08, AC-14, AC-15) |
-| PostgreSQL integration | yes | Partial unique index interaction, stale checks, rollback atomicity on an isolated disposable PostgreSQL verified per C7 (AC-06, AC-09, AC-11, AC-12) |
-| Redis integration | no | The decision path is database-only; post-commit dispatch through Redis queues is S1-T19's verified behaviour and is exercised here only through its fake consumer (AC-13) |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | yes | Ownership, immutability, withdrawal, self-review across actors and entry points, refused kinds (AC-01…AC-05, AC-07, AC-08, AC-14, AC-15) |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | yes | The PostgreSQL-only behaviour below is covered by tests in the suite that skip on SQLite; portable behaviour is proved by the automated tests |
+| Manual PostgreSQL verification (operator, after cherry-pick) | yes | Partial unique index interaction, stale checks, rollback atomicity on real PostgreSQL by the operator (AC-06, AC-09, AC-11, AC-12) |
+| Manual Redis verification (operator, after cherry-pick) | no | The decision path is database-only; post-commit dispatch through Redis queues is S1-T19's verified behaviour and is exercised here only through its fake consumer (AC-13) |
 | Filament / Livewire | no | No Filament surface; Livewire entry points are tested by S3-T11 and the action owners |
-| Concurrency | yes | Competing approvals, submission races and supersession during a decision (AC-06, AC-10) |
+| Concurrency | yes | Competing approvals, submission races and supersession during a decision (AC-06, AC-10). Automated: sequential and guard tests on SQLite; Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the described operations from two database sessions with interleaved transactions (both begin, both act, then commit in turn); expected: the stated end state with no partial, lost or duplicated rows; evidence: interleaving transcript and final rows |
 | External integration fakes | yes | A failing fake outbox consumer proves post-commit independence (AC-13) |
 | Authorized sandbox | no | No external service |
-| Manual verification | no | All criteria automated |
+| Other manual verification | no | No other manual checks; the manual PostgreSQL and Redis checks are listed above |
 | Accessibility | no | No user interface |
 | Dependency acceptance | no | No package is first accepted here; settings is S1-T15's, states is S1-T16's |
 | Filament Blueprint | not required | No Filament resource, page, schema, table or action is created; review UI planning belongs to S3-T11 |
-| Security audit | required | High-risk workflow-authorization boundary: audit the request policies, the self-review prohibition, ownership scoping through BusinessContext and the refusal of unregistered kinds; the Admin / Moderation and Business / Workflow surfaces are audited again with S3-T11 |
+| Security audit | required | High-risk workflow-authorization boundary: audit the request policies, the self-review prohibition, ownership scoping through BusinessContext and the refusal of unregistered kinds; the Admin / Moderation and Business / Workflow surfaces are audited again with S3-T11. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -270,7 +271,7 @@ Remaining assumptions: None. An unresolved direct Class B decision component tha
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -303,4 +304,4 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | Documentation affected | As fixed by the scope freeze (supersession rule; OQ-09, OQ-52, OQ-44b-MOD answers) |
 
 [spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../../decision-gate-template.md>

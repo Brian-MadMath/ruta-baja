@@ -887,7 +887,7 @@ Per-admin revocable, scoped, expiring tokens ([SPEC][spec] L308). Mechanism and 
 | Deletion ledger / journal table | OQ-41 unresolved |
 | Slug redirect table | OQ-10 unresolved |
 | Database tables for cache, sessions, queues | Redis (L30, L293) |
-| SQLite schema or fallback | Prohibited (P-D5) |
+| SQLite schema or production fallback | Not created: PostgreSQL is the only production database (P-D5). Under D49 the same migrations also run on SQLite in-memory for agent tests, with PostgreSQL-only DDL driver-guarded; that is a test execution path, not a second schema |
 | Booking inventory | Phase 1 exclusion (L150) |
 
 Where a capability needs persistence that is undecided (slug redirects, deletion replay, MCP tokens, magic-link tokens), the requirement is recorded with its OQ and no table is defined.

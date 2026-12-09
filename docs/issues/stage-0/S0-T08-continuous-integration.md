@@ -17,15 +17,15 @@
 | Specification approval status | Draft |
 | Activation decision (CI only) | Not applicable — mandatory implementation (this "CI" field refers to conditional implementation, not continuous integration) |
 | Affected panels | None |
-| Affected application areas and layers | CI pipeline configuration for the platform approved under OQ-03, per-job service definitions for PostgreSQL (with PostGIS, pgvector and unaccent) and Redis, CI secret and variable configuration, the job steps running Pint, Larastan, Pest and the applicable `composer audit` |
+| Affected application areas and layers | CI pipeline configuration for the platform approved under OQ-03, the PHP 8.3 runtime with `pdo_sqlite`, the SQLite in-memory and in-process-driver test environment, CI secret and variable configuration, the job steps running Pint, Larastan, Pest and the applicable `composer audit` |
 
 ## Objective and context
 
-- **Desired outcome:** every change on the repository's integration branches runs a CI pipeline on the approved platform in which each job provisions its own disposable PostgreSQL (with the required extensions) and Redis services, runs the S0-T06 harness preflight, and executes Pint, Larastan, Pest and the applicable `composer audit`; the pipeline fails on any failure, never falls back to SQLite, never requires licensed Blueprint, keeps CI credentials separate from every other environment, and deploys nothing. Actual CI-run evidence demonstrates this.
+- **Desired outcome:** every change on the repository's integration branches runs a CI pipeline on the approved platform in which each job runs on PHP 8.3 with SQLite in-memory and in-process drivers, runs the S0-T06 effective-configuration preflight, and executes Pint, Larastan, Pest and the applicable `composer audit`; CI never contacts PostgreSQL or Redis (D49) and PostgreSQL-specific tests are reported as skipped; the pipeline fails on any failure, never requires licensed Blueprint, keeps CI credentials separate from every other environment, and deploys nothing. Actual CI-run evidence demonstrates this.
 - **Relevant existing architecture:** [local-environment.md §5](../../development/local-environment.md#5-environment-separation-and-isolation) (CI isolation row) and [§7](../../development/local-environment.md#7-preflight-before-migrations-or-integration-tests); [testing-and-quality-gates.md §5](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules); [infrastructure-and-integrations.md §3](../../architecture/infrastructure-and-integrations.md#3-runtime-stack-and-dependency-status) (Blueprint does not block CI).
-- **Source authority:** [SPEC][spec] §18 L386 (Stage 0 includes CI), §1 L35 (Pest, Larastan, Pint; integration tests on real PostgreSQL), L380 (`composer audit`); [TPL][tpl] C7 (CI uses isolated PostgreSQL and Redis; SQLite prohibited), C6 (credentials).
-- **Behaviour that must be preserved:** the S0-T06 harness contract (preflight fails closed; no weakening of tests); the S0-T03 and S0-T04 service requirements; the absence of any deployment pipeline in Stage 0.
-- **Applicable approved decisions:** P-D5 (PostgreSQL and Redis only), PRE-001 (TPL C6, C7), A-06 and P-D25 (Blueprint never blocks CI).
+- **Source authority:** [SPEC][spec] §18 L386 (Stage 0 includes CI), §1 L35 (Pest, Larastan, Pint; integration tests on real PostgreSQL — satisfied by the operator's manual checks under D49), L380 (`composer audit`); [TPL][tpl] C7 (CI on PHP 8.3 with SQLite in-memory and in-process drivers), C6 (credentials).
+- **Behaviour that must be preserved:** the S0-T06 harness contract (preflight fails closed; no weakening of tests; pgsql-only tests skip, never pass falsely); the S0-T03 and S0-T04 production service requirements, verified manually by the operator rather than in CI; the absence of any deployment pipeline in Stage 0.
+- **Applicable approved decisions:** P-D5 (PostgreSQL and Redis in production), PRE-001 (TPL C6, C7), A-06 and P-D25 (Blueprint never blocks CI), D49 ([decision-traceability.md §9.1](../../decisions/decision-traceability.md#91-updated-decision-gate-guidelines-d49)).
 
 ## Dependencies and readiness
 
@@ -44,7 +44,7 @@
 | Prerequisite changes present in the authorized base | S0-T06 (and through it S0-T02…S0-T05) must be accepted and present in the actual authorized implementation base; confirmed at intake, never assumed |
 | Inherited blockers | Blocked by inheritance while S0-T06 is not accepted and integrated |
 
-**OQ-03 detail.** Invariant: CI uses isolated PostgreSQL and Redis; never SQLite. Unresolved component: the CI platform. Required future evidence: the operator's recorded platform decision before Ready, then a real CI run on that platform. Boundary pending the decision: no platform-specific configuration is written and the issue cannot become Ready.
+**OQ-03 detail.** Invariant (as updated by D49): automated CI runs on PHP 8.3 with SQLite in-memory and in-process drivers and never contacts PostgreSQL or Redis; PostgreSQL and Redis behaviour stays an operator manual check. Unresolved component: the CI platform. Required future evidence: the operator's recorded platform decision before Ready, then a real CI run on that platform. Boundary pending the decision: no platform-specific configuration is written and the issue cannot become Ready.
 
 A documented dependency is not a satisfied dependency.
 
@@ -52,8 +52,8 @@ A documented dependency is not a satisfied dependency.
 
 - **Included:**
   - Pipeline configuration on the OQ-03 platform, triggered on the repository's integration changes as the scope freeze defines.
-  - Per-job disposable PostgreSQL with PostGIS, pgvector and unaccent, and per-job disposable Redis, created and destroyed with the job.
-  - Job steps: dependency install from the lockfile, the S0-T06 preflight, Pint (check mode), Larastan, Pest (all suites including PostgreSQL and Redis integration), and `composer audit` where applicable.
+  - A PHP 8.3 runtime with `pdo_sqlite`; no database or cache service is defined for any job.
+  - Job steps: dependency install from the lockfile, the S0-T06 preflight, Pint (check mode), Larastan, Pest (all suites on SQLite in-memory with in-process drivers; pgsql-only tests reported as skipped), and `composer audit` where applicable.
   - CI-scoped credentials and variables, separate from development, staging and production.
   - Failure semantics: any step failure, audit advisory policy breach or preflight failure fails the pipeline.
 - **Explicitly excluded:**
@@ -71,11 +71,11 @@ A documented dependency is not a satisfied dependency.
 | ID | Requirement | Source |
 | --- | --- | --- |
 | FR-01 | CI runs on the platform approved under OQ-03; no platform-specific configuration exists before that decision | OQ-03; [SPEC][spec] L386 |
-| FR-02 | Each job provisions its own disposable PostgreSQL service providing PostGIS, `vector` and unaccent, and its own disposable Redis service; no service, volume or credential is shared between jobs or with any other environment | [TPL][tpl] C7 items 4–7; [local-environment.md §5](../../development/local-environment.md#5-environment-separation-and-isolation) |
-| FR-03 | Each service-dependent job runs the S0-T06 preflight before migrations or tests and fails when it fails | [local-environment.md §7](../../development/local-environment.md#7-preflight-before-migrations-or-integration-tests) |
+| FR-02 | Each job runs on PHP 8.3 with SQLite in-memory and in-process drivers; no job defines or reaches a PostgreSQL, Redis or other database or cache service, and no credential is shared with any other environment | [TPL][tpl] C7; D49; [local-environment.md §5](../../development/local-environment.md#5-environment-separation-and-isolation) |
+| FR-03 | Each test job runs the S0-T06 preflight before migrations or tests and fails when it fails | [local-environment.md §7](../../development/local-environment.md#7-preflight-before-migrations-or-integration-tests) |
 | FR-04 | The pipeline runs Pint in check mode, Larastan and the full Pest suite, and fails on any non-zero result | [SPEC][spec] L35 |
 | FR-05 | The pipeline runs `composer audit` against the committed lockfile and fails or reports according to the policy the scope freeze records; it never ignores an advisory silently | [SPEC][spec] L380; VER-01 |
-| FR-06 | No CI job configures SQLite or an in-memory database, and the pipeline has no fallback path when PostgreSQL or Redis is unavailable — it fails | P-D5; [TPL][tpl] C7 items 3, 16 |
+| FR-06 | CI reports PostgreSQL-specific tests as skipped and never presents a CI pass as PostgreSQL or Redis evidence; the manual (PostgreSQL) and manual (Redis) checks remain the operator's | [TPL][tpl] C7; D49 |
 | FR-07 | CI secrets and variables are scoped to CI, never reuse development, staging or production credentials, and are never echoed in logs | [TPL][tpl] C6 |
 | FR-08 | No step requires `filament/blueprint` or licensed credentials, and the pipeline succeeds with Blueprint absent | OQ-04 invariant; A-06 |
 | FR-09 | The pipeline contains no deployment, release or publishing step | [Stage 0 plan §3](../../plans/stage-0-foundation.md#3-delivered-capabilities-and-exclusions) |
@@ -86,7 +86,7 @@ After approval, identifiers are never renumbered or reused; a retired requiremen
 
 ### Database and migrations
 
-CI runs the application's migrations against the per-job disposable PostgreSQL only, after the preflight. The PostgreSQL service image or setup must provide the extensions S0-T03 requires at the version decided under OQ-01; the exact image is chosen at intake against that decision.
+CI runs the application's migrations on SQLite in-memory only, after the preflight; the driver guards of S0-T03 and later issues keep PostgreSQL-only DDL out of the SQLite run. CI defines no PostgreSQL service; the production PostgreSQL schema is verified by the operator's manual checks.
 
 ### Models and casts
 
@@ -140,10 +140,10 @@ Not applicable — no user-facing text.
 ## Ordered implementation tasks
 
 1. Confirm at intake that OQ-03 is decided and that S0-T06 is integrated.
-2. Define per-job disposable PostgreSQL (with extensions) and Redis services (FR-02).
+2. Configure the PHP 8.3 runtime with `pdo_sqlite` and the SQLite in-memory test environment, with no service definitions (FR-02).
 3. Configure CI-scoped variables and secrets without values in the repository (FR-07).
 4. Add install, preflight, Pint, Larastan, Pest and audit steps with fail-on-error semantics (FR-03, FR-04, FR-05).
-5. Confirm absence of SQLite, Blueprint and deployment steps (FR-06, FR-08, FR-09).
+5. Confirm the absence of database or cache services, Blueprint and deployment steps, and that pgsql-only tests report as skipped (FR-02, FR-06, FR-08, FR-09).
 6. Trigger, through an operator-authorized action, a passing run and a deliberately failing run; collect evidence (FR-01…FR-09).
 
 Tasks describe outcomes in prerequisite order; they do not prescribe an algorithm that has not been approved.
@@ -152,12 +152,12 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 
 | ID | Observable expected result | Verification method | Required evidence | References |
 | --- | --- | --- | --- | --- |
-| AC-01 | A real pipeline run on the OQ-03 platform completes successfully for the integrated Stage 0 baseline | Operator-authorized CI run, compared with the recorded OQ-03 decision | The OQ-03 decision reference and the platform identity the run reports, shown to match; the actual execution environment the platform reports (runner type and image); per-job disposable PostgreSQL and Redis service identity and isolation from the preflight output (redacted); the run identifier, job list, step outcomes and overall workflow result. Nothing is recorded before a real run exists | FR-01, FR-02, FR-04 |
-| AC-02 | Each job's PostgreSQL and Redis are created for that job only, and PostgreSQL reports PostGIS, `vector` and unaccent available | CI configuration review; preflight output in the run log | Configuration excerpt; redacted preflight output | FR-02, FR-03; VER-04 |
-| AC-03 | A run with the preflight deliberately pointed at an unexpected database fails before any migration or test | Deliberately failing CI run on a scratch branch the operator authorizes | Failed run log | FR-03 |
+| AC-01 | A real pipeline run on the OQ-03 platform completes successfully for the integrated Stage 0 baseline | Operator-authorized CI run, compared with the recorded OQ-03 decision | The OQ-03 decision reference and the platform identity the run reports, shown to match; the actual execution environment the platform reports (runner type and image); the PHP version and the effective SQLite in-memory and in-process-driver configuration from the preflight output; the run identifier, job list, step outcomes and overall workflow result. Nothing is recorded before a real run exists | FR-01, FR-02, FR-04 |
+| AC-02 | Each job runs on PHP 8.3 with SQLite in-memory and in-process drivers, and no job defines or contacts a PostgreSQL, Redis or other server | CI configuration review; preflight output in the run log | Configuration excerpt; preflight output | FR-02, FR-03; VER-04 (automated part) |
+| AC-03 | A run with the test configuration deliberately pointed at a server database or Redis store fails in the preflight before any connection, migration or test | Deliberately failing CI run on a scratch branch the operator authorizes | Failed run log | FR-03 |
 | AC-04 | A deliberately introduced Pint violation (or failing test) fails the pipeline | Deliberately failing CI run | Failed run log | FR-04 |
 | AC-05 | The audit step runs against the committed lockfile and its result is visible in the log | Run log inspection | Audit output | FR-05; VER-01 |
-| AC-06 | No SQLite or in-memory database appears in CI configuration, and a run with the PostgreSQL service removed fails instead of falling back | Configuration search; deliberately failing run | Search output; failed run log | FR-06 |
+| AC-06 | The run log reports the pgsql-only tests as skipped, and no CI output is presented as PostgreSQL or Redis evidence | Run log inspection | Log excerpt showing the skips | FR-06 |
 | AC-07 | CI secrets are platform-scoped, distinct from other environments, and masked; no credential appears in logs or artefacts | Secret-configuration review; log review | Variable names list; log excerpt showing masking | FR-07 |
 | AC-08 | The pipeline succeeds without `filament/blueprint` installed | Run log and lockfile/CI review | Run evidence; absence of Blueprint steps | FR-08 |
 | AC-09 | The pipeline contains no deployment, release or publishing step | Configuration review | Configuration excerpt | FR-09 |
@@ -172,20 +172,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | no | No new application logic; CI runs the existing suites |
 | Architecture tests | no | None written here; CI executes S0-T06's suite (AC-01) |
-| Feature tests | no | None written here |
-| PostgreSQL integration | yes | Proves per-job disposable PostgreSQL with required extensions and fail-closed behaviour in CI (AC-02, AC-03, AC-06) |
-| Redis integration | yes | Proves per-job disposable Redis and its isolation in CI (AC-02); VER-04 |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | no | None written here; CI executes the suites on that environment and proves the fail-closed preflight (AC-02, AC-03) |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | no | None written here; CI reports them as skipped (AC-06) |
+| Manual PostgreSQL verification (operator, after cherry-pick) | no | CI touches no PostgreSQL; the S0-T03 and S0-T06 manual checks are run outside CI |
+| Manual Redis verification (operator, after cherry-pick) | no | CI touches no Redis; the S0-T04 and S0-T06 manual checks are run outside CI |
 | Filament / Livewire | no | No component exists |
 | Concurrency | no | No concurrent behaviour |
 | External integration fakes | no | No external integration beyond the CI platform |
 | Authorized sandbox | no | Not applicable |
-| Manual verification | yes | Configuration, secret and log review (AC-07, AC-09) |
+| Other manual verification | yes | Configuration, secret and log review (AC-07, AC-09); the operator-authorized runs (AC-01, AC-03, AC-04) |
 | Accessibility | no | No UI |
 | Dependency acceptance | yes | `composer audit` in CI (AC-05) |
 | Filament Blueprint | not required | No Filament resource; CI must work without Blueprint (AC-08) |
 | Security audit | not required | Standard tier; no authorization, panel access or tenancy surface. Secret handling is verified by AC-07 |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -196,7 +197,7 @@ Not applicable — not an evaluation.
 | Reference | Class | Resolution point | Mitigation |
 | --- | --- | --- | --- |
 | OQ-03 | B | Ready: S0-T08 | No platform-specific configuration before the decision |
-| OQ-01 (consumed) | B | Ready: S0-T03 | CI PostgreSQL service matches the approved version and extensions |
+| OQ-01 (consumed) | B | Ready: S0-T03 | Not used by CI under D49; the PostgreSQL version is verified manually by the operator |
 | RISK-02 | — | — | CI never depends on Blueprint |
 
 Remaining assumptions: None. An unresolved direct Class B decision component that the register assigns to this issue blocks its readiness until its resolution point. This specification settles no decision.
@@ -205,10 +206,10 @@ Remaining assumptions: None. An unresolved direct Class B decision component tha
 
 | Topic | Requirement or Not applicable |
 | --- | --- |
-| Migration ordering | Migrations run only inside per-job disposable services |
+| Migration ordering | Migrations run only on the job's SQLite in-memory database |
 | Additive changes | CI configuration files only |
 | Backfills | Not applicable |
-| Data integrity | Per-job data is destroyed with the job |
+| Data integrity | The in-memory database disappears with the job process |
 | Environment and configuration | CI variables are created in the platform's secret store by the operator; only their names are documented |
 | Cache and configuration refresh | Dependency caches keyed on lockfiles |
 | Workers and scheduler | Not applicable |
@@ -218,7 +219,7 @@ Remaining assumptions: None. An unresolved direct Class B decision component tha
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -244,4 +245,4 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | Documentation affected | CI notes, as fixed by the scope freeze |
 
 [spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../../decision-gate-template.md>

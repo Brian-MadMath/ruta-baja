@@ -129,12 +129,12 @@ A required package is never silently replaced by native code or an alternative p
 
 **Contract** ([SPEC][spec] L340, L380; [TPL][tpl] C5):
 
-1. Resolve **stable** versions with PHP 8.4 and the approved target constraints in a **disposable project** (L380); pin tested stable versions in `composer.lock`; install incrementally (L340).
+1. Resolve **stable** versions with PHP 8.3 — the minimum supported version and the only agent test version (D49; supersedes the PHP 8.4 of SPEC L29 and L380) — and the approved target constraints in a **disposable project** (L380); pin tested stable versions in `composer.lock`; install incrementally (L340). The `php` constraint in `composer.json` must allow 8.3, and a package whose resolved version requires PHP 8.4+ is rejected or held, never forced.
 2. Never force compatibility with a development branch.
 3. Review maintainer activity, licence, transitive dependencies, upstream migrations and sensitive actions.
 4. Verify the installed APIs against installed source (or version-aware Boost documentation), never from memory.
 5. Use `composer why-not` where a constraint conflicts; run `composer audit` at each acceptance point and at S7-T04.
-6. Run the applicable PostgreSQL and Redis integration tests on isolated services (never SQLite).
+6. Run the applicable automated tests on PHP 8.3 with SQLite in-memory and in-process drivers; package behaviour that depends on PostgreSQL or Redis (package migrations, extensions, queues, cache, sessions) is listed as manual (PostgreSQL) or manual (Redis) checks that the operator runs after cherry-picking (D49). SQLite results are never presented as PostgreSQL or Redis compatibility evidence (SPEC L380).
 7. Inspect installer scripts before running them; never run them blindly.
 8. Enable analytics, authentication and security capabilities one at a time behind approved feature flags (OQ-38).
 9. Reject abandoned, unsafe or incompatible packages; escalate any material substitution as a decision.
@@ -167,4 +167,4 @@ From [SPEC][spec] L423: Watchdog v5 security controls and retention; exact packa
 [local-environment.md](local-environment.md) · [testing-and-quality-gates.md](testing-and-quality-gates.md) · [infrastructure-and-integrations.md](../architecture/infrastructure-and-integrations.md) · [decision-traceability.md](../decisions/decision-traceability.md)
 
 [spec]: <../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../decision-gate-template.md>

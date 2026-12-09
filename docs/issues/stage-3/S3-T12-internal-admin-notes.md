@@ -40,7 +40,7 @@
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-09 (comments package source review), VER-02 (upstream migration review), VER-11 (manual accessibility of the notes UI) |
-| Other readiness prerequisites | An explicitly authorized implementation environment with isolated, disposable PostgreSQL and Redis verified per C7; Blueprint planning available or an explicitly approved alternative (P-D25, OQ-04) |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks; Blueprint planning available or an explicitly approved alternative (P-D25, OQ-04) |
 | Prerequisite changes present in the authorized base | [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md), [S2-T07](../stage-2/S2-T07-business-profiles.md), [S2-T08](../stage-2/S2-T08-places.md), [S2-T09](../stage-2/S2-T09-experiences.md), [S2-T10](../stage-2/S2-T10-events-and-occurrences.md), [S2-T11](../stage-2/S2-T11-offers.md) and S3-T02 (`docs/issues/stage-3/S3-T02-field-auditing-and-log-surfaces.md`) accepted and integrated in the authorized base; to be confirmed at intake |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -177,7 +177,7 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | --- | --- | --- | --- | --- |
 | AC-01 | A source review record for `happenv-com/filament-comments` exists before installation, covering code, maintenance, licence, migrations and sensitive actions, with its adoption decision | Documentation review | Review record and decision reference | FR-01; VER-09 |
 | AC-02 | `composer.lock` and `composer.json` contain no `parallax/filament-comments` | Lockfile inspection | Search output | FR-02 |
-| AC-03 | The migrated `comments` table shows the upstream columns plus exactly the three extension columns; a row with only one approval field set is rejected by the database | PostgreSQL schema inspection and constraint test | Schema listing; constraint violation output | FR-03 |
+| AC-03 | The migrated `comments` table shows the upstream columns plus exactly the three extension columns; a row with only one approval field set is rejected by the database | Automated (PHP 8.3, SQLite in-memory): migration review and constraint test. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the migrations on an empty verification database and inspect the definitions (`\d+`, `pg_constraint`, `pg_indexes`); inside a rolled-back transaction, write each invalid value the criterion lists directly with SQL, then one valid value; expected: every column, nullability, default, CHECK, FK and index matches data-model.md (and each application-owned identity column matches the OQ-55h decision record where the criterion names it); each invalid write fails with a CHECK or NOT NULL violation (SQLSTATE 23514 or 23502) and the valid value is accepted; evidence: redacted schema listing, redacted psql transcript | Schema listing; constraint violation output; operator-recorded redacted schema listing, redacted psql transcript | FR-03 |
 | AC-04 | An admin with notes permission sees and adds notes on each of the five subject types; a business user, a traveler and an admin without the permission are refused on the component, its Livewire calls and direct routes; the Business panel view of the same record shows no note | Filament and HTTP feature tests | Test output per actor and panel | FR-04; L204 |
 | AC-05 | `PublishedCatalog` reads, Business-panel relation lists and any business-facing export of a record with notes contain no note content | Feature tests over the read paths available in the integrated base | Test output | FR-04; L264 |
 | AC-06 | A note containing raw HTML and a `javascript:` link renders without the HTML or the unsafe link | Unit or feature test | Rendered output | FR-05 |
@@ -199,20 +199,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | yes | Approval predicate and sanitization rules (AC-07, AC-09) |
 | Architecture tests | yes | Note components register only in the Admin panel; actions own all writes |
-| Feature tests | yes | Authorization per actor and panel, self-approval refusal, invalidation, withdrawal (AC-04, AC-05, AC-08, AC-10, AC-11) |
-| PostgreSQL integration | yes | Extension-column constraints, FK and transactional atomicity on an isolated disposable PostgreSQL service verified per C7 (AC-03, AC-12) |
-| Redis integration | yes | Sessions and permission cache Redis-backed; authorization tests run against C7-verified disposable Redis |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | yes | Authorization per actor and panel, self-approval refusal, invalidation, withdrawal (AC-04, AC-05, AC-08, AC-10, AC-11) |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | yes | The PostgreSQL-only behaviour below is covered by tests in the suite that skip on SQLite; portable behaviour is proved by the automated tests |
+| Manual PostgreSQL verification (operator, after cherry-pick) | yes | Extension-column constraints, FK and transactional atomicity on real PostgreSQL by the operator (AC-03, AC-12) |
+| Manual Redis verification (operator, after cherry-pick) | yes | Sessions and permission cache Redis-backed; authorization tests run on real Redis by the operator. Automated tests use the in-process drivers, with failing fakes for fail-closed paths |
 | Filament / Livewire | yes | Component rendering and forced Livewire calls (AC-04, AC-08) |
-| Concurrency | yes | An edit racing an approve-for-AI must not leave an approval on unreviewed content; proven with concurrent transactions (AC-10) |
+| Concurrency | yes | An edit racing an approve-for-AI must not leave an approval on unreviewed content; proven with concurrent transactions (AC-10). Automated: sequential and guard tests on SQLite; Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the described operations from two database sessions with interleaved transactions (both begin, both act, then commit in turn); expected: the stated end state with no partial, lost or duplicated rows; evidence: interleaving transcript and final rows |
 | External integration fakes | no | No external integration |
 | Authorized sandbox | no | No provider involved |
-| Manual verification | yes | VER-09 source review record and accessibility checks (AC-01, AC-13) |
+| Other manual verification | yes | VER-09 source review record and accessibility checks (AC-01, AC-13) |
 | Accessibility | yes | VER-11 (AC-13) |
 | Dependency acceptance | yes | Package acceptance procedure, `composer audit`, migration review (AC-01, AC-02; VER-02, VER-09) |
-| Filament Blueprint | required | Substantive Admin components and actions on five resources; if Blueprint cannot run, an explicitly approved alternative is required before acceptance (P-D25) |
-| Security audit | required | High-risk admin-only data: note access across Admin, Business and Account panels, `Comment` policy, approve-for-AI action, sanitization and projection boundary |
+| Filament Blueprint | required | Substantive Admin components and actions on five resources; if Blueprint cannot run, an explicitly approved alternative is required before acceptance (P-D25). Large UI work under D49: a separate read-only Blueprint prompt |
+| Security audit | required | High-risk admin-only data: note access across Admin, Business and Account panels, `Comment` policy, approve-for-AI action, sanitization and projection boundary. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -247,7 +248,7 @@ Remaining assumptions: None. An unresolved direct Class B decision component tha
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -277,4 +278,4 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | Documentation affected | Compatibility register row for the comments package |
 
 [spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../../decision-gate-template.md>

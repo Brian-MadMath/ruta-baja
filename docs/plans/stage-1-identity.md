@@ -103,7 +103,7 @@ Optional edge **S1-T11 → S1-T14** applies only if OQ-45 establishes that regis
 
 | Category | Requirement |
 | --- | --- |
-| Environments | Disposable PostgreSQL and Redis (TPL C7) |
+| Environments | Automated: PHP 8.3, SQLite in-memory, in-process drivers (TPL C7, D49). Manual: operator PostgreSQL and Redis checks after cherry-picking |
 | Deferred verification | VER-05 and VER-17 (S1-T02), VER-14 (S1-T15), VER-15 (S1-T10, S1-T14), VER-16 (S1-T06), VER-02 for package migrations |
 | Acceptance-only | OQ-32 (S1-T06, Class C) |
 

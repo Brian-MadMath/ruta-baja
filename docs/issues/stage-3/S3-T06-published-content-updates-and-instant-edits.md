@@ -40,7 +40,7 @@
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-11 (manual accessibility of update, diff and instant-edit surfaces) |
-| Other readiness prerequisites | An explicitly authorized implementation environment with isolated, disposable PostgreSQL and Redis verified per C7 |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | S3-T05 and S3-T11 (and transitively the Stage 3 foundations) accepted and integrated in the authorized base; to be confirmed at intake |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -177,16 +177,16 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | AC-02 | A payload with a non-allowlisted key, a file URL or traveler data is refused; targeting another business's record by forged ID is refused | Feature tests incl. Livewire | Test output | FR-02 |
 | AC-03 | While the update is pending, `PublishedCatalog` returns the unchanged live record and media; the business view shows the live data and the pending diff | Workflow and feature test | Test output | FR-03; L184 |
 | AC-04 | A submitted update cannot be edited; withdrawal and resubmission work | Workflow test | Test output | FR-04 |
-| AC-05 | After another approved change advanced `content_version`, approving the older request fails as stale, writes nothing and leaves the newer live values intact | Concurrency test on disposable PostgreSQL | Test output | FR-05; L180 |
-| AC-06 | An instant edit made while an update is pending is neither lost nor overwritten: while no exception is approved, the update's approval is rejected on the mismatch and the instant-edited value stays; only if the S2-T06 decision selects an availability-only exception is the success case tested, with the instant-edited value surviving | Concurrency test against the decided OQ-56 rule (strict case always; exception case only if selected) | Test output | FR-06, FR-10; OQ-56 |
+| AC-05 | After another approved change advanced `content_version`, approving the older request fails as stale, writes nothing and leaves the newer live values intact | Automated (PHP 8.3, SQLite in-memory): sequential guard test. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the competing operations from two database sessions with interleaved transactions (both begin, both act, then commit in turn); seed the listed fixtures on the verification database and run the read or approval the criterion describes; expected: the invariant stated in the criterion holds: one operation commits and the other blocks, fails or is rejected as stale, with no partial state; results match the criterion under PostgreSQL query semantics (time zones, JSON, soft-delete scopes, version comparison); evidence: interleaving transcript and final rows, redacted query output | Test output; operator-recorded interleaving transcript and final rows, redacted query output | FR-05; L180 |
+| AC-06 | An instant edit made while an update is pending is neither lost nor overwritten: while no exception is approved, the update's approval is rejected on the mismatch and the instant-edited value stays; only if the S2-T06 decision selects an availability-only exception is the success case tested, with the instant-edited value surviving | Automated (PHP 8.3, SQLite in-memory): sequential guard test against the decided OQ-56 rule (strict case always; exception case only if selected). Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the competing operations from two database sessions with interleaved transactions (both begin, both act, then commit in turn); expected: the invariant stated in the criterion holds: one operation commits and the other blocks, fails or is rejected as stale, with no partial state; evidence: interleaving transcript and final rows | Test output; operator-recorded interleaving transcript and final rows | FR-06, FR-10; OQ-56 |
 | AC-07 | A successful approval applies only the request's explicit fields, advances `content_version` and writes activity, audits and one `content.updated` row in one commit; a forced rollback leaves none | Workflow and rollback tests | Test output | FR-07 |
 | AC-08 | A rejected update leaves the live row, slug, URL, published media and eligibility unchanged and promotes no staged media | Workflow test | Test output; HTTP response for the live URL | FR-08; L184 |
 | AC-09 | Instant edits succeed for each allowlisted field and are refused for any other field, for another business and for a non-approved business | Feature tests | Test output | FR-09 |
-| AC-10 | Two different update requests approved concurrently against the same base cannot both apply; approvals sharing media cannot both promote it | Concurrency tests | Test output | FR-11 |
+| AC-10 | Two different update requests approved concurrently against the same base cannot both apply; approvals sharing media cannot both promote it | Automated (PHP 8.3, SQLite in-memory): sequential guard tests. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the competing operations from two database sessions with interleaved transactions (both begin, both act, then commit in turn); expected: the invariant stated in the criterion holds: one operation commits and the other blocks, fails or is rejected as stale, with no partial state; evidence: interleaving transcript and final rows | Test output; operator-recorded interleaving transcript and final rows | FR-11 |
 | AC-11 | An approval with unready replacement media fails; after a successful approval a forced CDN consumer failure does not roll back and is recovered | Workflow and outbox recovery tests | Test output | FR-12 |
 | AC-12 | Unauthorized users are refused on direct route, Livewire and bulk invocations; the submitter cannot approve their own update | Filament / Livewire feature tests | Test output | FR-13; L176 |
 | AC-13 | Diff, update and instant-edit surfaces pass keyboard, focus, screen-reader and text-state checks | Manual accessibility verification | Checklist results | FR-13; VER-11 |
-| AC-14 | With an update pending on a published record, suspending the owning business through the S3-T04 service makes `PublishedCatalog` stop returning the live record at once; separately, a test fixture that sets the record to a non-published or soft-deleted state directly has the same effect (the unpublish action itself is verified by S3-T13); the pending request does not restore eligibility in either case | Workflow test on disposable PostgreSQL | Test output | FR-14 |
+| AC-14 | With an update pending on a published record, suspending the owning business through the S3-T04 service makes `PublishedCatalog` stop returning the live record at once; separately, a test fixture that sets the record to a non-published or soft-deleted state directly has the same effect (the unpublish action itself is verified by S3-T13); the pending request does not restore eligibility in either case | Automated (PHP 8.3, SQLite in-memory): workflow test. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: seed the listed fixtures on the verification database and run the read or approval the criterion describes; expected: results match the criterion under PostgreSQL query semantics (time zones, JSON, soft-delete scopes, version comparison); evidence: redacted query output | Test output; operator-recorded redacted query output | FR-14 |
 
 A retired criterion stays listed and is marked **Retired**; its identifier is never reused.
 
@@ -198,20 +198,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | yes | Allowlist and payload validation, stale-version decision (AC-02, AC-05) |
 | Architecture tests | yes | Instant edits and approvals only through actions |
-| Feature tests | yes | Ownership, forged IDs, self-review (AC-02, AC-09, AC-12) |
-| PostgreSQL integration | yes | Atomic approval with activity, audits and outbox; rollback (AC-07); independent eligibility removal while an update is pending (AC-14); on C7 disposable PostgreSQL |
-| Redis integration | yes | Queue-dispatched post-commit recovery (AC-11) on C7 disposable Redis |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | yes | Ownership, forged IDs, self-review (AC-02, AC-09, AC-12) |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | yes | The PostgreSQL-only behaviour below is covered by tests in the suite that skip on SQLite; portable behaviour is proved by the automated tests |
+| Manual PostgreSQL verification (operator, after cherry-pick) | yes | Atomic approval with activity, audits and outbox; rollback (AC-07); independent eligibility removal while an update is pending (AC-14); on real PostgreSQL by the operator |
+| Manual Redis verification (operator, after cherry-pick) | yes | Queue-dispatched post-commit recovery (AC-11) on real Redis by the operator. Automated tests use the in-process drivers, with failing fakes for fail-closed paths |
 | Filament / Livewire | yes | Action and diff surfaces (AC-12) |
-| Concurrency | yes | Stale approvals, instant edits during pending updates, competing approvals, shared media (AC-05, AC-06, AC-10) |
+| Concurrency | yes | Stale approvals, instant edits during pending updates, competing approvals, shared media (AC-05, AC-06, AC-10). Automated: sequential and guard tests on SQLite; Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the described operations from two database sessions with interleaved transactions (both begin, both act, then commit in turn); expected: the stated end state with no partial, lost or duplicated rows; evidence: interleaving transcript and final rows |
 | External integration fakes | yes | Storage, CDN, notifications (AC-11) |
 | Authorized sandbox | no | Real storage verification is S3-T09's |
-| Manual verification | yes | Accessibility (AC-13) |
+| Other manual verification | yes | Accessibility (AC-13) |
 | Accessibility | yes | VER-11 (AC-13) |
 | Dependency acceptance | no | No new package |
-| Filament Blueprint | required | Substantive Business update/instant-edit forms and Admin diff actions; P-D25 alternative if it cannot run |
-| Security audit | required | High-risk: audit Business update and instant-edit actions, Admin update approval and rejection, self-review, allowlist enforcement and publication leakage |
+| Filament Blueprint | not required | Substantive Business update/instant-edit forms and Admin diff actions; P-D25 alternative if it cannot run. Under D49 this is not large UI work: the Blueprint guidelines apply during implementation and no separate Blueprint prompt runs |
+| Security audit | required | High-risk: audit Business update and instant-edit actions, Admin update approval and rejection, self-review, allowlist enforcement and publication leakage. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -246,7 +247,7 @@ Remaining assumptions: None. An unresolved direct Class B decision component tha
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -277,4 +278,4 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | Documentation affected | None expected beyond the per-model allowlist enumeration, as fixed by the scope freeze |
 
 [spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../../decision-gate-template.md>

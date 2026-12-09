@@ -40,7 +40,7 @@
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-15 (authentication-log privacy: no IP or user agent; approved redaction), VER-01, VER-02 (package acceptance and migration review), VER-11 (manual accessibility of the Admin log page) |
-| Other readiness prerequisites | Authorized isolated PostgreSQL and Redis |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | To be confirmed at intake: S1-T06…S1-T09 accepted and integrated |
 | Inherited blockers | Blocked by inheritance while any of S1-T06…S1-T09 is not accepted and integrated |
 
@@ -145,10 +145,10 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | ID | Observable expected result | Verification method | Required evidence | References |
 | --- | --- | --- | --- | --- |
 | AC-01 | For each allowed method and panel, a successful sign-in, a failed sign-in and a sign-out each produce exactly one entry with the correct outcome | Feature tests per method and panel | Results; entry listing | FR-01 |
-| AC-02 | No entry contains an IP address or user agent in any column or JSON property, including when requests carry them | Row inspection after the test run; schema review (VER-15) | Inspection record | FR-02 |
+| AC-02 | No entry contains an IP address or user agent in any column or JSON property, including when requests carry them | Automated (PHP 8.3, SQLite in-memory): row inspection on SQLite after the test run; schema review (VER-15) | Inspection record | FR-02 |
 | AC-03 | No entry contains a submitted password, token, link or OAuth code | Search of persisted entries after tests submitting known secret values | Search results | FR-03 |
 | AC-04 | An admin without the permission, a business user and a traveler cannot open the auth log, including by direct URL and Livewire request; no mutation action exists | Feature and Livewire tests | Results | FR-04 |
-| AC-05 | Entries older than the OQ-20a period are removed or anonymized by the approved mechanism, and newer entries remain | Test with controlled time on isolated PostgreSQL | Results | FR-05 |
+| AC-05 | Entries older than the OQ-20a period are removed or anonymized by the approved mechanism, and newer entries remain | Automated (PHP 8.3, SQLite in-memory): test with controlled time | Results | FR-05 |
 | AC-06 | With log writing forced to fail, a failed authentication stays failed and the failure is reported | Feature test with injected failure | Results; reported error | FR-06 |
 | AC-07 | A repository search finds no other authentication-log implementation | Code search | Search output | FR-07 |
 | AC-08 | The Admin log page passes the manual accessibility checks | Manual checks (VER-11) | Results | FR-04 |
@@ -163,20 +163,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | no | Behaviour depends on persistence and the auth flows |
 | Architecture tests | yes | Proves no code path writes authentication events outside the accepted package |
-| Feature tests | yes | Proves per-method recording, access restriction and failure handling (AC-01, AC-04, AC-06) |
-| PostgreSQL integration | yes | Proves privacy of persisted rows and retention behaviour on isolated disposable PostgreSQL (AC-02, AC-03, AC-05) |
-| Redis integration | no | The log is not stored in Redis; session behaviour is S1-T06's |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | yes | Proves per-method recording, access restriction and failure handling (AC-01, AC-04, AC-06) |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | yes | The PostgreSQL-only behaviour below is covered by tests in the suite that skip on SQLite; portable behaviour is proved by the automated tests |
+| Manual PostgreSQL verification (operator, after cherry-pick) | yes | Proves privacy of persisted rows and retention behaviour on real PostgreSQL by the operator (AC-02, AC-03, AC-05) |
+| Manual Redis verification (operator, after cherry-pick) | no | The log is not stored in Redis; session behaviour is S1-T06's |
 | Filament / Livewire | yes | Proves the read-only page and its Livewire requests are permission-guarded |
 | Concurrency | no | Appending entries has no shared-state race relevant to acceptance |
 | External integration fakes | yes | Google and mail fakes are reused to drive the method flows |
 | Authorized sandbox | no | Not required |
-| Manual verification | yes | Schema and configuration review for IP and user-agent exclusion (VER-15) |
+| Other manual verification | yes | Schema and configuration review for IP and user-agent exclusion (VER-15) |
 | Accessibility | yes | VER-11 checks of the Admin log page |
 | Dependency acceptance | yes | OQ-05c package (VER-01, VER-02) |
-| Filament Blueprint | required | An Admin read-only log page with table and filters is planned; read-only Blueprint planning after the scope freeze, or an explicitly approved P-D25 alternative |
-| Security audit | required | High-risk: Admin panel log access and the privacy boundary of authentication data across all three panels' flows |
+| Filament Blueprint | not required | An Admin read-only log page with table and filters is planned; read-only Blueprint planning after the scope freeze, or an explicitly approved P-D25 alternative. Under D49 this is not large UI work: the Blueprint guidelines apply during implementation and no separate Blueprint prompt runs |
+| Security audit | required | High-risk: Admin panel log access and the privacy boundary of authentication data across all three panels' flows. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -209,7 +210,7 @@ Remaining assumptions: None. An unresolved direct Class B decision component tha
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -234,4 +235,4 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | Documentation affected | [dependencies-and-compatibility.md](../../development/dependencies-and-compatibility.md), as fixed by the scope freeze |
 
 [spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../../decision-gate-template.md>

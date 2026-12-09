@@ -22,22 +22,22 @@ Owns the runtime stack contract, PostgreSQL and Redis responsibilities, queues a
 
 | Item | Expected | Decision / verification |
 | --- | --- | --- |
-| PHP | 8.4 | — |
+| PHP | 8.3 — minimum supported and only agent test version (D49; SPEC L29 states 8.4) | S0-T01, S0-T02 |
 | Laravel | 13.x | VER-01 |
 | Filament | 5.x | VER-01 |
 | Livewire, Tailwind | as resolved by Filament (expected 4.x) | VER-06 |
 | PostgreSQL | with PostGIS, pgvector, unaccent | Version OQ-01; extensions VER-03; NULLS NOT DISTINCT VER-13 |
-| Redis | — | Version/client OQ-02; test isolation VER-04 |
+| Redis | — | Version/client OQ-02; verification-environment isolation VER-04 |
 | CI | — | OQ-03 |
 | Boost / Blueprint | expected dev tools | OQ-04 |
 
-Dependency status codes from [SPEC][spec] §17 (V/T/H) are **documentation findings, not resolution results** (L340). No Composer resolution, `composer audit` or install has occurred (L423). Acceptance gates (L380): disposable-project resolution with PHP 8.4, `composer why-not`, `composer audit`, maintainer/licence/transitive/migration/sensitive-action review, tests on real PostgreSQL and Redis (never SQLite), no blind installer scripts, reject abandoned/unsafe packages, a native replacement that changes a decision needs approval, enable analytics/auth/security plugins one at a time behind feature flags. `parallax/filament-comments` must not be installed alongside `happenv-com/filament-comments` (L378).
+Dependency status codes from [SPEC][spec] §17 (V/T/H) are **documentation findings, not resolution results** (L340). No Composer resolution, `composer audit` or install has occurred (L423). Acceptance gates (L380): disposable-project resolution with PHP 8.3 (D49), `composer why-not`, `composer audit`, maintainer/licence/transitive/migration/sensitive-action review, verification on real PostgreSQL and Redis — performed by the operator's manual checks after cherry-picking, while agent tests run on SQLite in-memory and never count as PostgreSQL or Redis evidence (D49), no blind installer scripts, reject abandoned/unsafe packages, a native replacement that changes a decision needs approval, enable analytics/auth/security plugins one at a time behind feature flags. `parallax/filament-comments` must not be installed alongside `happenv-com/filament-comments` (L378).
 
 **Blueprint (A-06):** Filament Blueprint remains an expected development tool. Licensing or credential limits do not prevent unrelated dependency verification or CI setup. A mandatory tooling requirement is never waived silently; if Blueprint is unavailable, any alternative verification workflow needs an explicit operator decision before affected work is accepted (OQ-04). PRE-003 requires no Blueprint.
 
 ## 4. PostgreSQL
 
-System of record for all application and package tables, PostGIS geography, pgvector, tsvector/GIN full-text and the outbox. SQLite is prohibited (P-D5). Integration tests run on real, isolated PostgreSQL ([SPEC][spec] L35; TPL C7).
+System of record for all application and package tables, PostGIS geography, pgvector, tsvector/GIN full-text and the outbox. PostgreSQL is the only production database (P-D5). Agent tests run on SQLite in-memory with PostgreSQL-only DDL driver-guarded; PostgreSQL behaviour is verified manually by the operator on real PostgreSQL after cherry-picking ([SPEC][spec] L35; TPL C7; D49).
 
 ## 5. Redis
 
@@ -209,7 +209,7 @@ OQ-01, OQ-02, OQ-03, OQ-04, OQ-05a, OQ-05d, OQ-05e, OQ-11h, OQ-13, OQ-14a, OQ-20
 
 Related: [overview.md](overview.md) · [data-model.md](data-model.md) · [moderation-and-publication.md](moderation-and-publication.md) · [media-and-storage.md](media-and-storage.md) · [privacy-and-security.md](privacy-and-security.md) · [ai-search-and-mcp.md](ai-search-and-mcp.md) · [pwa-and-offline-storage.md](pwa-and-offline-storage.md)
 
-Sources: [SPEC][spec] Changes L12, L19; §1 L29–35; §12 L256–258; §14 L277–297; §15 L306–310; §17 L338–380; §18 L386, L392, L402–403; §19 L423; AG 9–12, AG 24–27, AG 40–43, AG 44–47; AD43. [TPL][tpl] C5, C7. P-D5, P-D15, P-D18–P-D20, P-D24, P-D25; A-01, A-05, A-06.
+Sources: [SPEC][spec] Changes L12, L19; §1 L29–35; §12 L256–258; §14 L277–297; §15 L306–310; §17 L338–380; §18 L386, L392, L402–403; §19 L423; AG 9–12, AG 24–27, AG 40–43, AG 44–47; AD43. [TPL][tpl] C5, C7 (current guidelines, D49). P-D5, P-D15, P-D18–P-D20, P-D24, P-D25; A-01, A-05, A-06.
 
 [spec]: <../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../decision-gate-template.md>

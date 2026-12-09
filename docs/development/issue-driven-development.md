@@ -60,12 +60,12 @@ Stage entry and issue readiness are separate. Entering a stage does **not** requ
 | **Planned** | The canonical specification exists | Approved |
 | *Specification approved* | The gate accepted the issue contract (a property of the specification, recorded at approval) | Ready |
 | **Ready** | Specification approved; own stage entry satisfied; every prerequisite accepted **and its required changes present in the actual authorized base** used to implement this issue; every direct readiness blocker resolved; implementation and verification environment authorized | A written specification |
-| **In progress** | A dedicated gate conversation and task worktree exist | — |
+| **In progress** | A dedicated gate conversation and the task's single worktree exist | — |
 | **In review** | Implementation, tests and diff submitted for gate verification | A commit |
 | **Accepted** | The gate accepted the implementation and its evidence | Integration into the target branch. An accepted commit that exists only on its own task worktree is not yet available to dependent issues |
-| **Done** | The operator integrated the accepted commits and completed the tracker lifecycle | Gate acceptance |
+| **Done** | The operator integrated the accepted commits, ran the issue's required manual PostgreSQL and Redis checks with passing results, and completed the tracker lifecycle | Gate acceptance |
 
-A written specification is not proof of readiness; a commit is not proof of acceptance; gate acceptance is not integration and not closing the external issue (TPL §7.1).
+A written specification is not proof of readiness; Ready is not implemented; implemented is not verified; a commit is not proof of acceptance; gate acceptance is not integration, not Done and not closing the external issue (TPL §7.1).
 
 ## 6. Conditional capabilities
 
@@ -86,23 +86,24 @@ Each independently implementable issue gets one gate conversation (TPL §6, §7.
 | Step | Contract |
 | --- | --- |
 | Intake | Identify planning ID, repository issue, specification path, stage, tier, and whether dependencies are satisfied; stop if not |
-| Discovery | Read-only prompt (TPL §8.1) when repository facts are needed; evidence with path, line range and redacted excerpt |
+| Discovery | Uncertain repository facts go into the prompt as numbered assumptions marked adapt if false or stop if false (TPL §2). A read-only discovery prompt (TPL §8.1) is used only when an operator decision depends on repository facts nobody can assume; evidence with path, line range and redacted excerpt |
 | Decisions | Product and scope decisions go to the operator in the decision format (TPL §3); the agent never chooses silently |
 | Decision log | Numbered and visible; approved decisions stay closed unless evidence contradicts them (TPL §4) |
-| Risk tier | Trivial, Standard or High-risk; when unsure, the higher tier (TPL §5) |
-| Scope freeze | Must change, must preserve, out of scope, acceptance criteria, tests, verification environment, documentation, Blueprint, security audit, database impact, planned commits, decision log (TPL §9) |
-| Blueprint | Read-only planning when the freeze requires it (TPL §8.5) |
-| Implementation prompt | Only after the freeze is approved; self-contained; includes the Standing Agent Contract (TPL §8.2) |
+| Risk tier | Trivial, Standard or High-risk; the lowest tier no High-risk trigger rules out, never lowered to avoid verification (TPL §5) |
+| Scope freeze | Must change, must preserve, out of scope, acceptance criteria, assumptions, proposed defaults, tests, automated verification (SQLite in-memory, PHP 8.3), manual PostgreSQL and Redis verification after cherry-pick, documentation, Blueprint, security audit, database impact, commit plan, decision log (TPL §9) |
+| Blueprint | A separate read-only Blueprint prompt only for large UI work (a new resource with several pages or relation managers, a new panel, a multi-screen flow) or when the operator asks; otherwise the agent applies the Blueprint guidelines while implementing (TPL §8.5) |
+| Implementation prompt | Standard and Trivial tiers: delivered with the scope freeze, and running it approves the freeze. High-risk: only after explicit operator approval, with sequencing and rollback notes. Self-contained; includes the Standing Agent Contract or its guideline confirmation (TPL §8.2) |
+| Agent choices | The agent makes ordinary local choices itself and lists them under "Choices made"; it stops only on the hard-stop triggers of C1 |
 | Evidence | Each acceptance criterion matched to executed evidence; a criterion without evidence is unverified (TPL §10) |
 | Agent report | Implementation report (C10) or discovery report (C11) |
 | Review classification | Scope violation · Decision required · Corrective work required · Verification incomplete · Accept (TPL §10) |
-| Follow-ups | Focused prompts on the same worktree and branch, stating the expected HEAD; reported commits never rewritten (TPL §8.3) |
-| Security audit | Read-only, when the freeze requires it (TPL §8.6) |
-| Patches | Review or series patches saved to the Desktop under C13 (TPL §8.4) |
-| Checkpoint | Every agent run ends with a Checkpoint (C12) |
+| Follow-ups | One follow-up per review round, containing every BLOCKING item, continuing the same agent session by default and the same single worktree and branch, stating the expected HEAD; the agent re-squashes to the commit plan before reporting. Commits are frozen from ACCEPT on (TPL §8.3) |
+| Security audit | For High-risk work touching authorization, panel access or tenancy: the last step of the implementation run, not a separate prompt; the audit itself changes nothing, in-scope defects are fixed and folded into the task's commit (TPL §8.6) |
+| Review file | Every implementation and follow-up run ends with one review file on the Desktop, `git format-patch --stdout <approved incremental base>..HEAD`, carrying the full commit messages and diff; series patches only when requested (C13, TPL §8.4) |
+| Checkpoint | Every agent run ends with a Checkpoint (C12); while a task is open the next prompt continues the same agent session by default (CONTINUE), summarizing only when the session is long |
 | Context hygiene | One task per conversation; handoff at phase boundaries (TPL §4) |
 | Completion | TPL §11 completion gate |
-| Integration | The operator integrates accepted commits manually (cherry-pick); the agent never pushes, merges, cherry-picks between branches or opens pull requests. A dependent issue's worktree is created from a base that already contains its prerequisites' accepted changes; acceptance alone, or a commit on an unrelated worktree, is not sufficient implementation evidence for a dependent issue |
+| Integration | The operator integrates accepted commits manually (cherry-pick) and then runs the manual PostgreSQL and Redis checks the acceptance lists; the agent never pushes, merges, cherry-picks between branches or opens pull requests. A dependent issue's worktree is created from a base that already contains its prerequisites' accepted changes; acceptance alone, or a commit on an unrelated worktree, is not sufficient implementation evidence for a dependent issue |
 | Pull request message | Written by the gate on request (TPL §11.1); the reminder repeats until generated or skipped |
 
 ## 8. Issue specification contents
@@ -131,8 +132,8 @@ Every specification contains the fields below (TPL §7.1). Non-applicable sectio
 | Privacy, security, accessibility, localization | Applicable constraints |
 | Ordered implementation tasks | Outcome-level steps |
 | Acceptance criteria | Individually identifiable, stable IDs |
-| Automated and manual verification | Tests and manual checks |
-| PostgreSQL and Redis verification | Required integration evidence |
+| Automated verification | Tests on PHP 8.3 with SQLite in-memory and in-process drivers, including PostgreSQL-specific tests that skip on SQLite |
+| Manual verification | Operator checks, including the issue-specific manual (PostgreSQL) and manual (Redis) checks run after cherry-picking |
 | Open questions and risks | OQ, VER and RISK references with their resolution points |
 | Deployment and rollback | Sequencing, rollback notes |
 | Required evidence | What the agent must report |
@@ -151,4 +152,4 @@ Future issue behaviour is not invented here; each specification derives it from 
 [repository-conventions.md](repository-conventions.md) · [testing-and-quality-gates.md](testing-and-quality-gates.md) · [open-questions-and-risks.md](../decisions/open-questions-and-risks.md) · [decision-traceability.md](../decisions/decision-traceability.md) · [overview.md](../architecture/overview.md#111-high-level-stage-sequence)
 
 [spec]: <../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../decision-gate-template.md>

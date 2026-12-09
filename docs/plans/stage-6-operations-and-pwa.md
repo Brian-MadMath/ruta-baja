@@ -95,7 +95,7 @@ Conditional implementations, only after activation: S6-T17 (after S6-T13 approve
 
 | Category | Requirement |
 | --- | --- |
-| Environments | Disposable PostgreSQL and Redis; isolated rehearsal environment for restore |
+| Environments | Automated: PHP 8.3, SQLite in-memory, in-process drivers (D49). Manual: operator PostgreSQL and Redis checks, and operator-run restore and rehearsal in an approved isolated environment |
 | Deferred verification | VER-10 (S6-T07, S6-T16), VER-19 (S6-T15), VER-14 (S6-T01), VER-02 |
 | Acceptance-only | OQ-25 (S6-T02, Class C) |
 

@@ -12,9 +12,9 @@ Stage 0 establishes the target Laravel/PHP foundation, PostgreSQL and Redis requ
 
 ## 3. Delivered capabilities and exclusions
 
-Delivered: compatibility register and foundation-only package resolution; skeleton and lockfile; PostgreSQL baseline with PostGIS, pgvector and unaccent; Redis separation and queue topology; Filament 5 and frontend build; Pest, Larastan, Pint, architecture tests and isolated-service harness; Boost and Blueprint tooling; CI with per-job disposable services.
+Delivered: compatibility register and foundation-only package resolution; skeleton and lockfile; PostgreSQL baseline with PostGIS, pgvector and unaccent; Redis separation and queue topology; Filament 5 and frontend build; Pest, Larastan, Pint, architecture tests and the PHP 8.3 / SQLite in-memory test harness with in-process drivers; Boost and Blueprint tooling; automated CI on the same harness (D49).
 
-Excluded: domain tables, panels, authentication, feature packages beyond the foundation, deployment pipeline, production supervisor, scheduler. Stage 0 never declares all feature packages accepted, and never uses SQLite.
+Excluded: domain tables, panels, authentication, feature packages beyond the foundation, deployment pipeline, production supervisor, scheduler. Stage 0 never declares all feature packages accepted. SQLite in-memory is used only as the agent and CI test database, never as a production, staging or development database; agents never connect to PostgreSQL or Redis (D49).
 
 ## 4. Entry conditions
 
@@ -41,14 +41,14 @@ Generated from the [canonical graph](README.md#8-canonical-issue-graph) and the 
 
 | Issue | Responsibility boundary |
 | --- | --- |
-| S0-T01 | Establishes the live compatibility register from the planned manifest and resolves **only the foundation** (framework, Filament, Livewire, Tailwind, quality tooling) in a disposable project with PHP 8.4; never forces dev-branch compatibility. Feature packages are accepted later by their owners. Blueprint licensing does not block unrelated foundation work |
+| S0-T01 | Establishes the live compatibility register from the planned manifest and resolves **only the foundation** (framework, Filament, Livewire, Tailwind, quality tooling) in a disposable project with PHP 8.3 (D49); never forces dev-branch compatibility. Feature packages are accepted later by their owners. Blueprint licensing does not block unrelated foundation work |
 | S0-T02 | Laravel skeleton, initial lockfile, approved directory structure, non-secret environment template, default-migration ownership (OQ-53) and strict model mode. No domain schema or panel |
-| S0-T03 | PostgreSQL baseline: version (OQ-01), PostGIS, pgvector (`vector`), unaccent and `NULLS NOT DISTINCT` support, checked non-destructively. Fuller integration tests are backfilled by S0-T06 |
-| S0-T04 | Redis separation for cache, queue, session and permission cache; queue topology (`default`, `webhooks`, `media`, `ai`, `maintenance`); client (OQ-02) and failed-job persistence (OQ-31). No supervisor or scheduler |
+| S0-T03 | PostgreSQL baseline: version (OQ-01), PostGIS, pgvector (`vector`), unaccent and `NULLS NOT DISTINCT` support, as production configuration and driver-guarded extension migrations; verified by the operator's manual (PostgreSQL) checks. No agent PostgreSQL contact (D49) |
+| S0-T04 | Redis separation for cache, queue, session and permission cache; queue topology (`default`, `webhooks`, `media`, `ai`, `maintenance`); client (OQ-02) and failed-job persistence (OQ-31). Verified by configuration tests with in-process drivers and the operator's manual (Redis) checks; no agent Redis contact (D49). No supervisor or scheduler |
 | S0-T05 | Filament 5, the Livewire version it resolves, Tailwind CSS 4 and the frontend build. No panel implementation |
-| S0-T06 | Pest, Larastan, Pint, architecture tests and the isolated PostgreSQL/Redis harness, with baseline integration tests for S0-T03 and S0-T04 |
+| S0-T06 | Pest, Larastan, Pint, architecture tests and the PHP 8.3 / SQLite in-memory harness with in-process drivers, effective-configuration preflight, the driver-based skip mechanism for PostgreSQL-specific tests, and the manual PostgreSQL and Redis check lists for S0-T03 and S0-T04 (D49) |
 | S0-T07 | Boost and Blueprint tooling, licensing and installed-contract strategy (OQ-04). Blueprint availability is never assumed |
-| S0-T08 | CI platform (OQ-03) with per-job disposable services running Pint, static analysis, Pest and the applicable dependency audit. No deployment pipeline |
+| S0-T08 | CI platform (OQ-03) running Pint, static analysis, Pest on PHP 8.3 with SQLite in-memory and in-process drivers, and the applicable dependency audit; CI never contacts PostgreSQL or Redis (D49). No deployment pipeline |
 
 ## 7. Dependency-aware execution order
 
@@ -74,24 +74,24 @@ None in this stage. Where an affected issue's required Blueprint verification ca
 
 | Category | Requirement |
 | --- | --- |
-| Environments | Disposable PostgreSQL and Redis per task or CI job (TPL C7); a disposable project for resolution |
+| Environments | Automated: PHP 8.3, SQLite in-memory and in-process drivers in the task worktree and in CI (TPL C7, D49); a disposable project for resolution. Manual: the operator's PostgreSQL and Redis verification environment after cherry-picking |
 | Deferred verification | VER-01 (S0-T01), VER-03 and VER-13 (S0-T03), VER-04 (S0-T06, S0-T08), VER-06 (S0-T05), VER-02 for any package migration |
 | Documentation-only checks | Not applicable — Stage 0 produces application foundations |
 
 ## 10. Handoff to Stage 1
 
-Stage 1 relies on: the skeleton and lockfile; verified PostgreSQL extensions; Redis separation; the Filament/Livewire toolchain; the test harness with isolated services; CI. Feature-package acceptance remains with the Stage 1+ owners.
+Stage 1 relies on: the skeleton and lockfile; PostgreSQL extensions verified by the operator; Redis separation; the Filament/Livewire toolchain; the PHP 8.3 / SQLite in-memory test harness; CI. Feature-package acceptance remains with the Stage 1+ owners.
 
 ## 11. Exit criteria
 
 - All eight issues accepted and integrated.
 - Foundation dependency evidence recorded in the compatibility register.
-- PostgreSQL extensions and Redis separation verified on disposable services.
-- Baseline integration tests passing on disposable services.
+- Baseline automated tests passing on PHP 8.3 with SQLite in-memory and in-process drivers.
+- PostgreSQL extensions and Redis separation verified by the operator's manual (PostgreSQL) and manual (Redis) checks.
 - Actual frontend build.
 - CI evidence.
 - Any licensed-tool verification limitation handled by an explicit decision.
-- No SQLite anywhere.
+- SQLite used only as the in-memory test database; no agent or CI connection to PostgreSQL or Redis.
 
 ## 12. Deployment and activation boundary
 

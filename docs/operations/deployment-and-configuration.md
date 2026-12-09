@@ -97,7 +97,7 @@ Operational capabilities are activated in this order. Acceptance of an earlier s
 
 | Phase | Requirement |
 | --- | --- |
-| Pre-deployment evidence | Accepted commits; passing required tests; dependency audit for changed packages; migration review; configuration diff reviewed |
+| Pre-deployment evidence | Accepted commits; passing required automated tests (PHP 8.3, SQLite in-memory); the operator's passing manual PostgreSQL and Redis checks for the deployed issues; dependency audit for changed packages; migration review, including the production PostgreSQL branch of every driver-guarded migration; configuration diff reviewed |
 | Backup | *Proposed practice, to be decided by S6-T16 / S7-T05 (not a source requirement):* a verified backup before migrations that change existing data |
 | Migration review | Nullability, defaults, constraints, locks, backfills and reversibility reviewed |
 | Ordering | Schema changes compatible with both old and new code are applied first; code that depends on them follows |
@@ -115,7 +115,7 @@ The deployment provider, secret manager, supervisor and exact rollback mechanism
 ## 9. Release acceptance checklist
 
 - [ ] Every mandatory issue accepted and integrated; activated conditional implementations accepted.
-- [ ] Critical source tests and required PostgreSQL/Redis integration tests passed ([testing-and-quality-gates.md](../development/testing-and-quality-gates.md#9-release-gate)).
+- [ ] Critical source tests passed in the automated environment, and the required manual PostgreSQL and Redis checks passed ([testing-and-quality-gates.md](../development/testing-and-quality-gates.md#9-release-gate)).
 - [ ] Dependency and security review (S7-T04) passed, including `composer audit`.
 - [ ] Production admin hardening enforced and verified (OQ-28).
 - [ ] Default admin bootstrap fails without its variables; super admin granted separately.

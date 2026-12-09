@@ -40,7 +40,7 @@
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-02 (upstream migration review for `spatie/laravel-sluggable`, which this issue first accepts, and for any translatable/state package migration touched); VER-01 (package acceptance for `spatie/laravel-sluggable`) |
-| Other readiness prerequisites | An explicitly authorized implementation environment with isolated, disposable PostgreSQL (with PostGIS) verified per C7 |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | S1-T01 (users), S1-T02 (permission foundation used by the policies) and S1-T16 (value types, model conventions, morph aliases, translatable and state foundations) must be accepted and integrated in the authorized base; to be confirmed at intake |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -184,12 +184,12 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 
 | ID | Observable expected result | Verification method | Required evidence | References |
 | --- | --- | --- | --- | --- |
-| AC-01 | The migrated `businesses` and `business_categories` schemas match the dictionary column by column, including nullability, defaults and indexes; schema inspection shows each application-owned `id` uses the identity generation decided under OQ-55h | PostgreSQL schema inspection on the disposable database compared with data-model.md | Schema listing and comparison table; identity-column definition with the OQ-55h decision reference | FR-01, FR-05; OQ-55h |
-| AC-02 | Inserting a second business for the same `user_id` fails with a unique violation | PostgreSQL constraint test | Test output showing the violation | FR-02 |
-| AC-03 | Inserting or updating a business with null `summary` or `description` fails, and no code path supplies placeholder content | PostgreSQL constraint test; code review | Test output; review note | FR-03 |
-| AC-04 | A `status` or `publication_state` value outside the approved sets is rejected by the database | PostgreSQL constraint test | Test output | FR-04 |
-| AC-05 | Setting a category's parent to itself fails at the database; creating an A → B → A or longer cycle through updates is rejected and leaves both rows unchanged | PostgreSQL constraint test; domain workflow test | Test output for self-parent and multi-level cycles | FR-06 |
-| AC-06 | Deleting (soft or hard) a category referenced by a business or a child category is rejected; an unreferenced category can be deleted | Domain workflow and PostgreSQL FK tests | Test output for both cases | FR-07 |
+| AC-01 | The migrated `businesses` and `business_categories` schemas match the dictionary column by column, including nullability, defaults and indexes; schema inspection shows each application-owned `id` uses the identity generation decided under OQ-55h | Automated (PHP 8.3, SQLite in-memory): migration review compared with data-model.md. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the migrations on an empty verification database and inspect the definitions (`\d+`, `pg_constraint`, `pg_indexes`); expected: every column, nullability, default, CHECK, FK and index matches data-model.md (and each application-owned identity column matches the OQ-55h decision record where the criterion names it); evidence: redacted schema listing | Schema listing and comparison table; identity-column definition with the OQ-55h decision reference; operator-recorded redacted schema listing | FR-01, FR-05; OQ-55h |
+| AC-02 | Inserting a second business for the same `user_id` fails with a unique violation | Automated (PHP 8.3, SQLite in-memory): constraint test (PostgreSQL-only parts skip on SQLite). Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: inside a transaction that is rolled back, insert the duplicate rows the criterion describes; expected: the second row fails with a unique violation (SQLSTATE 23505) naming the expected constraint; evidence: redacted psql transcript with the error | Test output showing the violation; operator-recorded redacted psql transcript with the error | FR-02 |
+| AC-03 | Inserting or updating a business with null `summary` or `description` fails, and no code path supplies placeholder content | Automated (PHP 8.3, SQLite in-memory): constraint test (PostgreSQL-only parts skip on SQLite); code review. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: inside a rolled-back transaction, write each invalid value the criterion lists directly with SQL, then one valid value; expected: each invalid write fails with a CHECK or NOT NULL violation (SQLSTATE 23514 or 23502) and the valid value is accepted; evidence: redacted psql transcript | Test output; review note; operator-recorded redacted psql transcript | FR-03 |
+| AC-04 | A `status` or `publication_state` value outside the approved sets is rejected by the database | Automated (PHP 8.3, SQLite in-memory): constraint test (PostgreSQL-only parts skip on SQLite). Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: inside a rolled-back transaction, write each invalid value the criterion lists directly with SQL, then one valid value; expected: each invalid write fails with a CHECK or NOT NULL violation (SQLSTATE 23514 or 23502) and the valid value is accepted; evidence: redacted psql transcript | Test output; operator-recorded redacted psql transcript | FR-04 |
+| AC-05 | Setting a category's parent to itself fails at the database; creating an A → B → A or longer cycle through updates is rejected and leaves both rows unchanged | Automated (PHP 8.3, SQLite in-memory): constraint test (PostgreSQL-only parts skip on SQLite); domain workflow test. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: attempt the self-parent and cycle-forming updates against the verification database; expected: each is rejected and every parent column is unchanged; evidence: transcript and parent values before/after | Test output for self-parent and multi-level cycles; operator-recorded transcript and parent values before/after | FR-06 |
+| AC-06 | Deleting (soft or hard) a category referenced by a business or a child category is rejected; an unreferenced category can be deleted | Automated (PHP 8.3, SQLite in-memory): domain workflow and FK test (PostgreSQL-only parts skip on SQLite). Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: inside a rolled-back transaction, delete the referenced and unreferenced rows the criterion describes; expected: the referenced delete fails with a foreign-key violation (SQLSTATE 23503) or cascades exactly as stated, and the unreferenced delete succeeds; evidence: redacted psql transcript and before/after row counts | Test output for both cases; operator-recorded redacted psql transcript and before/after row counts | FR-07 |
 | AC-07 | Only the four source-defined admission transitions are possible on the model; attempting rejected → approved fails; no route, resource or action executes a transition | Unit tests on state transitions; route and resource listing | Test output; listing showing no transition endpoints | FR-08 |
 | AC-08 | Business slugs are generated, unique, and unchanged when non-slug fields change after `published_at` is set | Feature test | Test output | FR-09 |
 | AC-09 | With Business A's user authenticated, a request carrying Business B's `business_id` resolves `BusinessContext` to Business A; a user without a business resolves to none | Feature test with two factory businesses | Test output | FR-10 |
@@ -208,20 +208,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | yes | Admission transition rules (AC-07) |
 | Architecture tests | yes | Policies and models never read the panel (AC-11) |
-| Feature tests | yes | `BusinessContext` resolution, policies, slugs, `public_id` (AC-08…AC-10, AC-12) |
-| PostgreSQL integration | yes | Constraints, uniqueness, CHECKs, FKs, cycle and deletion guards, GiST and geography columns on an isolated disposable PostgreSQL with PostGIS verified per C7 (AC-01…AC-06) |
-| Redis integration | no | No Redis behaviour is introduced; permission caching belongs to S1-T02 |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | yes | `BusinessContext` resolution, policies, slugs, `public_id` (AC-08…AC-10, AC-12) |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | yes | The PostgreSQL-only behaviour below is covered by tests in the suite that skip on SQLite; portable behaviour is proved by the automated tests |
+| Manual PostgreSQL verification (operator, after cherry-pick) | yes | Constraints, uniqueness, CHECKs, FKs, cycle and deletion guards, GiST and geography columns on real PostgreSQL by the operator (AC-01…AC-06) |
+| Manual Redis verification (operator, after cherry-pick) | no | No Redis behaviour is introduced; permission caching belongs to S1-T02 |
 | Filament / Livewire | no | No Filament surface is created |
-| Concurrency | yes | Two concurrent parent updates must not jointly create a cycle; the chosen guard is tested under concurrent transactions (AC-05) |
+| Concurrency | yes | Two concurrent parent updates must not jointly create a cycle; the chosen guard is tested under concurrent transactions (AC-05). Automated: sequential and guard tests on SQLite; Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the described operations from two database sessions with interleaved transactions (both begin, both act, then commit in turn); expected: the stated end state with no partial, lost or duplicated rows; evidence: interleaving transcript and final rows |
 | External integration fakes | no | No external service |
 | Authorized sandbox | no | No external service |
-| Manual verification | no | All criteria are automated or review-based |
+| Other manual verification | no | No other manual checks beyond review; the manual PostgreSQL and Redis checks are listed above |
 | Accessibility | no | No user interface |
 | Dependency acceptance | yes | `spatie/laravel-sluggable` (AC-13) |
 | Filament Blueprint | not required | No Filament resource, page, schema, table or action is created; category and business resources are planned by S2-T03 and S2-T07 |
-| Security audit | required | High-risk ownership boundary: `BusinessContext` and the `Business`/`BusinessCategory` policies, audited after implementation; the audit does not replace AC-09 and AC-10 |
+| Security audit | required | High-risk ownership boundary: `BusinessContext` and the `Business`/`BusinessCategory` policies, audited after implementation; the audit does not replace AC-09 and AC-10. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -261,7 +262,7 @@ Remaining assumptions: None. An unresolved direct Class B decision component tha
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -291,4 +292,4 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | Documentation affected | Compatibility register entry for `spatie/laravel-sluggable`, as fixed by the scope freeze |
 
 [spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../../decision-gate-template.md>

@@ -40,7 +40,7 @@
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-12 (Bunny adapter: private zone denied, promotion behaviour), VER-01 and VER-02 (adapter acceptance), VER-11 (manual accessibility of the staged-media review and upload surfaces) |
-| Other readiness prerequisites | An explicitly authorized implementation environment with isolated, disposable PostgreSQL and Redis verified per C7; VER-12 requires an explicitly authorized Bunny **test** zone — no production zone, credential or endpoint is used, and none is assumed to exist |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks; VER-12 requires an explicitly authorized Bunny **test** zone — no production zone, credential or endpoint is used, and none is assumed to exist |
 | Prerequisite changes present in the authorized base | S1-T19 (working outbox and recovery) and S3-T08 (media model, private staging on local disk, processing) accepted and integrated; to be confirmed at intake |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -179,13 +179,13 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | AC-03 | A staged or ready object cannot be fetched without authorization through its storage key, a guessed CDN URL or a URL captured from an authorized preview after it expires | Integration tests (fakes and test zone) | Test output | FR-03, FR-04; A-04 |
 | AC-04 | An owner and an authorized reviewer can preview staged media; Business B cannot preview Business A's staged media through guessed IDs, direct routes or Livewire requests | Feature and Filament tests | Test output | FR-04, FR-15 |
 | AC-05 | Architecture tests show no storage write, copy or purge call inside a database transaction | Architecture tests | Test output | FR-05 |
-| AC-06 | After a successful promotion, approved references change all at once: a read during promotion sees either the old set or the new set, never a mix | Concurrency test | Test output | FR-06 |
+| AC-06 | After a successful promotion, approved references change all at once: a read during promotion sees either the old set or the new set, never a mix | Automated (PHP 8.3, SQLite in-memory): sequential guard test. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the competing operations from two database sessions with interleaved transactions (both begin, both act, then commit in turn); expected: the invariant stated in the criterion holds: one operation commits and the other blocks, fails or is rejected as stale, with no partial state; evidence: interleaving transcript and final rows | Test output; operator-recorded interleaving transcript and final rows | FR-06 |
 | AC-07 | A forced failure at each external step leaves no unapproved object publicly reachable, leaves the live references unchanged, and is compensated or recovered after a simulated crash | Fault-injection tests with fakes | Test output per step | FR-07 |
-| AC-08 | Two approvals referencing the same subject or the same media record, run concurrently, cannot both apply conflicting promotions; the protection holds even though each locks its own request | Concurrency tests on isolated PostgreSQL | Test output | FR-08; A-04 invariant 9 |
+| AC-08 | Two approvals referencing the same subject or the same media record, run concurrently, cannot both apply conflicting promotions; the protection holds even though each locks its own request | Automated (PHP 8.3, SQLite in-memory): sequential guard tests. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the competing operations from two database sessions with interleaved transactions (both begin, both act, then commit in turn); expected: the invariant stated in the criterion holds: one operation commits and the other blocks, fails or is rejected as stale, with no partial state; evidence: interleaving transcript and final rows | Test output; operator-recorded interleaving transcript and final rows | FR-08; A-04 invariant 9 |
 | AC-09 | While an edit with replacement media is pending and after it is rejected, the old approved media is still served and the replacement is not public | Workflow test | Test output | FR-09 |
 | AC-10 | Promotion refuses media that is not processed, still carries metadata, failed decode validation, is unverified, or is a cover without localized alt text | Feature tests | Test output per condition | FR-10 |
 | AC-11 | Publishing a new version creates a new versioned key and never overwrites an existing public key | Integration test | Key listing | FR-11 |
-| AC-12 | After an unpublication commit, the record is ineligible immediately while the purge runs later; a purge failure retries through the outbox, and re-delivery of the same event causes no duplicate effect | Outbox consumer tests on isolated PostgreSQL and Redis | Test output | FR-12 |
+| AC-12 | After an unpublication commit, the record is ineligible immediately while the purge runs later; a purge failure retries through the outbox, and re-delivery of the same event causes no duplicate effect | Automated (PHP 8.3, SQLite in-memory): outbox consumer tests. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: seed the listed fixtures on the verification database and run the read or approval the criterion describes; expected: results match the criterion under PostgreSQL query semantics (time zones, JSON, soft-delete scopes, version comparison); evidence: redacted query output. Manual (Redis), operator, isolated verification environment after cherry-pick: run the flow on the verification environment with the Redis queue and a supervised worker; expected: jobs are dispatched only after commit, run on the stated queue, and are retried or recorded as failed as the criterion states; evidence: worker log and queue and failed-job listings | Test output; operator-recorded redacted query output; worker log and queue and failed-job listings | FR-12 |
 | AC-13 | For each payload-less request kind, promotion promotes exactly the media the decided OQ-52 mechanism identifies, and no payload is written | Feature tests | Test output | FR-13 |
 | AC-14 | The orphan rule returns unreferenced objects and never returns media referenced by live data or required by a pending edit | Feature test with fixtures | Query results | FR-14 |
 | AC-15 | No traveler data and no backup object appears under a public path | Storage review and test | Path listing | FR-16 |
@@ -201,20 +201,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | yes | Safety-precondition checks and versioned key derivation (AC-10, AC-11) |
 | Architecture tests | yes | No network I/O inside transactions (AC-05) |
-| Feature tests | yes | Authorization of private serving, safety refusal, payload-less identification, orphan rules (AC-04, AC-10, AC-13, AC-14) |
-| PostgreSQL integration | yes | Atomic reference switching, shared-record concurrency and outbox atomicity on an isolated disposable PostgreSQL verified per C7 (AC-06, AC-08, AC-12) |
-| Redis integration | yes | Promotion, compensation and purge jobs and retries on an isolated disposable Redis verified per C7 (AC-07, AC-12) |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | yes | Authorization of private serving, safety refusal, payload-less identification, orphan rules (AC-04, AC-10, AC-13, AC-14) |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | yes | The PostgreSQL-only behaviour below is covered by tests in the suite that skip on SQLite; portable behaviour is proved by the automated tests |
+| Manual PostgreSQL verification (operator, after cherry-pick) | yes | Atomic reference switching, shared-record concurrency and outbox atomicity on real PostgreSQL by the operator (AC-06, AC-08, AC-12) |
+| Manual Redis verification (operator, after cherry-pick) | yes | Promotion, compensation and purge jobs and retries on real Redis by the operator (AC-07, AC-12). Automated tests use the in-process drivers, with failing fakes for fail-closed paths |
 | Filament / Livewire | yes | Business upload and preview surfaces, Livewire requests (AC-04) |
-| Concurrency | yes | Competing approvals on shared subject and media; reads during promotion (AC-06, AC-08) |
+| Concurrency | yes | Competing approvals on shared subject and media; reads during promotion (AC-06, AC-08). Automated: sequential and guard tests on SQLite; Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the described operations from two database sessions with interleaved transactions (both begin, both act, then commit in turn); expected: the stated end state with no partial, lost or duplicated rows; evidence: interleaving transcript and final rows |
 | External integration fakes | yes | Bunny fakes for fault injection and automated tests (AC-03, AC-07); fakes never prove private-zone behaviour |
 | Authorized sandbox | yes | VER-12 private-zone denial and promotion behaviour only in an explicitly authorized Bunny test zone (AC-01, AC-03); if none is authorized, the limitation is reported and needs an operator decision |
-| Manual verification | yes | Accessibility checks (AC-16) and VER-12 observations |
+| Other manual verification | yes | Accessibility checks (AC-16) and VER-12 observations |
 | Accessibility | yes | VER-11 on upload and preview surfaces (AC-16) |
 | Dependency acceptance | yes | Bunny adapter (AC-01; VER-01, VER-02) |
-| Filament Blueprint | required | Upload, preview and staging-status surfaces and their actions are substantively changed; if it cannot run, the P-D25 explicitly approved alternative is required before acceptance |
-| Security audit | required | High-risk storage and exposure boundary: audit the private-serving endpoint, Business own-media and Admin Media library surfaces, direct-URL protection, promotion authorization and cross-business media access |
+| Filament Blueprint | not required | Upload, preview and staging-status surfaces and their actions are substantively changed; if it cannot run, the P-D25 explicitly approved alternative is required before acceptance. Under D49 this is not large UI work: the Blueprint guidelines apply during implementation and no separate Blueprint prompt runs |
+| Security audit | required | High-risk storage and exposure boundary: audit the private-serving endpoint, Business own-media and Admin Media library surfaces, direct-URL protection, promotion authorization and cross-business media access. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -249,7 +250,7 @@ Remaining assumptions: None. An unresolved direct Class B decision component tha
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -282,4 +283,4 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | Documentation affected | [media-and-storage.md](../../architecture/media-and-storage.md) for the recorded OQ-14b protocol, if the scope freeze authorizes it |
 
 [spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../../decision-gate-template.md>

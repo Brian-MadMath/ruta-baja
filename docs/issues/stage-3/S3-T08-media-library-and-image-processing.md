@@ -40,7 +40,7 @@
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-01 and VER-02 (package resolution and upstream migration review), VER-08 (WebP output and EXIF/GPS stripping), VER-11 (manual accessibility of the media resources) |
-| Other readiness prerequisites | An explicitly authorized implementation environment with isolated, disposable PostgreSQL and Redis verified per C7; image test fixtures that contain EXIF/GPS metadata and malformed files |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks; image test fixtures that contain EXIF/GPS metadata and malformed files |
 | Prerequisite changes present in the authorized base | S0-T04 (`media` queue), S1-T15 (settings infrastructure), S1-T17 (businesses), S1-T18 (`approval_requests` for the `approval_request_id` FK), S2-T07…S2-T11 (owning models) accepted and integrated; to be confirmed at intake |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -179,13 +179,13 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | ID | Observable expected result | Verification method | Required evidence | References |
 | --- | --- | --- | --- | --- |
 | AC-01 | The three packages resolve and pass the acceptance procedure; upstream `media` migration columns match the dictionary or differences are recorded | Dependency acceptance; migration review | Resolution and audit output; migration review record | FR-01; VER-01, VER-02 |
-| AC-02 | The extension migration creates the dictionary columns, `status` CHECK, unique `public_id` and indexes; inserting an invalid status or duplicate `public_id` fails | PostgreSQL constraint tests | Test output; schema listing | FR-02 |
+| AC-02 | The extension migration creates the dictionary columns, `status` CHECK, unique `public_id` and indexes; inserting an invalid status or duplicate `public_id` fails | Automated (PHP 8.3, SQLite in-memory): constraint test (PostgreSQL-only parts skip on SQLite). Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the migrations on an empty verification database and inspect the definitions (`\d+`, `pg_constraint`, `pg_indexes`); inside a transaction that is rolled back, insert the duplicate rows the criterion describes; inside a rolled-back transaction, write each invalid value the criterion lists directly with SQL, then one valid value; expected: every column, nullability, default, CHECK, FK and index matches data-model.md (and each application-owned identity column matches the OQ-55h decision record where the criterion names it); the second row fails with a unique violation (SQLSTATE 23505) naming the expected constraint; each invalid write fails with a CHECK or NOT NULL violation (SQLSTATE 23514 or 23502) and the valid value is accepted; evidence: redacted schema listing, redacted psql transcript with the error, redacted psql transcript | Test output; schema listing; operator-recorded redacted schema listing, redacted psql transcript with the error, redacted psql transcript | FR-02 |
 | AC-03 | Attaching a second item to a single collection follows the behaviour recorded at intake (replace or refuse; a replaced published item stays governed by approval through S3-T06 and S3-T09), a 21st Business gallery item and a 31st Place gallery item are refused, and an unknown collection name is rejected | Feature tests | Test output | FR-03 |
 | AC-04 | A Business B user cannot attach media to Business A's records, list, view or retire Business A's media through guessed IDs, direct routes, Livewire requests or bulk actions; a forged `business_id`, disk or path in the request has no effect | Feature and Filament tests | Test output | FR-04, FR-13 |
 | AC-05 | An HTML file renamed as an image, an SVG, a truncated or undecodable image, and an image above the approved pixel or size limit are each rejected with no stored file | Feature tests with malicious fixtures | Test output; storage listing | FR-05; L402 |
 | AC-06 | An accepted upload is stored only on private storage with `status=staged`; no public path exists for it | Integration test inspecting storage | Storage listing; record state | FR-06 |
 | AC-07 | Processing a JPEG with EXIF and GPS metadata yields a WebP original at quality 85 with longest edge ≤ 2560 px, correct orientation and no EXIF/GPS data, and WebP `thumb`, `card`, `hero` and `og` conversions at their sizes | Integration tests with metadata-bearing fixtures | Output format, dimensions and metadata dump | FR-07, FR-08; VER-08 |
-| AC-08 | Conversions run on the `media` queue after the upload transaction commits; no conversion runs inside it | Job and architecture tests on isolated Redis | Test output | FR-08 |
+| AC-08 | Conversions run on the `media` queue after the upload transaction commits; no conversion runs inside it | Automated (PHP 8.3, SQLite in-memory): job and architecture tests. Manual (Redis), operator, isolated verification environment after cherry-pick: run the flow on the verification environment with the Redis queue and a supervised worker; expected: jobs are dispatched only after commit, run on the stated queue, and are retried or recorded as failed as the criterion states; evidence: worker log and queue and failed-job listings | Test output; operator-recorded worker log and queue and failed-job listings | FR-08 |
 | AC-09 | A forced processing failure leaves the media not `ready`, records the failure, and a retry succeeds without duplicating conversions; a stale job for a replaced upload does not overwrite the newer result | Job tests | Test output | FR-09, FR-10 |
 | AC-10 | An upload without cover alt text is accepted (alt text is not an upload requirement) and the stored value satisfies NOT NULL | Feature test | Test output | FR-11 |
 | AC-11 | The Media settings class exposes exactly the approved OQ-44b-MED fields; validation uses their values (boundary at and over each limit) | Settings and feature tests | Field list; test output | FR-12, FR-05 |
@@ -204,20 +204,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | yes | Validation rules and collection limits (AC-03, AC-05) |
 | Architecture tests | yes | No conversion or file I/O inside domain transactions; resources call actions (AC-08) |
-| Feature tests | yes | Ownership, validation, alt-text and exposure rules (AC-03…AC-06, AC-10…AC-14) |
-| PostgreSQL integration | yes | Extension constraints, FKs and indexes on an isolated disposable PostgreSQL verified per C7 (AC-02, AC-12) |
-| Redis integration | yes | `media` queue processing, retries and stale-job protection on an isolated disposable Redis verified per C7 (AC-08, AC-09) |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | yes | Ownership, validation, alt-text and exposure rules (AC-03…AC-06, AC-10…AC-14) |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | yes | The PostgreSQL-only behaviour below is covered by tests in the suite that skip on SQLite; portable behaviour is proved by the automated tests |
+| Manual PostgreSQL verification (operator, after cherry-pick) | yes | Extension constraints, FKs and indexes on real PostgreSQL by the operator (AC-02, AC-12) |
+| Manual Redis verification (operator, after cherry-pick) | yes | `media` queue processing, retries and stale-job protection on real Redis by the operator (AC-08, AC-09). Automated tests use the in-process drivers, with failing fakes for fail-closed paths |
 | Filament / Livewire | yes | Media resources' scoping, actions, Livewire requests and bulk actions (AC-04, AC-13) |
-| Concurrency | yes | Duplicate and stale processing jobs (AC-09) |
+| Concurrency | yes | Duplicate and stale processing jobs (AC-09). Automated: sequential and guard tests on SQLite; Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the described operations from two database sessions with interleaved transactions (both begin, both act, then commit in turn); expected: the stated end state with no partial, lost or duplicated rows; evidence: interleaving transcript and final rows |
 | External integration fakes | no | No external service; the local private disk is real storage for these tests |
 | Authorized sandbox | no | Bunny is S3-T09's |
-| Manual verification | yes | Accessibility checks (AC-15) |
+| Other manual verification | yes | Accessibility checks (AC-15) |
 | Accessibility | yes | VER-11 on Admin and Business media resources (AC-15) |
 | Dependency acceptance | yes | Three packages (AC-01; VER-01, VER-02) |
-| Filament Blueprint | required | Substantive Admin and Business media resources and actions; if it cannot run, the P-D25 explicitly approved alternative is required before acceptance |
-| Security audit | required | High-risk ownership and upload boundary: audit Admin / Media and Business own-media resources, `AttachMedia`, upload validation and media endpoints for cross-business access and exposure before S3-T09 |
+| Filament Blueprint | required | Substantive Admin and Business media resources and actions; if it cannot run, the P-D25 explicitly approved alternative is required before acceptance. Large UI work under D49: a separate read-only Blueprint prompt |
+| Security audit | required | High-risk ownership and upload boundary: audit Admin / Media and Business own-media resources, `AttachMedia`, upload validation and media endpoints for cross-business access and exposure before S3-T09. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -253,7 +254,7 @@ Remaining assumptions: None. An unresolved direct Class B decision component tha
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -285,4 +286,4 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | Documentation affected | [dependencies-and-compatibility.md](../../development/dependencies-and-compatibility.md) register entries, as fixed by the scope freeze |
 
 [spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../../decision-gate-template.md>

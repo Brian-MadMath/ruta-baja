@@ -1,14 +1,18 @@
 # Testing and Quality Gates
 
 > **Status: approved planned verification policy.** No test suite, test harness, CI pipeline or verification service exists. No application test has run, and no verification described here has passed. PRE-003 performed documentation checks only.
+>
+> **Supersession (operator decision D49, recorded in [decision-traceability.md §9.1](../decisions/decision-traceability.md#91-updated-decision-gate-guidelines-d49)).** Automated agent verification runs only on PHP 8.3 with SQLite in-memory and Laravel's in-process drivers. PostgreSQL and Redis behaviour is verified **manually by the operator** after cherry-picking. This replaces the historical policy that required agents to run integration tests against isolated, disposable PostgreSQL and Redis services. PostgreSQL remains the only production database and Redis the production runtime service.
 
 ## 1. Purpose and scope
 
-The canonical policy for future verification: the verification layers, the vocabulary for test status, the isolation and baseline rules for PostgreSQL and Redis, the source-required verification matrix with owners, accessibility acceptance, when Blueprint planning or a security audit is required, and the release gate.
+The canonical policy for future verification: the verification layers, the vocabulary for test status, the automated agent test environment and the operator's manual PostgreSQL and Redis checks, the source-required verification matrix with owners, accessibility acceptance, when Blueprint planning or a security audit is required, and the release gate.
 
 ## 2. Source authority
 
-[SPEC][spec] §18 L395–403 (required tests), L312 (accessibility), L380 (dependency gates); [TPL][tpl] §5, §7 Testing, §8.5, §8.6, §10, §11, C7; the accepted architecture documents.
+[SPEC][spec] §18 L395–403 (required tests), L312 (accessibility), L380 (dependency gates); [TPL][tpl] §5, §7 Data services and Testing, §8.5, §8.6, §10, §11, C7; operator decision D49; the accepted architecture documents.
+
+SPEC L380 requires testing on real PostgreSQL and Redis rather than SQLite. Under D49 that requirement is met by the operator's manual PostgreSQL and Redis checks after cherry-picking (§5.3), not by agent-run integration tests. SQLite in-memory is an isolated agent test environment, never a supported production database, and it never establishes PostgreSQL or Redis semantics.
 
 ## 3. Verification status vocabulary
 
@@ -21,48 +25,72 @@ The canonical policy for future verification: the verification layers, the vocab
 | **Failed** | Executed and did not meet its expected result |
 | **Unverified** | Required but not executed — never reported as passed |
 | **Accepted limitation** | Not executed, and the operator explicitly accepted the limitation. Acceptance does **not** establish that the untested behaviour works (TPL §11) |
+| **manual (PostgreSQL)** | Reporting status for an acceptance criterion, or the part of one, that depends on PostgreSQL behaviour. The agent lists the exact operator check; it is neither an automated pass nor an automated failure. The operator records Passed or Failed after running it |
+| **manual (Redis)** | The same for behaviour that depends on Redis |
 
-Describing a test, writing it, or listing it here never makes it passed.
+Describing a test, writing it, or listing it here never makes it passed. An acceptance criterion with an automated part and a manual part is reported part by part, and is not Passed until the operator has recorded a passing result for its manual part (TPL §10, C7 items 10–11).
 
 ## 4. Verification layers
 
-| Layer | Purpose | Services |
-| --- | --- | --- |
-| Pure unit | Value types, enums, pure functions | None |
-| Architecture | Layer rules (models never read the panel; resources call actions) | None |
-| PostgreSQL constraint and migration | CHECK, FK, partial unique, XOR, NULLS NOT DISTINCT, PostGIS, pgvector, tsvector, migration up/down | Isolated PostgreSQL |
-| Redis integration | Queues, sessions, permission cache, rate limits | Isolated Redis |
-| HTTP and authorization feature | Direct routes, policies, scopes, panel admission | PostgreSQL (+ Redis) |
-| Filament / Livewire interaction | Resources, relation managers, bulk actions, Livewire requests | PostgreSQL (+ Redis) |
-| Domain workflow | Actions, state transitions, transactions, outbox persistence | PostgreSQL |
-| Concurrency | Locking, stale versions, competing approvals, claim races | PostgreSQL |
-| Job, event and listener | Idempotency, version-awareness, retries | PostgreSQL + Redis |
-| Integration fakes | AI providers, Bunny, OAuth, Turnstile, mail, webhooks | Fakes; sandbox only when authorized |
-| Manual accessibility | WCAG 2.2 AA target checks (§7) | Running UI |
-| Operational rehearsal | Deployment, worker restart, backup restore, deletion replay | Isolated rehearsal environment |
-| Static analysis and formatting | Larastan, Pint | None |
-| Dependency acceptance | Resolution, audit, review ([dependencies-and-compatibility.md](dependencies-and-compatibility.md#6-acceptance-procedure)) | Disposable project |
-| Documentation-only | Link, anchor, table, identifier and scope checks | None |
+| Layer | Purpose | Automated agent environment (PHP 8.3) | Operator manual verification after cherry-pick |
+| --- | --- | --- | --- |
+| Pure unit | Value types, enums, pure functions | No services | — |
+| Architecture | Layer rules (models never read the panel; resources call actions) | No services | — |
+| Migration | Every migration runs up and down | SQLite in-memory; PostgreSQL-only DDL is skipped by its driver guard | **manual (PostgreSQL)**: the complete production schema migrates on PostgreSQL |
+| PostgreSQL constraint and behaviour | CHECK, FK actions, partial and expression unique indexes, XOR, `NULLS NOT DISTINCT`, JSONB operators, identity generation, PostGIS, pgvector, tsvector, unaccent | Tests skip unless the driver is `pgsql`; the application-level part (validation, actions) is tested on SQLite | **manual (PostgreSQL)**: each issue lists its checks |
+| Redis behaviour | Queues and workers, sessions and their revocation, permission cache, rate limits, cache invalidation, separated databases and prefixes | In-process drivers (`array` cache and session, `sync` queue); never presented as Redis evidence | **manual (Redis)**: each issue lists its checks |
+| HTTP and authorization feature | Direct routes, policies, scopes, panel admission | SQLite in-memory, in-process drivers | — unless the behaviour depends on PostgreSQL or Redis |
+| Filament / Livewire interaction | Resources, relation managers, bulk actions, Livewire requests | SQLite in-memory, in-process drivers | — unless the behaviour depends on PostgreSQL or Redis |
+| Domain workflow | Actions, state transitions, transactions, outbox persistence | SQLite in-memory transactions and rollback | **manual (PostgreSQL)** where the behaviour depends on PostgreSQL constraints, locking or isolation |
+| Concurrency | Locking, stale versions, competing approvals, claim races | Deterministic sequential tests of the application guard (for example a stale `base_version`); never a claim of real concurrency on SQLite | **manual (PostgreSQL)**: real concurrent transactions and row locks |
+| Job, event and listener | Idempotency, version-awareness, retries | `sync` queue and fakes; duplicate delivery simulated by invoking a handler twice | **manual (Redis)**: real workers, retries, `retry_after` and recovery |
+| Integration fakes | AI providers, Bunny, OAuth, Turnstile, mail, webhooks | Fakes; sandbox only when authorized | — |
+| Manual accessibility | WCAG 2.2 AA target checks (§7) | — | Running UI |
+| Operational rehearsal | Deployment, worker restart, backup restore, deletion replay | Never run by an agent | Operator-run procedure in an approved environment |
+| Static analysis and formatting | Larastan, Pint | No services | — |
+| Dependency acceptance | Resolution, audit, review ([dependencies-and-compatibility.md](dependencies-and-compatibility.md#6-acceptance-procedure)) | Disposable project, PHP 8.3 | — |
+| Documentation-only | Link, anchor, table, identifier and scope checks | No application test | — |
 
 ## 5. Isolation and baseline rules
 
+The heading keeps its historical name so existing links remain valid. Its content is the D49 policy.
+
+### 5.1 Automated agent environment
+
 **Contract** ([TPL][tpl] C7; [local-environment.md](local-environment.md)):
 
-1. PostgreSQL is the only relational database and Redis the supported runtime service; SQLite is never used, including as a fallback.
-2. Database- and Redis-writing tests run only against explicitly authorized, verified, disposable environments; a key prefix or logical database alone is not isolation.
-3. Before any migration or test run: inspect the effective configuration, verify PostgreSQL and Redis identity non-destructively, and verify the PostgreSQL version, required extensions and permissions ([local-environment.md](local-environment.md#7-preflight-before-migrations-or-integration-tests)).
-4. No destructive operation against an unverified or non-disposable environment.
+1. PostgreSQL is the only production database and Redis the production runtime service. Agents never connect to PostgreSQL, MySQL, MariaDB, Redis or any other database or cache server — not for tests, migrations, seeding, tinker or inspection.
+2. Every agent test and migration run uses PHP 8.3 (`php -v` reports 8.3.x, or the `php8.3` binary), with `pdo_sqlite`, and this configuration: `DB_CONNECTION=sqlite`, `DB_DATABASE=:memory:`, `CACHE_STORE=array`, `SESSION_DRIVER=array`, `QUEUE_CONNECTION=sync`, `MAIL_MAILER=array`, and the `null` broadcaster (or the repository's equivalents). File-based SQLite is never used. If PHP 8.3 is unavailable the run stops; if `pdo_sqlite` is missing the affected verification stops.
+3. Before any migration or test run, the effective configuration is inspected and must resolve to SQLite `:memory:` and the in-process drivers ([local-environment.md](local-environment.md#7-preflight-before-migrations-or-integration-tests)). If anything resolves to PostgreSQL, Redis or another server, no test runs. There is no fallback to a real service.
+4. Destructive commands (`migrate:fresh`, `db:wipe`, `db:seed`, destructive SQL) may target only the in-memory SQLite test database.
 5. **Baseline first:** run the relevant focused tests before changing code, so pre-existing failures are distinguishable.
-6. Afterwards run the focused tests, then the broader suite the scope requires.
-7. Never skip, delete or weaken a valid test; never weaken a migration or constraint to accommodate another engine.
-8. Test real PostgreSQL and Redis behaviour whenever it is part of the acceptance criteria. Mocks and fakes never substitute for a required integration test.
-9. Report the verified isolation, versions and extensions, exact commands, exit status, baseline and final results (pass/fail counts, failing test names and messages verbatim), and every check that did not run.
+6. Afterwards run the focused tests, then the broader suite the scope requires. Fixing every failure the change causes is part of the task.
+7. Never skip, delete or weaken a valid test, apart from the driver-based skips in §5.2. Never weaken a migration, constraint, authorization rule or application behaviour to accommodate SQLite.
+8. Report the PHP version, the effective test configuration, exact commands, baseline and final results (pass/fail counts, failing test names and messages verbatim), the tests skipped on SQLite and why, and the manual PostgreSQL and Redis checks for the operator.
 
-Pure unit tests that use neither service may run without them. Documentation-only tasks never run application tests.
+Pure unit tests need no database. Documentation-only tasks never run application tests.
+
+### 5.2 PostgreSQL-only behaviour on SQLite
+
+1. Migrations must run on SQLite. PostgreSQL-only DDL — extensions, PostGIS and pgvector columns, partial or expression indexes, CHECK constraints, generated identity options and similar — is guarded by the connection driver so it runs only on `pgsql`. The PostgreSQL branch stays complete and is the production schema; no constraint or index is dropped from it to make SQLite pass.
+2. PostgreSQL behaviour is never faked on SQLite. A test that needs PostgreSQL-specific SQL, extensions, constraints or concurrency skips unless the driver is `pgsql`, using the repository's mechanism (for example a Pest group). The operator can run it against the approved PostgreSQL verification environment, and it becomes a **manual (PostgreSQL)** check.
+3. Mocks never substitute for database semantics. Where a fake proves only the application's handling, the acceptance criterion names the remaining manual check.
+4. Where a portable migration representation is materially unresolved, its design belongs to the owning issue's intake; no compatibility schema or duplicate migration is invented in advance. Package-owned migrations remain subject to actual discovery (VER-02).
+
+### 5.3 Operator manual PostgreSQL and Redis verification
+
+1. Every issue specification lists its issue-specific **manual (PostgreSQL)** and **manual (Redis)** checks: what to run, against which approved verification environment, and what result proves the behaviour.
+2. The operator runs them after cherry-picking. An agent report lists them; it never reports them as passed.
+3. An issue is not **Done** until its required manual checks have passed, and a stage or release gate that requires that evidence is not satisfied without it (TPL §7.1, §11).
+4. Manual checks of destructive behaviour run only in an environment the operator has approved as disposable.
+
+### 5.4 Fail-closed behaviour
+
+Running tests with in-process drivers never relaxes fail-closed authorization or integrity behaviour. Where the production behaviour depends on Redis (for example session revocation that must fail closed), the automated test proves the application's fail-closed handling with a failing fake, and the real Redis behaviour is a manual check.
 
 ## 6. Source-required verification matrix
 
-Every row is **Required** and **Unverified**. The listed issues own the verification; later release issues re-verify across the system.
+Every row is **Required** and **Unverified**. The listed issues own the verification; later release issues re-verify across the system. In the Layer column, **manual (PostgreSQL)** and **manual (Redis)** mark the part the operator verifies after cherry-picking (§5.3); every other layer runs in the automated agent environment (§5.1).
 
 | Area | Architecture contract | Owning issues | Layer | Expected observable behaviour | Open questions | VER |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -79,36 +107,36 @@ Every row is **Required** and **Unverified**. The listed issues own the verifica
 | No publication leakage | [MOD](../architecture/moderation-and-publication.md#publishedcatalog-eligibility) | S3-T05, S3-T07, S5-T04, S5-T05, S5-T08, S6-T02, S6-T05 | Workflow, integration | Drafts and pending edits never reach catalog, cache, media, full-text, embeddings, sitemap, share pages, MCP or webhooks (L398) | OQ-17, OQ-25b | — |
 | Non-disruptive moderation | [MOD §3](../architecture/moderation-and-publication.md#catalog-content-lifecycle) | S3-T05, S3-T06 | Workflow | Live row stays published while an edit is pending | — | — |
 | Rejected updates | [MOD §4.4](../architecture/moderation-and-publication.md#44-rejection) | S3-T04, S3-T05, S3-T06 | Workflow | Rejection by kind; a rejected update keeps the live version and URL | OQ-59 | — |
-| Stale approvals | [MOD §4.3](../architecture/moderation-and-publication.md#43-moderation-concurrency-and-instant-edits) | S3-T03, S3-T05, S3-T06 | Concurrency | Stale `base_version` fails; newer edits never overwritten | OQ-56 | — |
-| Concurrent instant edits | [MOD §4.3](../architecture/moderation-and-publication.md#43-moderation-concurrency-and-instant-edits) | S3-T06 | Concurrency | Instant-edited availability neither lost nor overwritten | OQ-56 | — |
-| Stale asynchronous jobs | [AI §7.2](../architecture/ai-search-and-mcp.md#72-eligibility-events-and-index-lifecycle) | S3-T09, S5-T05, S6-T02 | Job | Version-aware jobs cannot overwrite newer versions | OQ-43 | — |
-| Immediate suspension | [MOD §5.2](../architecture/moderation-and-publication.md#52-admission-review-approval-rejection-reapplication-suspension-stage-3) | S3-T04, S3-T07, S6-T02 | Workflow, integration | Suspension removes all content from eligibility immediately, including cached results | OQ-25b | — |
+| Stale approvals | [MOD §4.3](../architecture/moderation-and-publication.md#43-moderation-concurrency-and-instant-edits) | S3-T03, S3-T05, S3-T06 | Feature (sequential stale-version guard); manual (PostgreSQL) for real concurrent transactions | Stale `base_version` fails; newer edits never overwritten | OQ-56 | — |
+| Concurrent instant edits | [MOD §4.3](../architecture/moderation-and-publication.md#43-moderation-concurrency-and-instant-edits) | S3-T06 | Feature; manual (PostgreSQL) for real concurrent transactions | Instant-edited availability neither lost nor overwritten | OQ-56 | — |
+| Stale asynchronous jobs | [AI §7.2](../architecture/ai-search-and-mcp.md#72-eligibility-events-and-index-lifecycle) | S3-T09, S5-T05, S6-T02 | Job (`sync` queue, simulated duplicates); manual (Redis) for real worker retries | Version-aware jobs cannot overwrite newer versions | OQ-43 | — |
+| Immediate suspension | [MOD §5.2](../architecture/moderation-and-publication.md#52-admission-review-approval-rejection-reapplication-suspension-stage-3) | S3-T04, S3-T07, S6-T02 | Workflow; manual (Redis) for real cached results | Suspension removes all content from eligibility immediately, including cached results | OQ-25b | — |
 | Media direct-URL protection | [MED §5](../architecture/media-and-storage.md#promotion-invariants) | S3-T08, S3-T09 | Integration | Unapproved objects unreachable, even by direct URL | OQ-14a, OQ-14b | VER-12 |
-| Guest claim single use and idempotency | [TRV](../architecture/travelers-trips-and-sharing.md#guest-claims) | S4-T09 | Concurrency | Single transfer; idempotent retry; replay transfers nothing | OQ-24, OQ-24b | — |
-| Owner XOR | [DM §3.4](../architecture/data-model.md#34-owner-xor-pattern) | S4-T02, S4-T03, S4-T05, S4-T06, S4-T09 | PostgreSQL constraint | Exactly one owner on trips, saved items, conversations, consents; none assumed on privacy requests | OQ-22 | — |
+| Guest claim single use and idempotency | [TRV](../architecture/travelers-trips-and-sharing.md#guest-claims) | S4-T09 | Workflow (sequential retry and replay); manual (PostgreSQL) for concurrent claims | Single transfer; idempotent retry; replay transfers nothing | OQ-24, OQ-24b | — |
+| Owner XOR | [DM §3.4](../architecture/data-model.md#34-owner-xor-pattern) | S4-T02, S4-T03, S4-T05, S4-T06, S4-T09 | Feature (application validation); manual (PostgreSQL) for the CHECK constraint | Exactly one owner on trips, saved items, conversations, consents; none assumed on privacy requests | OQ-22 | — |
 | Same-owner trip references | [TRV §4.4](../architecture/travelers-trips-and-sharing.md#44-ownership-model) | S4-T05, S4-T09 | Workflow | A conversation's linked trip has the same owner | — | — |
-| Session and token revocation | [IDN §4.6](../architecture/identity-and-authorization.md#46-abuse-protection-and-session-security) | S1-T06, S1-T13, S4-T11 | Redis integration | Revoked on role, type or status change; fail-closed | OQ-46 | VER-16 |
+| Session and token revocation | [IDN §4.6](../architecture/identity-and-authorization.md#46-abuse-protection-and-session-security) | S1-T06, S1-T13, S4-T11 | Feature with in-process drivers and a failing fake (fail-closed handling); manual (Redis) | Revoked on role, type or status change; fail-closed | OQ-46 | VER-16 |
 | Erasure and anonymization | [PRV §6](../architecture/privacy-and-security.md#6-account-deletion-and-erasure) | S4-T11, S4-T12, S7-T02 | Workflow | Child rows deleted, sessions and caches invalidated, logs anonymized (L399) | OQ-41, OQ-51 | VER-10, VER-15 |
 | Sensitive data exclusion | [PRV §4.3](../architecture/privacy-and-security.md#sensitive-preferences) | S4-T07, S4-T10, S5-T05, S6-T05, S7-T02 | Workflow, integration | Never in persisted prompts, indexes, analytics, webhooks, debug output, admin views, audits or backups beyond policy | OQ-58 | VER-15 |
 | Share revocation and expiry | [TRV §5](../architecture/travelers-trips-and-sharing.md#5-trip-sharing) | S4-T04, S6-T15 | HTTP | Revoked or expired tokens return 404 immediately; hash-only storage; field exclusions (L400) | — | VER-19 |
 | Owner export isolation | [PRV §5](../architecture/privacy-and-security.md#5-privacy-requests-and-export) | S4-T10, S5-T01 | Workflow | Only the requesting owner's records | OQ-22, OQ-58 | — |
 | Consent withdrawal | [PRV §4.3](../architecture/privacy-and-security.md#43-consent) | S4-T06, S4-T07 | Workflow | Encrypted needs nulled on withdrawal in the same transaction | — | — |
-| Need- and question-stat privacy | [PRV §4.4](../architecture/privacy-and-security.md#44-anonymous-aggregates) | S4-T08, S5-T07 | PostgreSQL, feature | No person reference; NULLS NOT DISTINCT buckets. Need statistics: buckets under 10 hidden in reports (L216, L251). Question analytics: low counts suppressed (L255) at a threshold not set by SPEC (OQ-60); no number is assumed | OQ-23, OQ-60 | VER-13 |
+| Need- and question-stat privacy | [PRV §4.4](../architecture/privacy-and-security.md#44-anonymous-aggregates) | S4-T08, S5-T07 | Feature; manual (PostgreSQL) for `NULLS NOT DISTINCT` | No person reference; NULLS NOT DISTINCT buckets. Need statistics: buckets under 10 hidden in reports (L216, L251). Question analytics: low counts suppressed (L255) at a threshold not set by SPEC (OQ-60); no number is assumed | OQ-23, OQ-60 | VER-13 |
 | Authentication, activity and audit log privacy | [IDN §4.8](../architecture/identity-and-authorization.md#48-authentication-event-logging) | S1-T10, S1-T14, S3-T02 | Configuration review, integration | No IP or user agent persisted; approved redaction boundaries | OQ-05c, OQ-20a | VER-15 |
-| Currency and amount constraints | [LOC §5.2](../architecture/localization-geography-and-accessibility.md#52-money) | S2-T01, S2-T09…S2-T11 | PostgreSQL, unit | Paired amount and currency; amount ≥ 0 | OQ-55b | — |
-| Timezones and DST | [LOC §5.1](../architecture/localization-geography-and-accessibility.md#51-timezones-and-schedules) | S2-T01, S2-T10, S4-T02 | Unit, PostgreSQL | IANA names; correct DST conversion | OQ-55g | — |
+| Currency and amount constraints | [LOC §5.2](../architecture/localization-geography-and-accessibility.md#52-money) | S2-T01, S2-T09…S2-T11 | Unit, feature; manual (PostgreSQL) for CHECK constraints | Paired amount and currency; amount ≥ 0 | OQ-55b | — |
+| Timezones and DST | [LOC §5.1](../architecture/localization-geography-and-accessibility.md#51-timezones-and-schedules) | S2-T01, S2-T10, S4-T02 | Unit, feature; manual (PostgreSQL) for database-side timestamp behaviour | IANA names; correct DST conversion | OQ-55g | — |
 | Occurrence materialization | [CAT §4.6](../architecture/catalog-and-taxonomy.md#46-events-and-occurrences) | S2-T10 | Workflow | Concrete occurrences; unique (event_id, start_at) | OQ-12 | — |
-| PostGIS distances | [LOC §4.2](../architecture/localization-geography-and-accessibility.md#42-geographic-storage-and-validation) | S2-T01 | PostgreSQL | `ST_DWithin` on geography in meters | — | VER-03 |
+| PostGIS distances | [LOC §4.2](../architecture/localization-geography-and-accessibility.md#42-geographic-storage-and-validation) | S2-T01 | Manual (PostgreSQL); tests skip on SQLite | `ST_DWithin` on geography in meters | — | VER-03 |
 | Translation fallback | [LOC §3](../architecture/localization-geography-and-accessibility.md#32-translatable-content) | S1-T12, S2-T02 | Feature | Fallback chain; missing Spanish blocks publication | OQ-54 | VER-18 |
 | Safe Markdown | [LOC §3.3](../architecture/localization-geography-and-accessibility.md#33-markdown) | S2-T02 | Unit | Raw HTML and unsafe links stripped | — | — |
 | Upload attacks | [MED §4.3](../architecture/media-and-storage.md#43-upload-validation-and-processing) | S3-T08 | Integration | MIME/decode validation; no HTML or SVG; oversized pixels rejected | OQ-44b-MED | VER-08 |
 | Dual-provider indexing and fallback | [AI §7–§8](../architecture/ai-search-and-mcp.md#8-retrieval-and-provider-switching) | S5-T05, S5-T06 | Integration (fakes) | Both indexes built; missing vectors fall back to keyword | OQ-15, OQ-33 | VER-07 |
-| Version-specific vector retrieval | [AI §7](../architecture/ai-search-and-mcp.md#7-embeddings) | S5-T05, S5-T06 | PostgreSQL | Different profiles never compared | OQ-15 | — |
+| Version-specific vector retrieval | [AI §7](../architecture/ai-search-and-mcp.md#7-embeddings) | S5-T05, S5-T06 | Feature (profile selection); manual (PostgreSQL) for pgvector queries | Different profiles never compared | OQ-15 | — |
 | Existing-catalog initial indexing | [AI §7.1](../architecture/ai-search-and-mcp.md#71-initial-indexing-amendment) | S5-T05 | Job | Pre-existing eligible content, businesses included, is indexed | OQ-43 | — |
-| Cache eligibility | [INF §8](../architecture/infrastructure-and-integrations.md#8-caching) | S6-T02 | Integration | No personal or ineligible content served from cache | OQ-25, OQ-25b | — |
+| Cache eligibility | [INF §8](../architecture/infrastructure-and-integrations.md#8-caching) | S6-T02 | Feature (`array` cache); manual (Redis) | No personal or ineligible content served from cache | OQ-25, OQ-25b | — |
 | Offline owner isolation and purge | [PWA §4](../architecture/pwa-and-offline-storage.md#44-purge-triggers) | S6-T14, S6-T15 | Manual, automated | Purge on owner switch (L402); no share pages cached | OQ-48 | VER-19 |
 | Restore and deletion replay | [PRV §8](../architecture/privacy-and-security.md#8-backups-and-deletion-replay) | S4-T11 (approved OQ-41 design and erasure-design evidence; no backup infrastructure required), S6-T07, S6-T16 (actual restore and replay verification) | Design review (Stage 4); operational rehearsal (Stage 6) | Erasure design survives restoration (S4-T11); erased data not re-exposed after an actual restore (S6-T07, S6-T16) | OQ-41 | VER-10 |
-| Worker restart and recovery | [INF §5.1](../architecture/infrastructure-and-integrations.md#51-queues-and-workers) | S6-T03, S6-T16 | Operational rehearsal | No lost or duplicated effects beyond at-least-once | OQ-27, OQ-31 | — |
+| Worker restart and recovery | [INF §5.1](../architecture/infrastructure-and-integrations.md#51-queues-and-workers) | S6-T03, S6-T16 | Operational rehearsal; manual (Redis) | No lost or duplicated effects beyond at-least-once | OQ-27, OQ-31 | — |
 | MCP tool allowlist | [AI §11](../architecture/ai-search-and-mcp.md#11-admin-mcp-boundary) | S5-T08, S7-T01 | Feature | Prohibited tools unavailable, even to super-admin tokens | OQ-18 | — |
 | Production admin hardening | [IDN §4.11](../architecture/identity-and-authorization.md#411-production-admin-hardening) | S7-T04 | Feature, review | The decided hardening is enforced | OQ-28 | — |
 | Outbox atomicity | [INF](../architecture/infrastructure-and-integrations.md#transactional-outbox) | S1-T19 | Workflow | Event row commits or rolls back with the domain change | OQ-11h, OQ-43 | — |
@@ -139,14 +167,16 @@ Package defaults are never relied on. A manual check that did not run is unverif
 
 ## 8. Blueprint, security audit and decision triggers
 
-From [TPL][tpl] §5, §8.5, §8.6, §10:
+From [TPL][tpl] §5, §8.5, §8.6, §10 (updated guidelines, D49):
 
 | Situation | Requirement |
 | --- | --- |
-| Task creates or substantially changes Filament resources, pages, schemas, tables or actions (Standard tier) | Filament Blueprint read-only planning after the scope freeze, before implementation |
-| High-risk task touching authorization, panel access or tenancy | Security audit (Blueprint's security-audit skill, by the name the installed version uses) after implementation |
-| High-risk tier (existing-data migrations, destructive operations, authorization, external integrations, workflow state machines, queue behaviour) | Mandatory discovery; deployment sequencing and rollback notes; broader test run |
-| Repository facts needed | Read-only discovery prompt |
+| Large Filament UI work: a new resource with several pages or relation managers, a new panel, or a multi-screen flow — or the operator asks | A separate read-only Filament Blueprint prompt after the scope freeze, before implementation |
+| Other Filament work | No separate Blueprint prompt; the agent applies the Blueprint guidelines while implementing |
+| High-risk task touching authorization, panel access or tenancy | Security audit (Blueprint's security-audit skill, by the name the installed version uses) as the **last step of the implementation run**, not a separate prompt; in-scope defects in code the task changed are fixed and folded into the task's commit |
+| A source-specific audit or review requirement recorded in an issue specification | Kept: it is not removed merely because the issue is not an authorization issue |
+| High-risk tier (existing-data migrations, destructive operations, authorization, ownership or tenancy, external integrations, workflow state machines, queue behaviour) | Explicit operator approval of the scope freeze; deployment sequencing and rollback notes; broader test run; a discovery prompt only when an open decision depends on repository facts |
+| Repository facts needed | Numbered assumptions in the prompt (adapt if false / stop if false); a read-only discovery prompt only when an operator decision depends on them |
 | A blueprint or finding chooses between materially different behaviours or exceeds the scope freeze | New operator decision |
 | A required check cannot run | Verification limitation; the issue cannot be accepted unless the operator explicitly accepts the limitation (TPL §11). Acceptance does not establish that the untested behaviour works |
 | Required Blueprint planning or audit cannot run (OQ-04) | Specific rule (P-D25): an **explicitly approved alternative verification workflow** is required before the affected work is accepted. A generic acceptance of a limitation is not a silent waiver of this requirement |
@@ -155,7 +185,7 @@ No Blueprint command is prescribed here: its installed version and skill names a
 
 ## 9. Release gate
 
-Phase 1 is released only when the critical source tests (§6), the required PostgreSQL and Redis integration tests, and the dependency and security checks (VER-01, S7-T04) have **actually run and passed**, and the release reviews S7-T01…S7-T04 are accepted ([SPEC][spec] L403). A legal or accessibility target is not evidence of external certification (OQ-34, RISK-09).
+Phase 1 is released only when the critical source tests (§6) have **actually run and passed** in the automated agent environment, the required **manual (PostgreSQL)** and **manual (Redis)** checks have been run by the operator and passed, the dependency and security checks (VER-01, S7-T04) have run and passed, and the release reviews S7-T01…S7-T04 are accepted ([SPEC][spec] L403). A legal or accessibility target is not evidence of external certification (OQ-34, RISK-09).
 
 No PRE-003 application verification has occurred.
 
@@ -164,4 +194,4 @@ No PRE-003 application verification has occurred.
 [local-environment.md](local-environment.md) · [issue-driven-development.md](issue-driven-development.md) · [dependencies-and-compatibility.md](dependencies-and-compatibility.md) · [open-questions-and-risks.md](../decisions/open-questions-and-risks.md)
 
 [spec]: <../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../decision-gate-template.md>

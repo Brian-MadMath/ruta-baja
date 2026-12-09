@@ -40,7 +40,7 @@
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-11 (conventions for accessible slide-overs, labels and badges, verified manually on the fixture surfaces) |
-| Other readiness prerequisites | An authorized implementation environment with disposable PostgreSQL and Redis (TPL C7) |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | To be confirmed at intake: panels and admission (S1-T04), permissions and policies foundation (S1-T02), `businesses` and `BusinessContext` (S1-T17) integrated; never assumed |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated |
 
@@ -90,7 +90,7 @@ After approval, identifiers are never renumbered or reused; a retired requiremen
 
 ### Database and migrations
 
-Not applicable — no application table is created. Isolation tests use test-only fixture tables and models created inside the test suite on disposable PostgreSQL; they are never part of the application schema.
+Not applicable — no application table is created. Isolation tests use test-only fixture tables and models created inside the test suite on the SQLite in-memory test database; they are never part of the application schema.
 
 ### Models and casts
 
@@ -153,7 +153,7 @@ Base labels and badges are translatable strings; locale resolution comes from S1
 3. Implement `PanelContext` and the authenticated `OwnerContext`; wire `BusinessContext` (FR-05, FR-07).
 4. Propagate scope to relation managers, global search, options, stats and bulk actions; add per-record bulk authorization (FR-03, FR-04, FR-09, FR-10).
 5. Define shared builder conventions and the action-adapter rule (FR-11).
-6. Add architecture tests (FR-01, FR-05, FR-06, FR-11) and fixture-based isolation tests on disposable services (FR-02…FR-04, FR-07, FR-09, FR-10).
+6. Add architecture tests (FR-01, FR-05, FR-06, FR-11) and fixture-based isolation tests on SQLite in-memory (FR-02…FR-04, FR-07, FR-09, FR-10).
 7. Perform manual accessibility checks on fixture surfaces and record evidence.
 
 Tasks describe outcomes in prerequisite order; they do not prescribe an algorithm that has not been approved.
@@ -163,7 +163,7 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | ID | Observable expected result | Verification method | Required evidence | References |
 | --- | --- | --- | --- | --- |
 | AC-01 | An architecture test fails for a resource that extends no per-panel base or a base belonging to a different panel, and passes for the fixtures | Architecture test, including a deliberately non-conforming fixture | Test output | FR-01 |
-| AC-02 | With fixture records for Business A and Business B, Business A's user lists, views, edits and deletes only A's records; requesting B's record key by direct URL returns a denial | Feature tests on disposable PostgreSQL | Test results | FR-02, FR-10; [SPEC][spec] L397 |
+| AC-02 | With fixture records for Business A and Business B, Business A's user lists, views, edits and deletes only A's records; requesting B's record key by direct URL returns a denial | Automated (PHP 8.3, SQLite in-memory): feature tests | Test results | FR-02, FR-10; [SPEC][spec] L397 |
 | AC-03 | Traveler A cannot list or open Traveler B's fixture records in the Account panel | Feature tests | Test results | FR-02 |
 | AC-04 | Relation managers, global search and select options of a Business-panel fixture never return Business B's records; attaching B's record fails | Livewire and feature tests | Test results | FR-03 |
 | AC-05 | A bulk action over a selection containing a foreign record processes none of the foreign records and reports the denial | Livewire test | Test result | FR-04 |
@@ -185,20 +185,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | yes | Context resolution and policy panel-independence (AC-09) |
 | Architecture tests | yes | Base-class inheritance, no panel access from models/policies, no domain writes in builders (AC-01, AC-09, AC-12) |
-| Feature tests | yes | Business A/B and Traveler A/B isolation through direct routes and guessed keys over fixtures (AC-02, AC-03, AC-07, AC-08) |
-| PostgreSQL integration | yes | Fixture scopes and aggregates run as real queries on isolated disposable PostgreSQL (C7) |
-| Redis integration | no | No Redis behaviour is introduced; sessions are exercised only incidentally through feature tests |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | yes | Business A/B and Traveler A/B isolation through direct routes and guessed keys over fixtures (AC-02, AC-03, AC-07, AC-08) |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | yes | The PostgreSQL-only behaviour below is covered by tests in the suite that skip on SQLite; portable behaviour is proved by the automated tests |
+| Manual PostgreSQL verification (operator, after cherry-pick) | yes | Fixture scopes and aggregates run as real queries on real PostgreSQL by the operator |
+| Manual Redis verification (operator, after cherry-pick) | no | No Redis behaviour is introduced; sessions are exercised only incidentally through feature tests |
 | Filament / Livewire | yes | Relation managers, global search, options, bulk actions and hidden-action Livewire calls (AC-04…AC-06, AC-11) |
 | Concurrency | no | No concurrent write behaviour |
 | External integration fakes | no | No external service |
 | Authorized sandbox | no | Not applicable |
-| Manual verification | yes | Review of fixture surfaces for presentation-only `PanelContext` effects |
+| Other manual verification | yes | Review of fixture surfaces for presentation-only `PanelContext` effects |
 | Accessibility | yes | VER-11 checks of base defaults (AC-11) |
 | Dependency acceptance | no | No new package |
-| Filament Blueprint | required | Substantive resource, table, schema and action conventions. Read-only planning after the scope freeze; P-D25 approved alternative if it cannot run |
-| Security audit | required | High-risk tenancy-like scoping for all three panel bases: audit query scopes, relation managers, global search, bulk actions and Livewire actions |
+| Filament Blueprint | required | Substantive resource, table, schema and action conventions. Read-only planning after the scope freeze; P-D25 approved alternative if it cannot run. Large UI work under D49: a separate read-only Blueprint prompt |
+| Security audit | required | High-risk tenancy-like scoping for all three panel bases: audit query scopes, relation managers, global search, bulk actions and Livewire actions. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -230,7 +231,7 @@ Remaining assumptions: test-only fixture resources are sufficient to prove scope
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -259,4 +260,4 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | Documentation affected | None expected; any class-location note only as the scope freeze authorizes |
 
 [spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../../decision-gate-template.md>

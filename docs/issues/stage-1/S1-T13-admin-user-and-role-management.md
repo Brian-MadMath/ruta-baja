@@ -40,7 +40,7 @@
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-05 and VER-17 are S1-T02's and are relied on; VER-16 (Redis session revocation, including failed invalidation) applies to this issue's revocation calls as a revocation consumer; VER-11 (manual accessibility) for the two resources |
-| Other readiness prerequisites | Authorized isolated, disposable PostgreSQL and Redis environments (TPL C7) |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | S1-T02, S1-T03, S1-T05, S1-T06 and S1-T14 accepted and integrated; confirmed at intake |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated |
 
@@ -50,7 +50,7 @@ A documented dependency is not a satisfied dependency.
 
 **OQ-45.** Invariant: explicit events only; append-only. Component: catalog entries for type change, status change (disable/enable) and role assignment/removal. Required evidence: the approved entries cited at scope freeze. Boundary: no event names invented.
 
-**OQ-46.** Invariant: revocation on role, type or status change; authorization fails closed. Component: invoking the S1-T06 mechanism after each change commits. Required evidence: Redis integration tests including a simulated failed invalidation. Boundary: this issue does not design the mechanism.
+**OQ-46.** Invariant: revocation on role, type or status change; authorization fails closed. Component: invoking the S1-T06 mechanism after each change commits. Required evidence: automated fail-closed tests and manual (Redis) checks including a simulated failed invalidation. Boundary: this issue does not design the mechanism.
 
 **OQ-50.** Invariant: admin authority does not justify exposing traveler data. Component: which support-metadata fields the Users list and view pages and their "limited owner metadata" relation show. Required evidence: the approved field set and tests proving excluded fields are absent from tables, infolists, exports, global search and Livewire payloads. Boundary: until decided, the issue cannot become Ready; no field set is assumed.
 
@@ -164,15 +164,15 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | --- | --- | --- | --- | --- |
 | AC-01 | The Users list offers type, status, locale and age filters or groups and shows the three stats computed only from records the admin may see | Filament/Livewire test; manual check | Test output; screenshot or recorded check | FR-01 |
 | AC-02 | A field outside the OQ-50 set is absent from the Users table, infolist, toggleable columns, global search results, exports and Livewire component payloads | Filament/Livewire and feature tests inspecting rendered output and payloads | Test output | FR-02; OQ-50 |
-| AC-03 | Changing a user's type to `business` leaves `type=business`, only the `business` base role and one activity entry; injecting a failure in the activity write leaves type, roles and log unchanged | Domain workflow test on PostgreSQL with injected failure | Test output | FR-03; OQ-45 |
+| AC-03 | Changing a user's type to `business` leaves `type=business`, only the `business` base role and one activity entry; injecting a failure in the activity write leaves type, roles and log unchanged | Automated (PHP 8.3, SQLite in-memory): domain workflow test with injected failure. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the action with the documented failure injection enabled, then without it; expected: with the injection every listed table is unchanged; without it every listed row commits together; evidence: before/after row counts per table | Test output; operator-recorded before/after row counts per table | FR-03; OQ-45 |
 | AC-04 | Disabling a user sets `disabled_at` and logs one entry; enabling clears it and logs one entry | Workflow test | Test output | FR-04 |
 | AC-05 | Assigning an Admin-panel role to a traveler is rejected with no change; assigning a role of the user's own panel succeeds with one entry | Filament action test | Test output | FR-05 |
 | AC-06 | With an authentication older than the OQ-36 window, each change action is challenged and makes no change until reauthentication | Feature test with manipulated authentication time | Test output | FR-06; OQ-36 |
-| AC-07 | After demoting an admin to `user`, the demoted user's existing session can no longer reach `/admin` or any admin action; with session invalidation forced to fail, the next request is still denied and the failure is logged and retried | Redis integration test on the disposable Redis, including simulated invalidation failure | Test output; log excerpt | FR-07; OQ-46; VER-16 |
+| AC-07 | After demoting an admin to `user`, the demoted user's existing session can no longer reach `/admin` or any admin action; with session invalidation forced to fail, the next request is still denied and the failure is logged and retried | Automated (PHP 8.3, SQLite in-memory): test with in-process drivers and a failing-store fake, including simulated invalidation failure. Manual (Redis), operator, isolated verification environment after cherry-pick: sign in with the Redis session driver, perform the change, then replay the existing session cookie; repeat with the verification build's invalidation-failure toggle enabled where the criterion covers failure; expected: the replayed session is denied in every run and any invalidation failure is logged; evidence: response log and redacted session-key listing | Test output; log excerpt; operator-recorded response log and redacted session-key listing | FR-07; OQ-46; VER-16 |
 | AC-08 | No form, action or bulk action exposes a writable `is_super_admin`; a crafted Livewire update setting it leaves it unchanged | Filament/Livewire test with forged state | Test output | FR-08 |
 | AC-09 | The Roles resource refuses to create `super_admin`, to grant another panel's keys to a panel role, and to delete or rename base roles | Filament action tests | Test output | FR-09 |
 | AC-10 | An admin without permission receives 403 on direct URLs, Livewire action calls and bulk actions for both resources; Business and Account users cannot reach them | HTTP and Livewire authorization tests | Test output per path | FR-10, FR-11 |
-| AC-11 | Two admins changing the same user's type concurrently end with one consistent type, matching base role and two ordered or one rejected activity entries — never a mismatched role | Concurrency test on PostgreSQL | Test output | FR-03 |
+| AC-11 | Two admins changing the same user's type concurrently end with one consistent type, matching base role and two ordered or one rejected activity entries — never a mismatched role | Automated (PHP 8.3, SQLite in-memory): sequential guard test. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the competing operations from two database sessions with interleaved transactions (both begin, both act, then commit in turn); expected: the invariant stated in the criterion holds: one operation commits and the other blocks, fails or is rejected as stale, with no partial state; evidence: interleaving transcript and final rows | Test output; operator-recorded interleaving transcript and final rows | FR-03 |
 | AC-12 | Manual keyboard, screen-reader, focus and contrast checks pass on both resources' list, view and slide-over pages | Manual accessibility verification | Per-surface checklist results | FR-01, FR-09; VER-11 |
 
 A retired criterion stays listed and is marked **Retired**; its identifier is never reused.
@@ -185,20 +185,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | yes | Panel-role guard decision logic (AC-05) |
 | Architecture tests | yes | Resources extend `AdminResource`; actions, not forms, write type, status and roles |
-| Feature tests | yes | Recent authentication and direct-route denial (AC-06, AC-10) |
-| PostgreSQL integration | yes | Transactional changes with activity entries and rollback (AC-03, AC-04) |
-| Redis integration | yes | Session revocation and permission-cache reset, including fail-closed behaviour on invalidation failure (AC-07; VER-16) |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | yes | Recent authentication and direct-route denial (AC-06, AC-10) |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | yes | The PostgreSQL-only behaviour below is covered by tests in the suite that skip on SQLite; portable behaviour is proved by the automated tests |
+| Manual PostgreSQL verification (operator, after cherry-pick) | yes | Transactional changes with activity entries and rollback (AC-03, AC-04) |
+| Manual Redis verification (operator, after cherry-pick) | yes | Session revocation and permission-cache reset, including fail-closed behaviour on invalidation failure (AC-07; VER-16). Automated tests use the in-process drivers, with failing fakes for fail-closed paths |
 | Filament / Livewire | yes | Field exposure, forged Livewire state, bulk actions and relation managers (AC-01, AC-02, AC-08, AC-09, AC-10) |
-| Concurrency | yes | Competing type changes (AC-11) |
+| Concurrency | yes | Competing type changes (AC-11). Automated: sequential and guard tests on SQLite; Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the described operations from two database sessions with interleaved transactions (both begin, both act, then commit in turn); expected: the stated end state with no partial, lost or duplicated rows; evidence: interleaving transcript and final rows |
 | External integration fakes | no | No external service |
 | Authorized sandbox | no | No provider |
-| Manual verification | yes | Accessibility checks and review of OQ-50 field set (AC-12) |
+| Other manual verification | yes | Accessibility checks and review of OQ-50 field set (AC-12) |
 | Accessibility | yes | VER-11 manual checks on both resources (AC-12) |
 | Dependency acceptance | no | No new package; Shield accepted by S1-T02 |
-| Filament Blueprint | required | Two substantive Admin resources with actions; read-only Blueprint planning after the scope freeze. If it cannot run, an explicitly approved alternative verification workflow is required before acceptance (P-D25, OQ-04) |
-| Security audit | required | Admin panel Users and Roles resources, their actions, relation managers, bulk actions and Livewire endpoints; super-admin flag protection; role/type drift; revocation fail-closed behaviour. P-D25 applies if it cannot run |
+| Filament Blueprint | required | Two substantive Admin resources with actions; read-only Blueprint planning after the scope freeze. If it cannot run, an explicitly approved alternative verification workflow is required before acceptance (P-D25, OQ-04). Large UI work under D49: a separate read-only Blueprint prompt |
+| Security audit | required | Admin panel Users and Roles resources, their actions, relation managers, bulk actions and Livewire endpoints; super-admin flag protection; role/type drift; revocation fail-closed behaviour. P-D25 applies if it cannot run. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -233,7 +234,7 @@ Remaining assumptions: None. An unresolved direct Class B decision component tha
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -262,4 +263,4 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | Documentation affected | None expected beyond issue-level presentation decisions |
 
 [spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../../decision-gate-template.md>

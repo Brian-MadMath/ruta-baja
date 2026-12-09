@@ -40,7 +40,7 @@
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-01 and VER-02 (acceptance of `spatie/laravel-translatable` and `spatie/laravel-model-states` as first owner); VER-03 (PostGIS availability is consumed from S0-T03) |
-| Other readiness prerequisites | An authorized implementation environment with disposable PostgreSQL providing PostGIS (TPL C7) |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | To be confirmed at intake: PostgreSQL baseline with PostGIS (S0-T03) and the test harness (S0-T06) integrated |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated (including OQ-01 decided at S0-T03) |
 
@@ -161,13 +161,13 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | --- | --- | --- | --- | --- |
 | AC-01 | `DestinationCode` lists exactly the eight values in source order | Unit test asserting the ordered case list | Test output | FR-01 |
 | AC-02 | Each case's label, colour and icon match the OQ-06 decision record; no case lacks one | Unit test against the decision record | Test output; decision reference | FR-02 |
-| AC-03 | On disposable PostgreSQL, a fixture table using the CHECK helper accepts each code and rejects `la-paz`, an empty string and wrong case | PostgreSQL constraint test | Test output | FR-03 |
+| AC-03 | On PostgreSQL, a fixture table using the CHECK helper accepts each code and rejects `la-paz`, an empty string and wrong case | Automated (PHP 8.3, SQLite in-memory): constraint test (PostgreSQL-only parts skip on SQLite). Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: inside a rolled-back transaction, write each invalid value the criterion lists directly with SQL, then one valid value; expected: each invalid write fails with a CHECK or NOT NULL violation (SQLSTATE 23514 or 23502) and the valid value is accepted; evidence: redacted psql transcript | Test output; operator-recorded redacted psql transcript | FR-03 |
 | AC-04 | No migration creates a destinations table or a foreign key to one | Migration and schema review | Schema listing | FR-03 |
-| AC-05 | A point (-116.6, 31.87) round-trips through a fixture `geography(Point,4326)` column unchanged in order; latitude 91, longitude 181 and swapped pairs outside bounds are rejected at the action boundary | Unit and PostgreSQL tests | Test output | FR-04 |
+| AC-05 | A point (-116.6, 31.87) round-trips through a fixture `geography(Point,4326)` column unchanged in order; latitude 91, longitude 181 and swapped pairs outside bounds are rejected at the action boundary | Automated (PHP 8.3, SQLite in-memory): unit and pgsql-group tests that skip on SQLite and run in the operator's manual PostgreSQL check. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the stated coordinate round trip and `ST_DWithin` query on PostGIS; expected: stored order, bounds and distances behave as the criterion states; evidence: query output and `EXPLAIN` showing the geography predicate | Test output; operator-recorded query output and `EXPLAIN` showing the geography predicate | FR-04 |
 | AC-06 | `America/Tijuana` is accepted; `UTC-8`, `PST` and `Mars/Base` are rejected | Unit tests | Test output | FR-05 |
 | AC-07 | A translatable fixture rejects a `de` or `es_MX` key and returns the `en` value when `fr` is missing | Unit tests | Test output | FR-06 |
 | AC-08 | Both packages have resolution, licence/maintenance review and audit evidence recorded in the compatibility register | Documentation and command review | Register entries; audit output | FR-07 |
-| AC-09 | Persisting a morph relation to a model without an alias fails; persisted `*_type` values are aliases, never class names | Unit/PostgreSQL test with a fixture morph | Test output | FR-08 |
+| AC-09 | Persisting a morph relation to a model without an alias fails; persisted `*_type` values are aliases, never class names | Automated (PHP 8.3, SQLite in-memory): unit/pgsql-group tests that skip on SQLite and run in the operator's manual PostgreSQL check with a fixture morph | Test output | FR-08 |
 | AC-10 | Every morph-target model present in the base at integration has an alias, and the convention for identity columns and aliases is recorded | Architecture test enumerating models; documentation review | Test output; recorded convention | FR-09, FR-10 |
 
 A retired criterion stays listed and is marked **Retired**; its identifier is never reused.
@@ -180,20 +180,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | yes | Enum order and presentation, bounds, timezone and translation-key validation (AC-01, AC-02, AC-05…AC-07) |
 | Architecture tests | yes | Morph-alias coverage of existing models; value types free of framework UI dependencies (AC-10) |
-| Feature tests | no | No HTTP surface |
-| PostgreSQL integration | yes | CHECK enforcement and geography round-trip on isolated disposable PostgreSQL with PostGIS (C7) (AC-03, AC-05, AC-09) |
-| Redis integration | no | No Redis behaviour |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | no | No HTTP surface |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | yes | The PostgreSQL-only behaviour below is covered by tests in the suite that skip on SQLite; portable behaviour is proved by the automated tests |
+| Manual PostgreSQL verification (operator, after cherry-pick) | yes | CHECK enforcement and geography round-trip on real PostgreSQL by the operator (AC-03, AC-05, AC-09) |
+| Manual Redis verification (operator, after cherry-pick) | no | No Redis behaviour |
 | Filament / Livewire | no | No UI; fields are S2-T02's |
 | Concurrency | no | No concurrent behaviour |
 | External integration fakes | no | No external service |
 | Authorized sandbox | no | Not applicable |
-| Manual verification | yes | Review that no destinations table exists and conventions are recorded (AC-04, AC-10) |
+| Other manual verification | yes | Review that no destinations table exists and conventions are recorded (AC-04, AC-10) |
 | Accessibility | no | No user interface |
 | Dependency acceptance | yes | First owner of `spatie/laravel-translatable` and `spatie/laravel-model-states` (AC-08; VER-01, VER-02) |
 | Filament Blueprint | not required | No Filament resource, page, schema, table or action |
 | Security audit | not required | Standard tier; no authorization, panel access or tenancy surface |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -226,7 +227,7 @@ Remaining assumptions: S1-T01 may integrate before this issue (no graph edge bet
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -253,4 +254,4 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | Documentation affected | [dependencies-and-compatibility.md](../../development/dependencies-and-compatibility.md) register entries; [repository-conventions.md](../../development/repository-conventions.md) only as the scope freeze authorizes |
 
 [spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../../decision-gate-template.md>

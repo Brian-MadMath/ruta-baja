@@ -40,7 +40,7 @@
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-14 (settings package compatibility), VER-02 (upstream storage migration), VER-01 (resolution and audit at acceptance) |
-| Other readiness prerequisites | An explicitly authorized implementation environment with an isolated, disposable PostgreSQL service (TPL C7) |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | S0-T03 and S0-T06 accepted and integrated in the authorized base; to be confirmed at intake |
 | Inherited blockers | Blocked by inheritance while S0-T03 or S0-T06 is not accepted and integrated |
 
@@ -74,7 +74,7 @@ A documented dependency is not a satisfied dependency.
 | FR-05 | An enforceable guard rejects a settings class that declares a secret or a provider/model selection identifier, and the review rule is documented for consumers | [SPEC][spec] L279; OQ-57 (related, owned elsewhere) |
 | FR-06 | No settings Filament plugin, page, cluster or permission is installed or created | [Stage 6 plan](../../plans/stage-6-operations-and-pwa.md); [FIL §9.1](../../architecture/filament-panels-and-resources.md#91-admin-panel) |
 | FR-07 | The foundation does not preclude the settings audit mechanism decided under OQ-44a; no audit mechanism is chosen | OQ-44a (owned by S6-T01 and the first audited mutation) |
-| FR-08 | Consumers can test a settings class against the disposable PostgreSQL harness using the provided test support | [testing-and-quality-gates.md §5](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules) |
+| FR-08 | Consumers can test a settings class against the S0-T06 SQLite in-memory harness using the provided test support | [testing-and-quality-gates.md §5](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules) |
 
 After approval, identifiers are never renumbered or reused; a retired requirement stays listed and is marked **Retired** with its reason and gate reference.
 
@@ -148,7 +148,7 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | ID | Observable expected result | Verification method | Required evidence | References |
 | --- | --- | --- | --- | --- |
 | AC-01 | The package resolves to a stable version, `composer audit` is clean or findings are recorded, and its storage migration is reviewed against the dictionary | Dependency acceptance procedure | Resolution and audit output; migration review | FR-01; VER-01, VER-02 |
-| AC-02 | A test-only settings class (defined in the test suite, not committed as an application class) persists a value to PostgreSQL and reads it back; a subsequent write is visible to the next read | PostgreSQL integration test | Test output | FR-01, FR-02, FR-08; VER-14 |
+| AC-02 | A test-only settings class (defined in the test suite, not committed as an application class) persists a value to PostgreSQL and reads it back; a subsequent write is visible to the next read | Automated (PHP 8.3, SQLite in-memory): integration test (PostgreSQL-only parts skip on SQLite). Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: persist and read back a test value on the verification database; expected: the value round-trips and the next read sees the latest write; evidence: query output | Test output; operator-recorded query output | FR-01, FR-02, FR-08; VER-14 |
 | AC-03 | The conventions document states class and migration locations, group mapping and the first-consumer rule | Documentation review | Document excerpt | FR-03 |
 | AC-04 | The application contains no settings class or settings migration inserting a property | Repository search | Search output | FR-04 |
 | AC-05 | A test settings class declaring a secret-like or provider/model selection field is rejected by the guard | Architecture or equivalent test with a deliberately failing fixture | Failing-fixture output | FR-05 |
@@ -165,20 +165,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | no | Settings behaviour is storage-bound; the guard is an architecture-level check |
 | Architecture tests | yes | Proves the secret and provider/model guard (AC-05) |
-| Feature tests | no | No HTTP surface |
-| PostgreSQL integration | yes | Proves persistence and read-after-write on a C7 disposable PostgreSQL service authorized at intake (AC-02; VER-14) |
-| Redis integration | yes | Conditional on intake: if the installed version caches settings in Redis, read-after-write and invalidation are proved on a C7 disposable Redis service as part of AC-02; if it does not, intake records this row as not applicable with the evidence |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | no | No HTTP surface |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | yes | The PostgreSQL-only behaviour below is covered by tests in the suite that skip on SQLite; portable behaviour is proved by the automated tests |
+| Manual PostgreSQL verification (operator, after cherry-pick) | yes | Proves persistence and read-after-write on real PostgreSQL by the operator (AC-02; VER-14) |
+| Manual Redis verification (operator, after cherry-pick) | yes | Conditional on intake: if the installed version caches settings on real Redis by the operator, read-after-write and invalidation are proved on real Redis by the operator as part of AC-02; if it does not, intake records this row as not applicable with the evidence. Automated tests use the in-process drivers, with failing fakes for fail-closed paths |
 | Filament / Livewire | no | No panel surface |
 | Concurrency | no | No mutation action exists yet |
 | External integration fakes | no | No external service |
 | Authorized sandbox | no | No external service |
-| Manual verification | yes | Review of the conventions document (AC-03) |
+| Other manual verification | yes | Review of the conventions document (AC-03) |
 | Accessibility | no | No user interface |
 | Dependency acceptance | yes | Package acceptance and migration review (AC-01; VER-14) |
 | Filament Blueprint | not required | No Filament resource, page, schema, table or action |
 | Security audit | not required | Standard tier; no authorization, panel access or tenancy surface |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -211,7 +212,7 @@ Remaining assumptions: None. An unresolved direct Class B decision component tha
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -235,4 +236,4 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | Documentation affected | Settings conventions and register entry, as fixed by the scope freeze |
 
 [spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../../decision-gate-template.md>

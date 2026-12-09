@@ -40,7 +40,7 @@
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | None direct. VER-11 applies to the consuming resources, not to this foundation |
-| Other readiness prerequisites | An explicitly authorized implementation environment with isolated, disposable PostgreSQL (with PostGIS) verified per C7 |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md), [S1-T16](../stage-1/S1-T16-domain-value-types-and-model-conventions.md), [S1-T17](../stage-1/S1-T17-business-and-category-foundation.md), S2-T01 (money, schedules, geospatial) and S2-T02 (translatable, Markdown, map fields) accepted and integrated in the authorized base; to be confirmed at intake |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -106,7 +106,7 @@ After approval, identifiers are never renumbered or reused; a retired requiremen
 - **Created by the consuming issues:** `places` (S2-T08), `experiences` (S2-T09), `events` (S2-T10), `offers` (S2-T11), each applying the convention plus its own columns.
 - **Consumed:** `users` (actor FKs, OQ-51 anonymization consumed), `businesses` (S1-T17), category tables (S1-T17, S2-T03).
 - **Unresolved representations:** `public_id` (OQ-55a); `availability_status` values (OQ-11a); `content_version` instant-edit behaviour (OQ-56). The `state` default is not stated by SPEC; `draft` is the entry state set by creation actions.
-- **Test-only fixture schema:** a fixture table and model, created only inside the test suite on the disposable database, prove the convention before the first real consumer; it is never a production migration.
+- **Test-only fixture schema:** a fixture table and model, created only inside the test suite on the SQLite in-memory test database, prove the convention before the first real consumer; it is never a production migration.
 
 ### Models and casts
 
@@ -175,10 +175,10 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 
 | ID | Observable expected result | Verification method | Required evidence | References |
 | --- | --- | --- | --- | --- |
-| AC-01 | A fixture table built with the convention matches the dictionary's shared columns, nullability, defaults and indexes, and an unknown `destination` value is rejected by the `DestinationCode` CHECK | PostgreSQL schema inspection on a disposable database | Schema listing compared with data-model.md | FR-01, FR-13 |
+| AC-01 | A fixture table built with the convention matches the dictionary's shared columns, nullability, defaults and indexes, and an unknown `destination` value is rejected by the `DestinationCode` CHECK | Automated (PHP 8.3, SQLite in-memory): migration review. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the migrations on an empty verification database and inspect the definitions (`\d+`, `pg_constraint`, `pg_indexes`); inside a rolled-back transaction, write each invalid value the criterion lists directly with SQL, then one valid value; expected: every column, nullability, default, CHECK, FK and index matches data-model.md (and each application-owned identity column matches the OQ-55h decision record where the criterion names it); each invalid write fails with a CHECK or NOT NULL violation (SQLSTATE 23514 or 23502) and the valid value is accepted; evidence: redacted schema listing, redacted psql transcript | Schema listing compared with data-model.md; operator-recorded redacted schema listing, redacted psql transcript | FR-01, FR-13 |
 | AC-02 | The production migration set contains no generic, base or duplicate catalog table | Migration review | Migration listing | FR-02 |
 | AC-03 | The recorded category-column naming rule exists and the fixture applies it with a RESTRICT FK | Documentation and schema review | Rule reference; FK listing | FR-03 |
-| AC-04 | Invalid `state` values are rejected by the database; disallowed transitions (for example draft → published, rejected → published) fail; a direct attribute write of `state` outside an action is refused | PostgreSQL CHECK test; unit tests on state classes; feature test | Test output | FR-04 |
+| AC-04 | Invalid `state` values are rejected by the database; disallowed transitions (for example draft → published, rejected → published) fail; a direct attribute write of `state` outside an action is refused | Automated (PHP 8.3, SQLite in-memory): CHECK test (PostgreSQL-only parts skip on SQLite); unit tests on state classes; feature test. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: inside a rolled-back transaction, write each invalid value the criterion lists directly with SQL, then one valid value; expected: each invalid write fails with a CHECK or NOT NULL violation (SQLSTATE 23514 or 23502) and the valid value is accepted; evidence: redacted psql transcript | Test output; operator-recorded redacted psql transcript | FR-04 |
 | AC-05 | New records start in `draft`; no route, resource action or bulk action exposes submit, approve, publish, archive or restore | Feature test; route and action listing | Test output; listing | FR-05 |
 | AC-06 | Editing a never-published record leaves `content_version` at 0; the version behaviour for the OQ-56-decided cases matches the recorded decision | Domain workflow tests on the fixture | Test output with decision reference | FR-06 |
 | AC-07 | The schema has no extra version or snapshot column, and no code path accepts a mismatched `base_version` | Schema and code review; architecture test | Review note; test output | FR-07 |
@@ -186,7 +186,7 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | AC-09 | Missing translations fall back per S1-T16; a description containing raw HTML or a `javascript:` link renders without them | Feature tests | Test output | FR-09 |
 | AC-10 | `created_by` and `updated_by` equal the authenticated actor even when input supplies other values | Feature test | Test output | FR-10 |
 | AC-11 | Business A's user creating or updating with Business B's `business_id`, or with a null `business_id`, ends with Business A's ownership or a denial, and Business B's records are never selected | Feature tests with two factory businesses | Test output | FR-11 |
-| AC-12 | `availability_status` accepts exactly the OQ-11a values and rejects others; `availability_updated_at` changes only when availability changes | PostgreSQL CHECK test; feature test | Test output | FR-12 |
+| AC-12 | `availability_status` accepts exactly the OQ-11a values and rejects others; `availability_updated_at` changes only when availability changes | Automated (PHP 8.3, SQLite in-memory): CHECK test (PostgreSQL-only parts skip on SQLite); feature test. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: inside a rolled-back transaction, write each invalid value the criterion lists directly with SQL, then one valid value; expected: each invalid write fails with a CHECK or NOT NULL violation (SQLSTATE 23514 or 23502) and the valid value is accepted; evidence: redacted psql transcript | Test output; operator-recorded redacted psql transcript | FR-12 |
 | AC-13 | The shared fragments render labelled fields and text state badges, and a resource using them gains no access through hidden fields | Filament test on a test resource using the fixture | Test output | FR-14 |
 | AC-14 | On the fixture: a moderated change based on a stale `content_version` is rejected; while no exception is approved, any `base_version` mismatch is rejected; an availability-only preservation case is tested only if the OQ-56 decision approves it; in every case the approved live data is unchanged after rejection and the version check and write are atomic | Domain workflow tests on the fixture against the recorded OQ-56 decision | Test output with decision reference | FR-07, FR-15; OQ-56 |
 
@@ -200,20 +200,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | yes | State transition rules (AC-04) |
 | Architecture tests | yes | No direct state writes and no extra version mechanism; models do not read the panel (AC-04, AC-07) |
-| Feature tests | yes | Ownership, actors, slugs, translations, draft-only boundary (AC-05, AC-08…AC-11); stale, strict-mismatch and (only if approved) availability-only outcomes with preserved live data (AC-14) |
-| PostgreSQL integration | yes | Shared columns, CHECKs, FKs and indexes on a test-only fixture in an isolated disposable PostgreSQL verified per C7 (AC-01, AC-03, AC-04, AC-12) |
-| Redis integration | no | No Redis behaviour |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | yes | Ownership, actors, slugs, translations, draft-only boundary (AC-05, AC-08…AC-11); stale, strict-mismatch and (only if approved) availability-only outcomes with preserved live data (AC-14) |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | yes | The PostgreSQL-only behaviour below is covered by tests in the suite that skip on SQLite; portable behaviour is proved by the automated tests |
+| Manual PostgreSQL verification (operator, after cherry-pick) | yes | Shared columns, CHECKs, FKs and indexes on a test-only fixture on real PostgreSQL by the operator (AC-01, AC-03, AC-04, AC-12) |
+| Manual Redis verification (operator, after cherry-pick) | no | No Redis behaviour |
 | Filament / Livewire | yes | Shared fragments on a test resource (AC-13) |
 | Concurrency | no | No concurrent write path exists in Stage 2; the convention's outcomes are proven sequentially on the fixture (AC-14), and concurrent stale-version, strict-mismatch and (if approved) availability-only behaviour with atomicity are verified by S3-T03 and S3-T06 against this convention |
 | External integration fakes | no | No external service |
 | Authorized sandbox | no | No external service |
-| Manual verification | yes | Migration and schema reviews (AC-02, AC-07) |
+| Other manual verification | yes | Migration and schema reviews (AC-02, AC-07) |
 | Accessibility | no | No page; consuming resources perform VER-11 |
 | Dependency acceptance | no | No new package (sluggable accepted by S1-T17, translatable and states by S1-T16) |
 | Filament Blueprint | not required | No resource, page or action is created; the fragments are planned within the consuming resources' Blueprint runs (S2-T08…S2-T11) |
-| Security audit | required | High-risk tenancy boundary ([testing-and-quality-gates.md §8](../../development/testing-and-quality-gates.md#8-blueprint-security-audit-and-decision-triggers)): audit the shared ownership and actor convention — server-derived `business_id` through BusinessContext, `created_by`/`updated_by`, protected attributes against mass assignment. AC-10 and AC-11 remain the concrete proof; the resources applying it (S2-T08…S2-T11) are audited again where exposed |
+| Security audit | required | High-risk tenancy boundary ([testing-and-quality-gates.md §8](../../development/testing-and-quality-gates.md#8-blueprint-security-audit-and-decision-triggers)): audit the shared ownership and actor convention — server-derived `business_id` through BusinessContext, `created_by`/`updated_by`, protected attributes against mass assignment. AC-10 and AC-11 remain the concrete proof; the resources applying it (S2-T08…S2-T11) are audited again where exposed. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -249,7 +250,7 @@ Remaining assumptions: None. An unresolved direct Class B decision component tha
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -280,4 +281,4 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | Documentation affected | Category-column naming rule and decision references, as fixed by the scope freeze |
 
 [spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../../decision-gate-template.md>

@@ -75,7 +75,7 @@ A linked Place must be eligible and same-owner or public ([SPEC][spec] L144). S2
 
 | Category | Requirement |
 | --- | --- |
-| Environments | Disposable PostgreSQL and Redis |
+| Environments | Automated: PHP 8.3, SQLite in-memory, in-process drivers (D49). Manual: operator PostgreSQL checks (PostGIS, CHECK and partial-index constraints) and Redis checks after cherry-picking |
 | Deferred verification | VER-18 (S2-T02), VER-02 (tags and other package migrations), VER-11 for UI-owning issues |
 | Source tests | Currency, timezones and DST, occurrences, PostGIS distances, translation fallback, safe Markdown (L402); Business A/B isolation (L397) |
 

@@ -40,7 +40,7 @@
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-01 (acceptance of `spatie/laravel-tags` and `filament/spatie-laravel-tags-plugin`); VER-02 (upstream tag migrations reviewed against the dictionary, including whether the source constraints need an application migration); VER-11 (manual accessibility of the Tags resource) |
-| Other readiness prerequisites | An explicitly authorized implementation environment with an isolated, disposable PostgreSQL verified per C7 |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | S1-T05 (base resources, shared builders, stat contract), S1-T16 (translatable foundation, morph alias convention) and S2-T02 (translatable fields) must be accepted and integrated in the authorized base; to be confirmed at intake |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -162,7 +162,7 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | ID | Observable expected result | Verification method | Required evidence | References |
 | --- | --- | --- | --- | --- |
 | AC-01 | Both packages have resolution, review and audit evidence, and a recorded review of upstream migrations against the dictionary | Dependency acceptance review | Register entries; migration review record | FR-01; VER-01, VER-02 |
-| AC-02 | Inserting two tags with the same type and normalized slug fails at the database; the same slug under two different types succeeds; attaching the same tag twice to the same record fails | PostgreSQL constraint tests | Test output | FR-02 |
+| AC-02 | Inserting two tags with the same type and normalized slug fails at the database; the same slug under two different types succeeds; attaching the same tag twice to the same record fails | Automated (PHP 8.3, SQLite in-memory): constraint test (PostgreSQL-only parts skip on SQLite). Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: inside a transaction that is rolled back, insert the duplicate rows the criterion describes; expected: the second row fails with a unique violation (SQLSTATE 23505) naming the expected constraint; evidence: redacted psql transcript with the error | Test output; operator-recorded redacted psql transcript with the error | FR-02 |
 | AC-03 | Creating or updating a tag with type `location` (or any type outside the six) is rejected and nothing is saved | Feature test through the admin action | Test output | FR-03 |
 | AC-04 | Creating a `diet` tag for celiac, an allergy, halal or kosher is rejected; creating a lifestyle diet tag such as vegan succeeds | Feature test | Test output | FR-04 |
 | AC-05 | A business user and a traveler cannot create, edit or delete a tag through any route, Livewire request or action; an admin without the permission is denied; an admin with it succeeds | Feature and Livewire authorization tests | Test output | FR-05, FR-09 |
@@ -184,20 +184,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | no | Validation depends on database lookups; covered by feature tests |
 | Architecture tests | yes | Tags resource extends `AdminResource`; policy does not read the panel (S0-T06 suite applied to new classes) |
-| Feature tests | yes | Type allowlist, diet rule, selection rule, morph aliases, deletion behaviour and authorization (AC-03…AC-07, AC-10, AC-11) |
-| PostgreSQL integration | yes | Unique (type, slug) and pivot constraints on an isolated disposable PostgreSQL verified per C7 (AC-02) |
-| Redis integration | no | No Redis behaviour beyond S1-T02's permission cache |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | yes | Type allowlist, diet rule, selection rule, morph aliases, deletion behaviour and authorization (AC-03…AC-07, AC-10, AC-11) |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | yes | The PostgreSQL-only behaviour below is covered by tests in the suite that skip on SQLite; portable behaviour is proved by the automated tests |
+| Manual PostgreSQL verification (operator, after cherry-pick) | yes | Unique (type, slug) and pivot constraints on real PostgreSQL by the operator (AC-02) |
+| Manual Redis verification (operator, after cherry-pick) | no | No Redis behaviour beyond S1-T02's permission cache |
 | Filament / Livewire | yes | Tags resource, filters, stats, relation manager, bulk actions and Livewire authorization (AC-05, AC-08, AC-09) |
 | Concurrency | no | Concurrent duplicate creation is resolved by the unique constraints proved in AC-02 |
 | External integration fakes | no | No external service |
 | Authorized sandbox | no | No external service |
-| Manual verification | yes | VER-11 accessibility (AC-12) and the migration/seeder review for unapproved production tag data (AC-11) |
+| Other manual verification | yes | VER-11 accessibility (AC-12) and the migration/seeder review for unapproved production tag data (AC-11) |
 | Accessibility | yes | VER-11 on the Tags resource |
 | Dependency acceptance | yes | Both tag packages, with VER-02 migration review (AC-01) |
-| Filament Blueprint | required | New Admin resource with filters, stats, relation manager and actions; read-only Blueprint planning after the scope freeze, or an explicitly approved alternative under P-D25 if Blueprint cannot run |
+| Filament Blueprint | required | New Admin resource with filters, stats, relation manager and actions; read-only Blueprint planning after the scope freeze, or an explicitly approved alternative under P-D25 if Blueprint cannot run. Large UI work under D49: a separate read-only Blueprint prompt |
 | Security audit | not required | Standard tier and admin-only management; server-side rejection is proved by AC-05 and AC-06, and S7-T01 reviews authorization release-wide |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -230,7 +231,7 @@ Remaining assumptions: None. OQ-63 is this issue's direct Class B decision; an u
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -259,4 +260,4 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | Documentation affected | Compatibility register entries; VER-02 review record, as fixed by the scope freeze |
 
 [spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../../decision-gate-template.md>

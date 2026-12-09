@@ -89,7 +89,7 @@ None in this stage.
 
 | Category | Requirement |
 | --- | --- |
-| Environments | Disposable PostgreSQL and Redis; storage sandbox only when authorized |
+| Environments | Automated: PHP 8.3, SQLite in-memory, in-process drivers (D49); storage sandbox only when authorized. Manual: operator PostgreSQL (constraints, concurrency) and Redis (queues, cache) checks after cherry-picking |
 | Deferred verification | VER-08 (S3-T08), VER-09 (S3-T12), VER-12 (S3-T09), VER-15 (S3-T02), VER-02 |
 | Source tests | Publish, reject and concurrent-update tests (L389); no leakage (L398); competing approvals and stale jobs |
 

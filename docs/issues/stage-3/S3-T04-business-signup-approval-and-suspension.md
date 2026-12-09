@@ -40,7 +40,7 @@
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-16 (Redis session revocation, as a revocation consumer); VER-11 (manual accessibility of the integrated actions) |
-| Other readiness prerequisites | An explicitly authorized implementation environment with isolated, disposable PostgreSQL and Redis verified per C7 |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | All nine prerequisites accepted and integrated in the authorized base; to be confirmed at intake, never assumed from the existence of their specifications |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -49,7 +49,7 @@
 | OQ | Resolution point (register) | Invariant | Component this issue needs | Required future evidence | Boundary pending the decision |
 | --- | --- | --- | --- | --- | --- |
 | OQ-45 | Ready: S1-T14 (first affected). If registration requires an activity event, the optional edge S1-T11 → S1-T14 applies | Explicit activity events for admission decisions | Which admission, rejection, reapplication, suspension and reinstatement events the approved catalog requires | The approved catalog entries this issue writes | No event names or properties invented beyond the catalog |
-| OQ-46 | Ready: S1-T06 (first affected; establishes the mechanism) … S3-T04 (business status changes such as suspension) … each needs the resolved mechanism at its own Ready | Revocation on status change; authorization fails closed | Invocation of the established mechanism when a business is suspended (and on any other admission status change that requires it) | Integration test on disposable Redis, including a failed invalidation | No revocation mechanism designed here |
+| OQ-46 | Ready: S1-T06 (first affected; establishes the mechanism) … S3-T04 (business status changes such as suspension) … each needs the resolved mechanism at its own Ready | Revocation on status change; authorization fails closed | Invocation of the established mechanism when a business is suspended (and on any other admission status change that requires it) | Automated fail-closed test with a failing invalidation fake; manual (Redis) check of real revocation, including a failed invalidation | No revocation mechanism designed here |
 | OQ-08 | Ready: S1-T17 (first affected) | Sign-up approval and profile publication are coordinated | The approved `publication_state` coordination applied on approval, suspension and reinstatement | Tests showing the decided coordination | No profile publication transition chosen here |
 | OQ-47 | Ready: S1-T11 (first affected) | Pre-approval editing is bounded | What the decided pre-approval edit boundary means at decision time (the reviewed profile content) | Review of the decided boundary against the approval action | No new edit permission introduced |
 | OQ-21 | Resolved or explicitly deferred before S3-T04 becomes Ready | Closure is not an admission state and is not invented under traveler erasure | Whether a closure lifecycle exists in Phase 1, or its explicit deferral | Recorded decision or deferral | No closure state, action or transition implemented here |
@@ -179,17 +179,17 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 
 | ID | Observable expected result | Verification method | Required evidence | References |
 | --- | --- | --- | --- | --- |
-| AC-01 | Approving a pending sign-up sets request `approved` and business `approved` with timestamps, one activity entry and one `business.approved` outbox row, all committed together | Domain workflow test on disposable PostgreSQL | Test output; row assertions | FR-01, FR-09 |
+| AC-01 | Approving a pending sign-up sets request `approved` and business `approved` with timestamps, one activity entry and one `business.approved` outbox row, all committed together | Automated (PHP 8.3, SQLite in-memory): domain workflow test. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the action with the documented failure injection enabled, then without it; expected: with the injection every listed table is unchanged; without it every listed row commits together; evidence: before/after row counts per table | Test output; row assertions; operator-recorded before/after row counts per table | FR-01, FR-09 |
 | AC-02 | The registrant, or the admin who submitted the request, receives an authorization failure on approve and reject, including via direct action invocation | Feature and Livewire tests | Test output | FR-02; L176 |
 | AC-03 | Rejecting a pending sign-up leaves the business `rejected`, the request `rejected`, no eligible profile or content, and no promoted sign-up media | Workflow test with staged media fixtures | Test output; media state assertions | FR-03 |
 | AC-04 | No action or state transition moves a `rejected` business to `approved`; before OQ-59 is decided no reapplication action is available; after it, only the decided transition succeeds | State transition tests; UI action visibility test | Test output | FR-04; OQ-59 |
 | AC-05 | Approval whose coordinated profile references media lacking required safety guarantees fails, writes nothing, and the business and request stay `pending` | Workflow test with unprocessed media fixture | Test output; unchanged rows | FR-05; A-04 |
-| AC-06 | Immediately after a suspension commits, `PublishedCatalog` returns none of the business's records or profile, even with a populated cache and before any consumer runs | Integration test on disposable PostgreSQL and Redis with consumers paused | Test output | FR-06; L184; OQ-25b |
-| AC-07 | After suspension, the business user's existing session is revoked; with invalidation forced to fail, the surviving session is still refused on Business-panel direct routes and Livewire requests | Redis integration test with a simulated invalidation failure | Test output | FR-07; VER-16; OQ-46 |
+| AC-06 | Immediately after a suspension commits, `PublishedCatalog` returns none of the business's records or profile, even with a populated cache and before any consumer runs | Automated (PHP 8.3, SQLite in-memory): integration test with consumers paused. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: seed the listed fixtures on the verification database and run the read or approval the criterion describes; expected: results match the criterion under PostgreSQL query semantics (time zones, JSON, soft-delete scopes, version comparison); evidence: redacted query output. Manual (Redis), operator, isolated verification environment after cherry-pick: with the Redis cache store warm, perform the change and immediately repeat the authorization check or read; run the flow on the verification environment with the Redis queue and a supervised worker; expected: the result reflects the database without waiting for cache expiry; jobs are dispatched only after commit, run on the stated queue, and are retried or recorded as failed as the criterion states; evidence: response log and cache-key listing, worker log and queue and failed-job listings | Test output; operator-recorded redacted query output; response log and cache-key listing, worker log and queue and failed-job listings | FR-06; L184; OQ-25b |
+| AC-07 | After suspension, the business user's existing session is revoked; with invalidation forced to fail, the surviving session is still refused on Business-panel direct routes and Livewire requests | Automated (PHP 8.3, SQLite in-memory): test with in-process drivers and a failing-store fake with a simulated invalidation failure. Manual (Redis), operator, isolated verification environment after cherry-pick: sign in with the Redis session driver, perform the change, then replay the existing session cookie; repeat with the verification build's invalidation-failure toggle enabled where the criterion covers failure; expected: the replayed session is denied in every run and any invalidation failure is logged; evidence: response log and redacted session-key listing | Test output; operator-recorded response log and redacted session-key listing | FR-07; VER-16; OQ-46 |
 | AC-08 | Reinstatement returns the business to `approved` and eligibility again follows `PublishedCatalog` rules | Workflow and eligibility test | Test output | FR-08 |
 | AC-09 | A decision whose transaction is rolled back leaves no activity entry and no outbox row | Rollback test | Test output | FR-09; P-D15 |
 | AC-10 | With the notification or CDN consumer forced to fail after commit, the decision stays committed and the event is later processed by S1-T19 discovery and retry | Job and outbox recovery test | Test output; outbox attempt records | FR-10 |
-| AC-11 | Two concurrent approve/reject decisions on the same request result in exactly one applied decision; invalid source states are refused | Concurrency test on disposable PostgreSQL | Test output | FR-11 |
+| AC-11 | Two concurrent approve/reject decisions on the same request result in exactly one applied decision; invalid source states are refused | Automated (PHP 8.3, SQLite in-memory): sequential guard test. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the competing operations from two database sessions with interleaved transactions (both begin, both act, then commit in turn); expected: the invariant stated in the criterion holds: one operation commits and the other blocks, fails or is rejected as stale, with no partial state; evidence: interleaving transcript and final rows | Test output; operator-recorded interleaving transcript and final rows | FR-11 |
 | AC-12 | Admins without the specific permission do not see the actions and are refused on direct route, Livewire and bulk invocation; no control edits status directly | Filament / Livewire feature tests | Test output | FR-12; A-03 |
 | AC-13 | No closure state, action or transition exists in code or UI | Code and UI review against OQ-21's decision or deferral | Review record | FR-13; OQ-21 |
 | AC-14 | Action dialogs pass keyboard, focus, screen-reader and text-state checks | Manual accessibility verification | Per-surface checklist results | FR-12; VER-11 |
@@ -204,20 +204,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | yes | State-transition guards for admission states, including the absence of rejected → approved (AC-04) |
 | Architecture tests | yes | Actions, not resources, perform state transitions; models do not read the current panel |
-| Feature tests | yes | Authorization, self-review refusal, direct routes (AC-02, AC-12) |
-| PostgreSQL integration | yes | Transactional atomicity of decision + activity + outbox, rollback, locking (AC-01, AC-09, AC-11) on C7 disposable PostgreSQL |
-| Redis integration | yes | Session revocation and fail-closed behaviour (AC-07, VER-16); eligibility with a populated cache (AC-06) on C7 disposable Redis |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | yes | Authorization, self-review refusal, direct routes (AC-02, AC-12) |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | yes | The PostgreSQL-only behaviour below is covered by tests in the suite that skip on SQLite; portable behaviour is proved by the automated tests |
+| Manual PostgreSQL verification (operator, after cherry-pick) | yes | Transactional atomicity of decision + activity + outbox, rollback, locking (AC-01, AC-09, AC-11) on real PostgreSQL by the operator |
+| Manual Redis verification (operator, after cherry-pick) | yes | Session revocation and fail-closed behaviour (AC-07, VER-16); eligibility with a populated cache (AC-06) on real Redis by the operator. Automated tests use the in-process drivers, with failing fakes for fail-closed paths |
 | Filament / Livewire | yes | Action visibility and server-side authorization on S3-T11 surfaces (AC-12) |
-| Concurrency | yes | Competing decisions on one request (AC-11) |
+| Concurrency | yes | Competing decisions on one request (AC-11). Automated: sequential and guard tests on SQLite; Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the described operations from two database sessions with interleaved transactions (both begin, both act, then commit in turn); expected: the stated end state with no partial, lost or duplicated rows; evidence: interleaving transcript and final rows |
 | External integration fakes | yes | Notification and CDN consumers faked to prove post-commit failure recovery (AC-10) |
 | Authorized sandbox | no | No real external provider is exercised |
-| Manual verification | yes | Accessibility of action dialogs (AC-14); OQ-21 review (AC-13) |
+| Other manual verification | yes | Accessibility of action dialogs (AC-14); OQ-21 review (AC-13) |
 | Accessibility | yes | VER-11 checks on integrated actions (AC-14) |
 | Dependency acceptance | no | No new package |
-| Filament Blueprint | required | Substantive Filament action integration on Admin review surfaces; if Blueprint cannot run, an explicitly approved alternative workflow is required before acceptance (P-D25) |
-| Security audit | required | High-risk authorization and panel-access change: audit the Admin approval and business resources' actions (approve, reject, suspend, reinstate), self-review enforcement, Business-panel confinement after suspension and fail-closed session behaviour |
+| Filament Blueprint | not required | Substantive Filament action integration on Admin review surfaces; if Blueprint cannot run, an explicitly approved alternative workflow is required before acceptance (P-D25). Under D49 this is not large UI work: the Blueprint guidelines apply during implementation and no separate Blueprint prompt runs |
+| Security audit | required | High-risk authorization and panel-access change: audit the Admin approval and business resources' actions (approve, reject, suspend, reinstate), self-review enforcement, Business-panel confinement after suspension and fail-closed session behaviour. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -252,7 +253,7 @@ Remaining assumptions: None. An unresolved direct Class B decision component tha
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -283,4 +284,4 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | Documentation affected | None expected beyond recorded OQ answers, as fixed by the scope freeze |
 
 [spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../../decision-gate-template.md>

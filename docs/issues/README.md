@@ -157,7 +157,7 @@ One row per future implementation issue, **derived** from the [canonical graph](
 
 ## 4. Verification ownership
 
-Deferred verification (VER) is owned as recorded in the [register](../decisions/open-questions-and-risks.md#5-deferred-verification-register). None has run.
+Deferred verification (VER) is owned as recorded in the [register](../decisions/open-questions-and-risks.md#5-deferred-verification-register). None has run. Each specification separates automated verification (PHP 8.3, SQLite in-memory, in-process drivers) from the operator's manual PostgreSQL and Redis checks after cherry-picking ([testing-and-quality-gates.md §5](../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)).
 
 ## 5. Related documents
 

@@ -21,11 +21,11 @@
 
 ## Objective and context
 
-- **Desired outcome:** the application is configured exclusively for PostgreSQL at the version approved under OQ-01; the required extensions PostGIS, pgvector (`vector`) and unaccent are enabled through an authorized, reviewed mechanism; support for `NULLS NOT DISTINCT` unique constraints is confirmed; and a lightweight, non-destructive verification against an isolated disposable PostgreSQL service records the server version, database identity, connected role, extension versions and permissions. Full integration tests for this baseline are backfilled later by S0-T06.
+- **Desired outcome:** the application is configured exclusively for PostgreSQL at the version approved under OQ-01; the required extensions PostGIS, pgvector (`vector`) and unaccent are enabled through an authorized, reviewed mechanism; support for `NULLS NOT DISTINCT` unique constraints is confirmed; and the extension migration is driver-guarded so the same migrations also run on the SQLite in-memory agent test database. Under D49 the agent never connects to PostgreSQL: the operator runs the non-destructive manual (PostgreSQL) checks after cherry-picking, recording the server version, database identity, connected role, extension versions and permissions. The pgsql-only skip mechanism and the manual check list for this baseline are provided by S0-T06.
 - **Relevant existing architecture:** [infrastructure-and-integrations.md §4](../../architecture/infrastructure-and-integrations.md#4-postgresql); [local-environment.md §4](../../development/local-environment.md#4-data-services) and [§7](../../development/local-environment.md#7-preflight-before-migrations-or-integration-tests); [repository-conventions.md §7](../../development/repository-conventions.md#7-database-conventions); [deployment-and-configuration.md §7](../../operations/deployment-and-configuration.md#7-database-and-redis-prerequisites).
 - **Source authority:** [SPEC][spec] L30 (PostgreSQL with PostGIS, pgvector, unaccent), L216 and L266 (`NULLS NOT DISTINCT` buckets), L271 (unaccent for full-text normalization), §18 L386 (Stage 0 PostgreSQL baseline); [TPL][tpl] C7.
-- **Behaviour that must be preserved:** PostgreSQL is the only relational database; SQLite is never a fallback (P-D5); no migration or verification runs against an unverified or non-disposable database; PostgreSQL features are used directly with no portability layer.
-- **Applicable approved decisions:** P-D5, PRE-001 (TPL C7).
+- **Behaviour that must be preserved:** PostgreSQL is the only production, staging and development relational database; SQLite is used only as the in-memory agent test database and is never a fallback (P-D5, D49); no migration or verification runs against an unverified or non-disposable database; PostgreSQL features are used directly in the production schema, with PostgreSQL-only DDL driver-guarded rather than replaced by a portability layer.
+- **Applicable approved decisions:** P-D5, PRE-001 (TPL C7), D49 (updated Decision Gate guidelines; [decision-traceability.md §9.1](../../decisions/decision-traceability.md#91-updated-decision-gate-guidelines-d49)).
 
 ## Dependencies and readiness
 
@@ -40,13 +40,13 @@
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-03 (extension support), VER-13 (`NULLS NOT DISTINCT` support — capability confirmation here; constraint behaviour on real buckets is also verified by S4-T08 and S5-T07) |
-| Other readiness prerequisites | An explicitly authorized, isolated, disposable PostgreSQL service for this task, with permissions sufficient to enable the extensions or an authorized provisioning route |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory (D49); no PostgreSQL service is needed for Ready. For the manual checks after cherry-pick: the operator's PostgreSQL verification environment at the OQ-01 version, with permissions sufficient to enable the extensions or an authorized provisioning route |
 | Prerequisite changes present in the authorized base | S0-T02's skeleton must be accepted and integrated in the authorized base; to be confirmed at intake |
 | Inherited blockers | Blocked by inheritance while S0-T02 (and through it S0-T01) is not accepted and integrated |
 
-**OQ-01 detail.** Invariant: PostgreSQL only; the required extensions; `NULLS NOT DISTINCT` buckets (register row). Unresolved component: the PostgreSQL version and confirmation that the version provides every required feature. Required future evidence: the recorded decision, then non-destructive version and extension output from the isolated service. Implementation boundary pending the decision: no PostgreSQL version constraint, CI image or extension version is fixed by this specification.
+**OQ-01 detail.** Invariant: PostgreSQL only; the required extensions; `NULLS NOT DISTINCT` buckets (register row). Unresolved component: the PostgreSQL version and confirmation that the version provides every required feature. Required future evidence: the recorded decision, then the operator's non-destructive version and extension output (manual (PostgreSQL)). Implementation boundary pending the decision: no PostgreSQL version constraint, CI image or extension version is fixed by this specification.
 
-**Harness boundary.** S0-T06 is **not** a prerequisite. This issue performs lightweight non-destructive checks; S0-T06 later adds permanent integration tests for this baseline.
+**Harness boundary.** S0-T06 is **not** a prerequisite. This issue delivers the configuration, the driver-guarded mechanism and the manual check procedure; S0-T06 later adds the pgsql-only skip mechanism and the permanent manual check list for this baseline.
 
 A documented dependency is not a satisfied dependency.
 
@@ -56,15 +56,16 @@ A documented dependency is not a satisfied dependency.
   - The PostgreSQL connection configuration and environment-template variables (no values), as the sole relational connection.
   - The mechanism that enables PostGIS, pgvector (`vector`) and unaccent: a reviewed migration or an explicitly documented provisioning step, whichever the scope freeze selects given the target role's privileges.
   - Confirmation that the approved version supports `NULLS NOT DISTINCT` unique constraints.
-  - A non-destructive preflight procedure and its executed evidence: server version, database name, connected role, installed extension versions, applicable permissions.
+  - A driver guard: on SQLite the extension step is a no-op and every later migration that needs PostGIS, `vector` or unaccent guards its PostgreSQL-only DDL; the PostgreSQL branch stays complete.
+  - A written, non-destructive manual (PostgreSQL) check procedure for the operator: server version, database name, connected role, installed extension versions, applicable permissions. The agent never runs it.
 - **Explicitly excluded:**
   - Any domain table, index or constraint (Stage 1 onward).
-  - The permanent integration test suite and isolated-service harness (S0-T06).
+  - The test harness, effective-configuration preflight and pgsql-only skip mechanism (S0-T06).
   - Full-text dictionaries, `search_*` columns and triggers (S5-T04); vector indexes and embedding storage (S5-T05); geography columns and query contracts (S1-T16, S2-T01).
   - Redis setup (S0-T04); CI database services (S0-T08).
   - Backup, health checks and hosting (S6-T07, S6-T08, OQ-27).
-- **Preserved behaviour:** the S0-T02 configuration that removed SQLite stays intact.
-- **Expected deliverables:** connection configuration; the extension-enabling mechanism; the preflight procedure; executed preflight evidence; register entries for VER-03 and the VER-13 capability check.
+- **Preserved behaviour:** the S0-T02 production configuration (PostgreSQL default connection; no SQLite outside the test environment) stays intact.
+- **Expected deliverables:** connection configuration; the driver-guarded extension-enabling mechanism; the manual check procedure; register entries for VER-03 and the VER-13 capability check, marked manual (PostgreSQL) until the operator records results.
 - **Authorized documentation changes:** to be fixed by the scope freeze. Expected: [local-environment.md](../../development/local-environment.md) records the decided PostgreSQL version and the verified extension list.
 - **Prohibited expansion:** no work belonging to other issues; no unapproved packages, schema or behaviour.
 
@@ -76,8 +77,8 @@ A documented dependency is not a satisfied dependency.
 | FR-02 | PostGIS, pgvector (`vector`) and unaccent are enabled on the application database through the authorized mechanism, idempotently (re-running does not fail or duplicate) | [SPEC][spec] L30, L271 |
 | FR-03 | The enabling mechanism fails visibly when an extension is unavailable or the role lacks permission; it never silently continues without an extension | [infrastructure-and-integrations.md §4](../../architecture/infrastructure-and-integrations.md#4-postgresql); [deployment-and-configuration.md §6](../../operations/deployment-and-configuration.md#6-activation-sequence) step 1 |
 | FR-04 | Support for `NULLS NOT DISTINCT` unique constraints is confirmed on the approved version | [SPEC][spec] L216, L266; VER-13 |
-| FR-05 | A non-destructive preflight records server version, database identity, connected role, extension versions and permissions before any migration or service-dependent check | [local-environment.md §7](../../development/local-environment.md#7-preflight-before-migrations-or-integration-tests); [TPL][tpl] C7 items 8–10 |
-| FR-06 | Verification runs only against an explicitly authorized, isolated, disposable PostgreSQL service; no destructive operation is used | [TPL][tpl] C7 items 4, 12 |
+| FR-05 | A documented non-destructive manual (PostgreSQL) check procedure records server version, database identity, connected role, extension versions and permissions before any dependent migration runs on PostgreSQL | [local-environment.md §7](../../development/local-environment.md#7-preflight-before-migrations-or-integration-tests); [TPL][tpl] C7; D49 |
+| FR-06 | The agent never connects to PostgreSQL; PostgreSQL verification is the operator's manual check in an approved environment, with no destructive operation. The extension step is driver-guarded so migrations run unchanged on SQLite in-memory for agent tests | [TPL][tpl] C7; D49 |
 | FR-07 | No domain schema is created by this issue | Stage plan §6 |
 
 After approval, identifiers are never renumbered or reused; a retired requirement stays listed and is marked **Retired** with its reason and gate reference.
@@ -99,7 +100,7 @@ Not applicable — no models.
 
 ### Constraints and indexes
 
-Not applicable to application schema. The `NULLS NOT DISTINCT` capability check may create a temporary constraint only inside the disposable verification database and leaves no committed schema.
+Not applicable to application schema. The operator's `NULLS NOT DISTINCT` capability check may create a temporary constraint only inside the operator's verification database and leaves no committed schema.
 
 ### Services and actions
 
@@ -107,7 +108,7 @@ Not applicable — no domain services.
 
 ### Authorization and ownership
 
-Not applicable at runtime. The verification role's privileges are recorded; production role privileges are part of OQ-27 deployment decisions, not decided here.
+Not applicable at runtime. The operator records the verification role's privileges; production role privileges are part of OQ-27 deployment decisions, not decided here.
 
 ### Filament resources and UI behaviour
 
@@ -119,7 +120,7 @@ Not applicable.
 
 ### External integrations
 
-None beyond the authorized disposable PostgreSQL service.
+None. The agent contacts no database service; the operator's PostgreSQL verification environment is used only for the manual checks.
 
 ### Cache and consistency
 
@@ -140,12 +141,11 @@ Not applicable at this issue. unaccent is enabled here; its use in full-text nor
 
 ## Ordered implementation tasks
 
-1. Confirm at intake that OQ-01 is decided and an isolated disposable PostgreSQL service is authorized.
-2. Run the non-destructive preflight and record identity, version and permissions (FR-05, FR-06).
-3. Configure the PostgreSQL connection as the only relational connection (FR-01).
-4. Implement the authorized extension-enabling mechanism (FR-02, FR-03).
-5. Enable the extensions on the disposable database and record their versions; confirm `NULLS NOT DISTINCT` support (FR-04).
-6. Record the evidence in the register (VER-03, VER-13 capability) and the documentation the scope freeze names.
+1. Confirm at intake that OQ-01 is decided; run the effective-configuration preflight (PHP 8.3, SQLite in-memory) in the task worktree.
+2. Configure the PostgreSQL connection as the only production relational connection (FR-01).
+3. Implement the authorized, driver-guarded extension-enabling mechanism (FR-02, FR-03, FR-06) and confirm the migrations run on SQLite in-memory.
+4. Write the manual (PostgreSQL) check procedure: preflight, extension listing, idempotent re-run, negative run, `NULLS NOT DISTINCT` check and table listing (FR-04, FR-05).
+5. Record the procedure in the register (VER-03, VER-13 capability) and the documentation the scope freeze names; the operator runs it after cherry-picking.
 
 Tasks describe outcomes in prerequisite order; they do not prescribe an algorithm that has not been approved.
 
@@ -153,14 +153,14 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 
 | ID | Observable expected result | Verification method | Required evidence | References |
 | --- | --- | --- | --- | --- |
-| AC-01 | Effective configuration shows PostgreSQL as the default connection and the server reports the OQ-01-approved version | Configuration inspection; non-destructive version query on the isolated service | Redacted configuration; version output | FR-01; OQ-01 |
-| AC-02 | After the mechanism runs, PostGIS, `vector` and unaccent appear in the database's installed extensions with recorded versions | Non-destructive extension listing | Extension listing output | FR-02; VER-03 |
-| AC-03 | Running the mechanism a second time succeeds without error and without changing extension versions | Repeat run on the disposable database | Second-run output; unchanged listing | FR-02 |
-| AC-04 | With an extension unavailable or the role lacking permission (simulated in a disposable database), the mechanism fails with a visible error and reports which extension | Negative run in a separate disposable database or role | Failure output | FR-03 |
-| AC-05 | A unique constraint declared `NULLS NOT DISTINCT` rejects a second row whose constrained columns are equal including NULLs | Temporary constraint test in the disposable database | Statement output showing the rejection | FR-04; VER-13 |
-| AC-06 | The preflight record contains server version, database name, connected role, extension versions and permissions, and was produced before any migration | Review of the preflight record and command order | Preflight record (redacted) | FR-05; TPL C7 |
-| AC-07 | Evidence shows the service was task-owned and disposable, and no destructive command (`migrate:fresh`, `db:wipe`, `DROP DATABASE`) was used against any other service | Review of commands and environment authorization | Command log; environment authorization reference | FR-06 |
-| AC-08 | No domain table exists after the issue's migrations run | Table listing on the disposable database | Listing showing only framework/extension objects | FR-07 |
+| AC-01 | The production configuration has PostgreSQL as the default connection and the server reports the OQ-01-approved version | Automated (PHP 8.3, SQLite in-memory): configuration test of the production connection settings without connecting. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run `SELECT version()` with the production connection settings; expected: the server version is the one OQ-01 approves; evidence: redacted version output | Redacted configuration; operator-recorded version output | FR-01; OQ-01 |
+| AC-02 | After the mechanism runs, PostGIS, `vector` and unaccent appear in the database's installed extensions with recorded versions | Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the extension mechanism on an empty verification database and list `pg_extension`; expected: `postgis`, `vector` and `unaccent` are installed, each with its version recorded; evidence: extension listing | Operator-recorded extension listing | FR-02; VER-03 |
+| AC-03 | Running the mechanism a second time succeeds without error and without changing extension versions; on SQLite the guarded step is a no-op and the migrations complete | Automated (PHP 8.3, SQLite in-memory): migration run twice on the in-memory database. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the mechanism a second time and list `pg_extension` again; expected: it completes without error and every extension version is unchanged; evidence: second-run output and listing | Test output; operator-recorded second-run listing | FR-02, FR-06 |
+| AC-04 | With an extension unavailable or the role lacking permission, the mechanism fails with a visible error and reports which extension | Automated: unit test of the failure path with a fake that reports the missing extension. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the mechanism in a separate verification database lacking one extension, or with a role lacking permission; expected: it fails with a visible error naming the extension; evidence: failure output | Test output; operator-recorded failure output | FR-03 |
+| AC-05 | A unique constraint declared `NULLS NOT DISTINCT` rejects a second row whose constrained columns are equal including NULLs | Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: in a rolled-back transaction, create a temporary table with a `NULLS NOT DISTINCT` unique constraint and insert two rows equal including NULLs; expected: the second insert fails with a unique violation (SQLSTATE 23505); evidence: statement output | Operator-recorded statement output | FR-04; VER-13 |
+| AC-06 | The manual check procedure records server version, database name, connected role, extension versions and permissions, and runs before any dependent migration on PostgreSQL | Review of the committed procedure; manual (PostgreSQL) record | Procedure; operator's redacted record | FR-05; TPL C7 |
+| AC-07 | The agent's run contacted no PostgreSQL, Redis or other database server and used no destructive command outside the SQLite in-memory test database | Review of the agent's command log and effective test configuration | Command log; effective-configuration output | FR-06; D49 |
+| AC-08 | No domain table exists after the issue's migrations run | Automated (PHP 8.3, SQLite in-memory): table listing after migration. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: after the issue's migrations, list tables (`\dt`); expected: no domain table exists; evidence: redacted table listing | Test output; operator-recorded listing | FR-07 |
 
 A retired criterion stays listed and is marked **Retired**; its identifier is never reused.
 
@@ -172,20 +172,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | no | No application logic |
 | Architecture tests | no | Introduced by S0-T06 |
-| Feature tests | no | No HTTP surface |
-| PostgreSQL integration | yes | Lightweight non-destructive checks on an isolated, disposable service verified per C7: proves version, extension availability and `NULLS NOT DISTINCT` support (AC-01…AC-08). Permanent integration tests are backfilled by S0-T06 |
-| Redis integration | no | Redis is S0-T04 |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | yes | Configuration test and migration runs on SQLite with the guarded extension step (AC-01, AC-03, AC-08) |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | no | The skip mechanism is S0-T06's; this issue's PostgreSQL behaviour is checked manually |
+| Manual PostgreSQL verification (operator, after cherry-pick) | yes | Version, extension listing, idempotent re-run, negative run, `NULLS NOT DISTINCT` and table listing (AC-01…AC-06, AC-08) |
+| Manual Redis verification (operator, after cherry-pick) | no | Redis is S0-T04 |
 | Filament / Livewire | no | No UI |
 | Concurrency | no | No concurrent behaviour |
 | External integration fakes | no | The real PostgreSQL behaviour is what is verified; it is never faked |
 | Authorized sandbox | no | Not a provider integration |
-| Manual verification | yes | Review of the preflight record and environment authorization (AC-06, AC-07) |
+| Other manual verification | yes | Review of the check procedure and the agent's command log (AC-06, AC-07) |
 | Accessibility | no | No UI |
-| Dependency acceptance | no | No Composer package is added; the PHP `pdo_pgsql` extension presence is recorded in the preflight |
+| Dependency acceptance | no | No Composer package is added; the PHP `pdo_pgsql` extension presence is recorded by the operator's manual check |
 | Filament Blueprint | not required | No Filament resource, page, schema, table or action |
 | Security audit | not required | Standard tier; no authorization, panel or tenancy surface |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -214,11 +215,11 @@ Remaining assumptions: None. An unresolved direct Class B decision component tha
 | Workers and scheduler | Not applicable |
 | External side-effect recovery | Not applicable |
 | Safe rollback boundary | Code rollback leaves extensions installed; dropping an extension is destructive once dependent schema exists and is never a default rollback step |
-| Manual operational verification | Non-destructive version and extension listing in each target environment before dependent migrations |
+| Manual operational verification | The operator's non-destructive version and extension listing in each target environment before dependent migrations |
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -243,4 +244,4 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | Documentation affected | [local-environment.md](../../development/local-environment.md), as fixed by the scope freeze |
 
 [spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../../decision-gate-template.md>

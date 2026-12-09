@@ -40,7 +40,7 @@
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-14 (settings package compatibility for this consumer's settings class) |
-| Other readiness prerequisites | An authorized implementation environment with disposable PostgreSQL (settings persistence) and Redis (sessions) under TPL C7 |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | To be confirmed at intake: `users.locale` (S1-T01), settings infrastructure (S1-T15) and panels (S1-T04) integrated |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; OQ-55a and other prerequisite decisions are not direct decisions here |
 
@@ -148,7 +148,7 @@ Covered by FR-01…FR-07.
 3. Implement the resolver and fallback chain (FR-02…FR-05, FR-09).
 4. Implement the locale-change action with validation (FR-06).
 5. Configure locale-aware formatting (FR-07).
-6. Add unit, feature and settings tests on disposable services; run manual language-attribute and long-string checks.
+6. Add unit, feature and settings tests on SQLite in-memory; run manual language-attribute and long-string checks.
 7. Record evidence.
 
 Tasks describe outcomes in prerequisite order; they do not prescribe an algorithm that has not been approved.
@@ -162,7 +162,7 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | AC-03 | The locale-change action accepts each of the seven locales for the acting user and rejects `de`, `es-MX` (wrong format), an empty value and a request targeting another user | Feature tests | Test results | FR-01, FR-06 |
 | AC-04 | Under `es_MX`, a translatable fixture attribute is read from its `es` value (and from `en` when `es` is missing); no `es_MX` key is read or written | Unit test over a fixture model using S1-T16's translation foundation | Test output | FR-05 |
 | AC-05 | A date and an amount display differently under `en_US` and `es_MX` while stored values are unchanged | Unit tests | Test output | FR-07 |
-| AC-06 | The Localization settings class exposes exactly the OQ-44b-LOC-approved fields and defaults after its migration runs on disposable PostgreSQL | Settings test against the decision record | Test output; decision reference | FR-08; VER-14 |
+| AC-06 | The Localization settings class exposes exactly the OQ-44b-LOC-approved fields and defaults after its migration runs | Settings test against the decision record | Test output; decision reference | FR-08; VER-14 |
 | AC-07 | A `users.locale` value forced to an unsupported string (test-only bypass of validation) results in a rendered page using the fallback chain, not an error | Feature test | Test result | FR-09 |
 | AC-08 | Pages declare the resolved document language, and long French and Spanish strings do not overflow panel navigation at mobile width | Manual check (VER-11) | Check record | FR-07 |
 
@@ -176,20 +176,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | yes | Fallback chain, validation list and formatting (AC-03…AC-05) |
 | Architecture tests | no | No new layer rule; existing S0-T06/S1-T05 rules apply |
-| Feature tests | yes | Per-request resolution for authenticated and unauthenticated requests across panels (AC-01, AC-02, AC-07) |
-| PostgreSQL integration | yes | Settings migration and persisted values on isolated disposable PostgreSQL (AC-06), and the `users.locale` CHECK rejecting unsupported values at the database |
-| Redis integration | no | Locale is not stored in Redis by this issue; session behaviour is S1-T06's |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | yes | Per-request resolution for authenticated and unauthenticated requests across panels (AC-01, AC-02, AC-07) |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | yes | The PostgreSQL-only behaviour below is covered by tests in the suite that skip on SQLite; portable behaviour is proved by the automated tests |
+| Manual PostgreSQL verification (operator, after cherry-pick) | yes | Settings migration and persisted values on real PostgreSQL by the operator (AC-06), and the `users.locale` CHECK rejecting unsupported values at the database |
+| Manual Redis verification (operator, after cherry-pick) | no | Locale is not stored in Redis by this issue; session behaviour is S1-T06's |
 | Filament / Livewire | yes | Livewire requests render with the same resolved locale as the initial page (part of AC-01) |
 | Concurrency | no | No concurrent behaviour |
 | External integration fakes | no | No external service |
 | Authorized sandbox | no | Not applicable |
-| Manual verification | yes | Document language and long-string layout (AC-08) |
+| Other manual verification | yes | Document language and long-string layout (AC-08) |
 | Accessibility | yes | VER-11 language attribute and reflow checks |
 | Dependency acceptance | yes | First settings consumer: confirm the settings package class and migration behaviour for this class (VER-14); no new package |
 | Filament Blueprint | not required | No resource, page, schema, table or action is created |
 | Security audit | not required | Standard tier; no panel-access, authorization or tenancy change. Self-only locale change is covered by AC-03 |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -222,7 +223,7 @@ Remaining assumptions: the unauthenticated preference mechanism (for example an 
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -247,4 +248,4 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | Documentation affected | None expected |
 
 [spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../../decision-gate-template.md>

@@ -14,7 +14,7 @@ Only conventions established by [SPEC][spec], [SUM][sum], [TPL][tpl] or the acce
 | --- | --- |
 | [SPEC][spec] §1–§2, §4, §17–§18 | Modular monolith, directory structure, persistence conventions, tooling |
 | [SUM][sum] L33–49 | Supporting defaults: per-panel base classes, strict model mode, PHP backed enums |
-| [TPL][tpl] §7, §7.1, C3–C9, C14 | Engineering principles, documentation hierarchy, worktree and Git rules |
+| [TPL][tpl] §7, §7.1, C2–C9, C13, C14 | Engineering principles, documentation hierarchy, worktree and Git rules (updated guidelines, D49) |
 | Accepted architecture | [overview.md](../architecture/overview.md), [data-model.md](../architecture/data-model.md), [filament-panels-and-resources.md](../architecture/filament-panels-and-resources.md) |
 
 ## 3. Architecture and layer responsibility
@@ -85,7 +85,8 @@ Detail: [filament-panels-and-resources.md](../architecture/filament-panels-and-r
 
 | Topic | Convention |
 | --- | --- |
-| Engine | PostgreSQL only; PostgreSQL features (CHECK, partial unique, JSONB, PostGIS, pgvector, tsvector) are used directly; no portability layer (TPL §7 Data services) |
+| Engine | PostgreSQL is the only production database; PostgreSQL features (CHECK, partial unique, JSONB, identity generation, PostGIS, pgvector, tsvector, unaccent) are used directly in the production schema; no portability layer and no other production engine (TPL §7 Data services) |
+| Agent-test compatibility | Migrations also run on SQLite in-memory for agent tests (D49): PostgreSQL-only DDL is guarded by the connection driver and runs only on `pgsql`; the PostgreSQL branch stays complete and is the production schema. No constraint or index is removed from it, and no duplicate or compatibility migration is invented in advance ([testing-and-quality-gates.md §5.2](testing-and-quality-gates.md#52-postgresql-only-behaviour-on-sqlite)) |
 | Keys | `bigint` identity primary keys; immutable unique `public_id` ULID on externally addressable records. Physical ULID representation: **OQ-55a** |
 | Nullability | Only columns marked `?` in SPEC are nullable |
 | Foreign keys | Supporting index on every FK; RESTRICT by default; CASCADE only for true dependents; SET NULL for retained non-personal references |
@@ -102,16 +103,17 @@ Detail: [filament-panels-and-resources.md](../architecture/filament-panels-and-r
 - Later changes to an existing table are additive (for example Stage 5 `widget_id` FKs, P-D16; `search_*` columns, S5-T04).
 - Each migration is reviewed for nullability, defaults, indexes, constraints, cascades, soft deletes, existing data, lock duration and deployment sequencing. Destructive or irreversible changes and backfills are flagged in the scope freeze.
 - Rollback is reviewed for every migration; a non-reversible migration states why.
-- Migrations run only against verified, authorized environments ([local-environment.md](local-environment.md#7-preflight-before-migrations-or-integration-tests)).
+- Agents run migrations only on SQLite in-memory after the configuration preflight ([local-environment.md](local-environment.md#7-preflight-before-migrations-or-integration-tests)); the production PostgreSQL migration path is verified manually by the operator after cherry-picking (manual (PostgreSQL)).
 
 ## 8. Quality, localization, accessibility and secrets
 
 | Topic | Convention | Source |
 | --- | --- | --- |
-| Tests | Pest; feature, unit and architecture suites; PostgreSQL and Redis behaviour on isolated services | SPEC L35; TPL C7 |
+| Tests | Pest; feature, unit and architecture suites on PHP 8.3 with SQLite in-memory and in-process drivers; PostgreSQL-specific tests skip unless the driver is `pgsql`; PostgreSQL and Redis behaviour verified manually by the operator | SPEC L35; TPL C7; D49 |
+| PHP compatibility | Code runs on PHP 8.3: no PHP 8.4+ syntax or functions (for example property hooks, asymmetric visibility, `new` without parentheses in member chains, `array_find`, `array_any`) | TPL §7 Code quality, C2; D49 |
 | Static analysis | Larastan | SPEC L35 |
 | Formatting | Pint, run only on files the task changed | SPEC L35; TPL C9 |
-| Testing responsibility | Code and its tests in the same commit; never weaken a valid test | TPL C4, C7 |
+| Testing responsibility | Code and its tests in the same squashed commit; never weaken a valid test | TPL C4, C7 |
 | Localization | User-facing strings through the repository's translation mechanism; content languages es/en/fr; UI locales per [localization-geography-and-accessibility.md](../architecture/localization-geography-and-accessibility.md#31-languages-and-locales) | SPEC L42, L107; TPL §7 |
 | Accessibility | WCAG 2.2 AA as the implementation target; labelled fields, text state badges, keyboard-operable clusters | SPEC L101, L312 |
 | Secrets | Environment only; never committed, logged, exported or placed in settings | SPEC L279; TPL C6 |
@@ -142,21 +144,27 @@ Rules:
 
 ## 10. Git workflow
 
-**Contract** ([TPL][tpl] C3, C4; P-D8):
+**Contract** ([TPL][tpl] C3, C4, C13; P-D8 as updated by D49):
 
 | Rule | Detail |
 | --- | --- |
-| Primary checkout | Read-only for agent work: reading files, read-only Git commands and `git worktree add` only |
-| Dedicated worktree | One per task: `git -C <primary checkout> worktree add <worktree path> -b <task branch> <base branch>` |
+| One task, one worktree | Each task has exactly one worktree for its whole life, at `<primary checkout>/.worktrees/<task-slug>`, on the task branch `agent/<task-slug>`. The task's first agent prompt creates it (`git -C <primary checkout> worktree add .worktrees/<task-slug> -b agent/<task-slug> <base branch>`); every later prompt reuses it |
+| No other worktree | Agents never create a second worktree, never place one outside `.worktrees/`, and never use agent features that create worktrees by themselves (subagent worktree isolation, `--worktree` modes, parallel or background writers). Subagents work read-only in the task worktree |
+| No removal | Agents never remove or prune worktrees or delete the task branch; the operator removes the worktree after the task is Done |
+| Ignore rule | `.worktrees/` must be ignored by the primary checkout; if it is not, the agent adds `/.worktrees/` to the local, untracked `.git/info/exclude` and reports it. The tracked `.gitignore` is not edited for this without authorization |
+| Primary checkout | Read-only for agent work: reading files, reading installed `vendor/` source and read-only Git commands |
 | Branch prefix | `agent/` (TPL PROJECT SETTINGS) |
 | Reuse | A reused worktree must be at the exact expected HEAD; on mismatch the agent stops |
 | Base recording | The base branch SHA and primary checkout status are recorded at the start |
-| Commit units | Coherent, self-contained cherry-pick units; code with its tests; documentation in its own commit; no merge commits |
+| Commit plan | Cherry-pick ready means squashed: before every report the task branch is squashed to the approved commit plan — by default exactly one commit on the recorded base SHA (`git reset --soft <base SHA>` on the task branch, then one commit), or a split plan maintained with fixup commits and autosquash. No WIP, fix-up or merge commit reaches a report |
+| Frozen commits | Until the gate accepts the task the branch may be reshaped, including commits shown in earlier reports; from ACCEPT on, the commits are frozen. Commits a prompt declares accepted or frozen are never rewritten. Base-branch commits are never pulled into the task branch |
 | Messages | Follow the repository's existing convention (inspect `git log --oneline -30`); the current history uses short imperative sentence-case subjects |
-| Reported commits | Never rewritten |
-| Forbidden | Push, upstreams, remotes, tags, pull requests, `reset --hard`, `clean`, branch or worktree deletion, history rewriting |
-| Integration | Manual, by the operator (cherry-pick); the gate writes the pull request message (TPL §11.1) |
+| Forbidden | Push, upstreams, remotes, tags, pull requests, `reset --hard`, `clean`, branch or worktree deletion, rewriting accepted or frozen commits |
+| Review file | Every implementation and follow-up run ends with one review file on the operator's Desktop: `git format-patch --stdout <approved incremental base>..HEAD`, carrying the full commit messages and diff (C13) |
+| Integration | Manual, by the operator (cherry-pick), followed by the operator's manual PostgreSQL and Redis checks; the gate writes the pull request message (TPL §11.1) |
 | External trackers | No issue, board, assignment or comment changes without separate authorization |
+
+Worktrees created before the `.worktrees/` convention was adopted are kept only where a prompt explicitly grandfathers them for that ongoing task; they are not a general convention.
 
 Never committed: real environment files, credentials, database dumps or data, Redis persistence files, temporary service state, `vendor/`, `node_modules/`, unauthorized build output or local tooling files (TPL C4).
 
@@ -181,4 +189,4 @@ None of this tooling exists or has been verified.
 
 [spec]: <../BajaTravel — Phase 1 Architecture Specification.2.md>
 [sum]: <../Travel Assistant — Admin Architecture Summary.md>
-[tpl]: <../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../decision-gate-template.md>

@@ -75,7 +75,7 @@ None in this stage.
 
 | Category | Requirement |
 | --- | --- |
-| Environments | Disposable PostgreSQL (pgvector) and Redis; provider fakes |
+| Environments | Automated: PHP 8.3, SQLite in-memory, in-process drivers and provider fakes (D49). Manual: operator PostgreSQL (pgvector, full-text, unaccent) and Redis (queues) checks after cherry-picking |
 | Deferred verification | VER-07 (S5-T02, S5-T05), VER-13 (S5-T07) |
 | Source tests | No private or pending retrieval (L391); dual-provider fallback and version-specific search (L402) |
 

@@ -87,7 +87,7 @@ None in this stage.
 
 | Category | Requirement |
 | --- | --- |
-| Environments | Disposable PostgreSQL and Redis |
+| Environments | Automated: PHP 8.3, SQLite in-memory, in-process drivers (D49). Manual: operator PostgreSQL (owner XOR, uniqueness, concurrent claims) and Redis (session and cache revocation) checks after cherry-picking |
 | Deferred verification | VER-10 design evidence (S4-T11), VER-13 (S4-T08) |
 | Source tests | Traveler isolation (L397); claims, owner XOR, erasure (L399); share links (L400); encrypted needs and stats (L401) |
 

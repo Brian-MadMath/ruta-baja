@@ -10,7 +10,7 @@ This is the canonical reference for **where each approved decision lands**. It c
 - the individual original decisions that SPEC names explicitly;
 - the SPEC v1.2 review resolutions;
 - the PRE-003 task decisions (P-D1…P-D32), gate outcomes (GATE-01…GATE-08) and approved amendments (A-01…A-08), including the accepted Batch 1 corrections (B1-F01…B1-F12);
-- the PRE-001 workflow requirements established by the committed decision-gate template ([TPL][tpl]).
+- the PRE-001 workflow requirements established by the decision-gate template, and their supersession by the operator's updated Decision Gate guidelines ([TPL][tpl], operator decision D49, §9.1).
 
 It does **not** restate architecture contracts; those are owned by the documents in `docs/architecture/` and linked from here. Unresolved questions, deferred verification and risks are owned by [open-questions-and-risks.md](open-questions-and-risks.md).
 
@@ -22,7 +22,7 @@ It does **not** restate architecture contracts; those are owned by the documents
 | 2 | Operator-approved PRE-003 decisions and amendments | P-D1…P-D32, GATE-01…GATE-08, A-01…A-08, accepted B1-F corrections |
 | 3 | Accepted architecture documents at commit `c415d71` | Where each decision is elaborated |
 | 4 | [SUM][sum] | Supporting context only; never overrides SPEC |
-| 5 | [TPL][tpl] | PRE-001 development and decision-gate workflow |
+| 5 | [TPL][tpl] — the current Decision Gate guidelines (`decision-gate-template.md`, with `decision-gate-template-summary.md`), adopted by operator decision D49 | Development and decision-gate workflow. The historical template `decision-gate-template-filament5-boost.md` (blob `517a166`, preserved unchanged in Git history at `4cdcdef` and on the PRE-003 task branch) governed PRE-003 Batches 1–4 |
 | 6 | Repository evidence | Implementation status (none exists yet) |
 
 A discrepancy between a derived document and SPEC or an approved amendment is never resolved silently in favour of the derived document.
@@ -111,10 +111,10 @@ SUM's "Still open" note that Watchdog and Facehash "could not be found" predates
 | P-D2 | SPEC v1.2 is authoritative; SUM is supporting | Source ranking (§2) |
 | P-D3 | Preserve both original sources and the updated TPL unchanged | Source preservation |
 | P-D4 | Approved documentation hierarchy and canonical issue naming | `docs/` layout; `docs/issues/stage-N/<id>-<slug>.md` |
-| P-D5 | PostgreSQL and Redis exclusive; SQLite prohibited | [local-environment.md](../development/local-environment.md), [testing-and-quality-gates.md](../development/testing-and-quality-gates.md) |
+| P-D5 | PostgreSQL and Redis exclusive; SQLite prohibited. **Production-service part in force; agent-testing part superseded by D49** (§9.1): SQLite in-memory is the only agent test database, never a production database | [local-environment.md](../development/local-environment.md), [testing-and-quality-gates.md](../development/testing-and-quality-gates.md) |
 | P-D6 | Complete Stage 0–7 backlog documented before Stage 0 | 94 issues |
 | P-D7 | Unresolved material decisions may stay open if recorded and readiness-blocking | [open-questions-and-risks.md](open-questions-and-risks.md) |
-| P-D8 | Dedicated worktrees and task branches; manual operator integration; agent never pushes | [repository-conventions.md](../development/repository-conventions.md#10-git-workflow) |
+| P-D8 | Dedicated worktrees and task branches; manual operator integration; agent never pushes. **Worktree location, squashing and review-file rules updated by D49** (§9.1) | [repository-conventions.md](../development/repository-conventions.md#10-git-workflow) |
 | P-D9 | No application tests, installs, provisioning or application development in PRE-003 | Verification deferred (VER) |
 | P-D10 | External issues, milestones and boards belong to PRE-004 | `Repository issue: Unassigned` |
 | P-D11 | The gate approves decomposition and scope freeze before documentation implementation | Batch authorization |
@@ -296,27 +296,51 @@ These corrections clarified ambiguities in the derived architecture. None select
 
 ## 9. PRE-001 workflow traceability
 
-These are the workflow requirements of the committed [TPL][tpl]. Individual PRE-001 decision wording is not available and is not reconstructed; each row cites the TPL section that establishes the requirement.
+These are the development-workflow requirements, as established by the decision-gate template and as updated by the operator's current guidelines (D49, §9.1). Individual PRE-001 decision wording is not available and is not reconstructed; each row cites the section of the current [TPL][tpl] that establishes the requirement. Where a row's historical form differed, §9.1 records the supersession.
 
 | Requirement | TPL section | Elaborated in |
 | --- | --- | --- |
-| Dedicated task worktree; primary checkout read-only for agent work | C3 | [repository-conventions.md](../development/repository-conventions.md#10-git-workflow) |
+| One worktree per task at `<primary checkout>/.worktrees/<task-slug>`; primary checkout read-only for agent work; agents never create a second worktree or remove one | C3 | [repository-conventions.md](../development/repository-conventions.md#10-git-workflow) |
 | Task branch prefix `agent/` | PROJECT SETTINGS | [repository-conventions.md](../development/repository-conventions.md#10-git-workflow) |
-| Commit only on the task branch; never push, tag, open pull requests or rewrite reported commits | C4 | [repository-conventions.md](../development/repository-conventions.md#10-git-workflow) |
+| Commit only on the task branch; never push, tag or open pull requests; squash to the approved commit plan (default one commit) before every report; never rewrite accepted or frozen commits | C4 | [repository-conventions.md](../development/repository-conventions.md#10-git-workflow) |
 | Manual integration by the operator; pull request message written by the gate | §7.1 Lifecycle, §11.1 | [issue-driven-development.md](../development/issue-driven-development.md) |
-| PostgreSQL only; Redis for cache, queues, sessions; SQLite not supported | PROJECT SETTINGS; §7 Data services; C7 | [local-environment.md](../development/local-environment.md) |
-| Verified, disposable, isolated test services | C7 | [testing-and-quality-gates.md](../development/testing-and-quality-gates.md) |
+| PostgreSQL is the only production database; Redis for cache, queues, sessions; SQLite never a production database | PROJECT SETTINGS; §7 Data services | [local-environment.md](../development/local-environment.md) |
+| Agent tests on PHP 8.3 with SQLite in-memory and in-process drivers only; no agent connection to PostgreSQL or Redis; driver-guarded PostgreSQL-only DDL; operator manual PostgreSQL and Redis checks after cherry-picking | PROJECT SETTINGS; §7 Data services, Testing; C7 | [testing-and-quality-gates.md](../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules) |
 | Documentation-first gate before Stage 0 | §6 Documentation gate | [issue-driven-development.md](../development/issue-driven-development.md) |
 | Issue-driven documentation; one canonical specification per issue; stable planning IDs | §7.1; C8 | [issue-driven-development.md](../development/issue-driven-development.md) |
 | Documentation bootstrap exception | C8 | [repository-conventions.md](../development/repository-conventions.md#9-documentation) |
 | External planning operations need separate authorization | §7.1 External planning tools; C8 | [issue-driven-development.md](../development/issue-driven-development.md) |
 | Boost and Blueprint boundaries; never assume installation | §2 Bootstrap; C5; C14 | [dependencies-and-compatibility.md](../development/dependencies-and-compatibility.md) |
-| Evidence-based acceptance; unexecuted checks are unverified | §10; §11; C7.25 | [testing-and-quality-gates.md](../development/testing-and-quality-gates.md) |
+| Evidence-based acceptance; unexecuted checks are unverified; manual (PostgreSQL) and manual (Redis) criteria are listed for the operator, never reported as passed by the agent | §10; §11; C7 items 11, 18 | [testing-and-quality-gates.md](../development/testing-and-quality-gates.md) |
 | Checkpoint and context hygiene | §4; C12 | [issue-driven-development.md](../development/issue-driven-development.md) |
-| Desktop review and series patches | §8.4; C13 | [issue-driven-development.md](../development/issue-driven-development.md) |
-| Task tiers, Blueprint and security-audit triggers | §5; §8.5; §8.6 | [testing-and-quality-gates.md](../development/testing-and-quality-gates.md) |
+| Review file after every implementation and follow-up run (`git format-patch --stdout`, full messages and diff); series patches on request | §8.4; C13 | [issue-driven-development.md](../development/issue-driven-development.md) |
+| Task tiers; separate Blueprint prompt only for large UI work; security audit as the last step of a High-risk implementation run | §5; §8.5; §8.6 | [testing-and-quality-gates.md](../development/testing-and-quality-gates.md#8-blueprint-security-audit-and-decision-triggers) |
 
-The committed TPL's PROJECT SETTINGS block keeps `{{FILL}}` placeholders for project-specific values (for example the base branch, tracker URL and PostgreSQL version). Those values are established by the operator, not inferred from this repository. The fixed values used here are the task branch prefix (`agent/`), the agent prompt language (English), the stack, and the data services.
+The TPL's PROJECT SETTINGS block keeps `{{FILL}}` placeholders for project-specific values (for example the base branch, tracker URL and PostgreSQL version). Those values are established by the operator, not inferred from this repository. The fixed values used here are the task branch prefix (`agent/`), the agent prompt language (English), the stack (including PHP 8.3), the data services, and the agent test environment.
+
+### 9.1 Updated Decision Gate guidelines (D49)
+
+The operator adopted updated Decision Gate guidelines (gate decision D49; its canonical P-D anchor is assigned in the Batch 6 decision-traceability reconciliation, like the other post-P-D32 decisions). They supersede the historical development and verification policy below. Historical decisions keep their recorded meaning; only the superseded policy stops being operative. Production data services and every approved domain, schema, authorization and privacy decision are unchanged.
+
+| Topic | Historical policy (template blob `517a166`; P-D5, P-D8) | Current policy (D49) | Elaborated in |
+| --- | --- | --- | --- |
+| PHP | PHP 8.4 target ([SPEC][spec] L29, L380) | PHP 8.3: minimum supported version and the only agent test version; no PHP 8.4+ syntax or functions. SPEC is preserved verbatim; this decision supersedes its PHP version | [local-environment.md §3](../development/local-environment.md#3-runtime-targets), [dependencies-and-compatibility.md §6](../development/dependencies-and-compatibility.md#6-acceptance-procedure) |
+| Production database and runtime services | PostgreSQL only; Redis for cache, queues, sessions, permission cache | **Unchanged** | [overview.md §3.2](../architecture/overview.md#32-runtime-stack-expected-not-verified) |
+| Agent test database | Isolated, disposable PostgreSQL; SQLite prohibited | SQLite in-memory only (`DB_CONNECTION=sqlite`, `DB_DATABASE=:memory:`); never a production database | [testing-and-quality-gates.md §5](../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules) |
+| Agent runtime services in tests | Isolated, disposable Redis | `array` cache and session, `sync` queue, `array` mail, `null` broadcaster | [local-environment.md §4](../development/local-environment.md#4-data-services) |
+| Agent service contact | Agents provisioned and verified disposable PostgreSQL and Redis services | Agents never connect to PostgreSQL, Redis or any other database or cache server, including through Boost, tinker or direct queries | [local-environment.md §7](../development/local-environment.md#7-preflight-before-migrations-or-integration-tests) |
+| PostgreSQL and Redis evidence | Agent-run integration tests | Operator manual checks after cherry-picking, reported as manual (PostgreSQL) / manual (Redis); required before Done and before gates that need the evidence ([SPEC][spec] L380 "test on real PostgreSQL and Redis" is satisfied this way) | [testing-and-quality-gates.md §5.3](../development/testing-and-quality-gates.md#53-operator-manual-postgresql-and-redis-verification) |
+| Migrations | PostgreSQL only | Also runnable on SQLite in-memory: PostgreSQL-only DDL driver-guarded; the PostgreSQL branch stays the complete production schema | [repository-conventions.md §7](../development/repository-conventions.md#7-database-conventions) |
+| CI | Per-job disposable PostgreSQL and Redis | PHP 8.3 with SQLite in-memory and in-process drivers; platform still OQ-03 | S0-T08 |
+| Worktrees | One dedicated worktree per task at an operator-chosen path | One worktree per task at `<primary checkout>/.worktrees/<task-slug>`; created by the first prompt, reused later; never a second one, never removed by an agent | [repository-conventions.md §10](../development/repository-conventions.md#10-git-workflow) |
+| Commits | Coherent units; documentation in its own commit; reported commits never rewritten | Squashed to the approved commit plan (default one commit) before every report; accepted or frozen commits never rewritten | [repository-conventions.md §10](../development/repository-conventions.md#10-git-workflow) |
+| Review evidence | Review or series patches on request (`git diff`) | One review file after every implementation and follow-up run: `git format-patch --stdout <approved incremental base>..HEAD` | [issue-driven-development.md §7](../development/issue-driven-development.md) |
+| Blueprint | Read-only planning for Standard-tier Filament work | Separate Blueprint prompt only for large UI work or on request; otherwise guidelines applied during implementation | [testing-and-quality-gates.md §8](../development/testing-and-quality-gates.md#8-blueprint-security-audit-and-decision-triggers) |
+| Security audit | Separate read-only audit prompt | Last step of the High-risk implementation run; in-scope fixes folded into the commit | [testing-and-quality-gates.md §8](../development/testing-and-quality-gates.md#8-blueprint-security-audit-and-decision-triggers) |
+| Boost tools | Schema inspection and database-query tools allowed only against verified isolated environments | Schema read from migrations; tinker, database-query and database-schema tools forbidden | S0-T07 |
+| Decisions in prompts | Repository facts through discovery prompts | Numbered assumptions (adapt if false / stop if false); discovery only when an operator decision depends on facts; ordinary choices made by the agent and reported; hard stops limited to C1 | [issue-driven-development.md §7](../development/issue-driven-development.md) |
+
+The PRE-003 task itself keeps its pre-existing worktree and branch by an explicit transitional exception (D51); that exception is not the general convention.
 
 ## 10. Coverage and limitations
 
@@ -337,4 +361,4 @@ To trace a requirement into a future issue specification: find the AG group or a
 
 [spec]: <../BajaTravel — Phase 1 Architecture Specification.2.md>
 [sum]: <../Travel Assistant — Admin Architecture Summary.md>
-[tpl]: <../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../decision-gate-template.md>

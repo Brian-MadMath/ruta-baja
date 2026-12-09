@@ -40,7 +40,7 @@
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-01, VER-02 (package acceptance and migration review), VER-11 (manual accessibility) |
-| Other readiness prerequisites | Authorized isolated PostgreSQL and Redis; mail fake |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks; mail fake |
 | Prerequisite changes present in the authorized base | To be confirmed at intake: S1-T06 and S1-T19 accepted and integrated |
 | Inherited blockers | Blocked by inheritance while S1-T06 or S1-T19 is not accepted and integrated |
 
@@ -147,12 +147,12 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | --- | --- | --- | --- | --- |
 | AC-01 | With the flag on, Business and Account panels offer magic links; with it off, request and consumption are refused | Feature tests | Results | FR-01 |
 | AC-02 | No magic-link form exists on `/admin`; a valid link for an admin user does not admit them to the Admin panel | Route listing; feature test | Results | FR-02 |
-| AC-03 | The persisted token value differs from the emailed token and matches only its hash | Row inspection on isolated PostgreSQL | Inspection record | FR-03 |
+| AC-03 | The persisted token value differs from the emailed token and matches only its hash | Automated (PHP 8.3, SQLite in-memory): row inspection on SQLite | Inspection record | FR-03 |
 | AC-04 | A second use of a consumed token and a use after expiry are rejected | Feature tests with controlled time | Results | FR-04 |
 | AC-05 | A token used for another user or purpose is rejected | Feature tests | Results | FR-05 |
-| AC-06 | Requests without Turnstile or above the rate limit are rejected; responses for existing and unknown emails are indistinguishable | Feature and Redis integration tests | Results; response comparison | FR-06 |
-| AC-07 | The link and token are absent from application logs, any mail-log body and every `outbox_events.safe_payload` | Log and table inspection after a test run | Inspection record | FR-07 |
-| AC-08 | Two concurrent consumptions of one token authenticate at most once | Concurrency test on isolated PostgreSQL | Results | FR-04 |
+| AC-06 | Requests without Turnstile or above the rate limit are rejected; responses for existing and unknown emails are indistinguishable | Automated (PHP 8.3, SQLite in-memory): feature and test with in-process drivers and a failing-store fakes. Manual (Redis), operator, isolated verification environment after cherry-pick: send requests above the limit to the verification environment configured with the Redis limiter store; expected: requests over the limit are rejected until the window resets; evidence: response log and limiter key TTLs | Results; response comparison; operator-recorded response log and limiter key TTLs | FR-06 |
+| AC-07 | The link and token are absent from application logs, any mail-log body and every `outbox_events.safe_payload` | Automated (PHP 8.3, SQLite in-memory): log and table inspection on SQLite after a test run | Inspection record | FR-07 |
+| AC-08 | Two concurrent consumptions of one token authenticate at most once | Automated (PHP 8.3, SQLite in-memory): sequential guard test. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the competing operations from two database sessions with interleaved transactions (both begin, both act, then commit in turn); expected: the invariant stated in the criterion holds: one operation commits and the other blocks, fails or is rejected as stale, with no partial state; evidence: interleaving transcript and final rows | Results; operator-recorded interleaving transcript and final rows | FR-04 |
 | AC-09 | A disabled, unverified or wrong-type user is refused after consumption; the session rotates on success | Feature tests | Results | FR-08 |
 
 A retired criterion stays listed and is marked **Retired**; its identifier is never reused.
@@ -165,20 +165,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | no | Token properties depend on persistence and time; covered by feature tests |
 | Architecture tests | no | No new layer rule |
-| Feature tests | yes | Proves panel restriction, single use, expiry, purpose binding and admission (AC-01, AC-02, AC-04–AC-06, AC-09) |
-| PostgreSQL integration | yes | Proves hash-only persistence and atomic consumption on isolated disposable PostgreSQL (AC-03, AC-08) |
-| Redis integration | yes | Proves rate limiting on isolated disposable Redis (AC-06) |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | yes | Proves panel restriction, single use, expiry, purpose binding and admission (AC-01, AC-02, AC-04–AC-06, AC-09) |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | yes | The PostgreSQL-only behaviour below is covered by tests in the suite that skip on SQLite; portable behaviour is proved by the automated tests |
+| Manual PostgreSQL verification (operator, after cherry-pick) | yes | Proves hash-only persistence and atomic consumption on real PostgreSQL by the operator (AC-03, AC-08) |
+| Manual Redis verification (operator, after cherry-pick) | yes | Proves rate limiting on real Redis by the operator (AC-06). Automated tests use the in-process drivers, with failing fakes for fail-closed paths |
 | Filament / Livewire | yes | Proves the request form behaves the same through the panel's Livewire request |
-| Concurrency | yes | Proves single consumption under concurrent use (AC-08) |
+| Concurrency | yes | Proves single consumption under concurrent use (AC-08). Automated: sequential and guard tests on SQLite; Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the described operations from two database sessions with interleaved transactions (both begin, both act, then commit in turn); expected: the stated end state with no partial, lost or duplicated rows; evidence: interleaving transcript and final rows |
 | External integration fakes | yes | Mail faked; captured mail used to obtain the token in tests |
 | Authorized sandbox | no | No provider sandbox required |
-| Manual verification | yes | Log and payload inspection (AC-07) |
+| Other manual verification | yes | Log and payload inspection (AC-07) |
 | Accessibility | yes | VER-11 checks of the request form |
 | Dependency acceptance | yes | OQ-05b package (VER-01, VER-02) |
 | Filament Blueprint | not required | Adds a request form to existing auth pages; no resource, schema, table or action planned. Required (or a P-D25 alternative) if the scope freeze adds custom pages |
-| Security audit | required | High-risk passwordless authentication on the Business and Account panels and its exclusion from the Admin panel |
+| Security audit | required | High-risk passwordless authentication on the Business and Account panels and its exclusion from the Admin panel. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -212,7 +213,7 @@ Remaining assumptions: None. An unresolved direct Class B decision component tha
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -238,4 +239,4 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | Documentation affected | [dependencies-and-compatibility.md](../../development/dependencies-and-compatibility.md), as fixed by the scope freeze |
 
 [spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../../decision-gate-template.md>

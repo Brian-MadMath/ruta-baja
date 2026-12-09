@@ -40,7 +40,7 @@
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-11 (manual accessibility of both review surfaces) |
-| Other readiness prerequisites | An explicitly authorized implementation environment with isolated, disposable PostgreSQL and Redis (sessions, permission cache) verified per C7; Blueprint planning available or an explicitly approved alternative (P-D25, OQ-04) |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks; Blueprint planning available or an explicitly approved alternative (P-D25, OQ-04) |
 | Prerequisite changes present in the authorized base | [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md), S3-T03 (`docs/issues/stage-3/S3-T03-approval-request-lifecycle.md`) and S3-T10 (`docs/issues/stage-3/S3-T10-staged-relations-in-approvals.md`) accepted and integrated in the authorized base; to be confirmed at intake |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -72,7 +72,7 @@ A documented dependency is not a satisfied dependency.
 | ID | Requirement | Source |
 | --- | --- | --- |
 | FR-01 | Admins whose permission allows viewing approvals can list and view approval requests in the Admin panel; users without that permission are denied at route, page, Livewire and query level | [SPEC][spec] L101, L397; [FIL §7](../../architecture/filament-panels-and-resources.md#7-authorization-in-panels) |
-| FR-02 | The Admin list provides filters kind, state and submission age, at least one grouping and the stats pending, reviewed and overdue from scoped aggregates; the definition of "overdue" is recorded at scope freeze and not assumed | [SPEC][spec] L316, L330; [FIL §9.1](../../architecture/filament-panels-and-resources.md#91-admin-panel) |
+| FR-02 | The Admin list provides filters kind, state and submission age, at least one grouping and the stats pending, reviewed and overdue from scoped aggregates; the definition of "overdue" is recorded at scope freeze and not assumed | [SPEC][spec] L316, L327; [FIL §9.1](../../architecture/filament-panels-and-resources.md#91-admin-panel) |
 | FR-03 | The request view shows the subject, request metadata and a diff: for `update` requests the proposed allowlisted fields and staged relations against `base_snapshot` and the current live values; for `business_signup` and `publish` requests the unpublished subject, with no fabricated payload | [SPEC][spec] L170, L184; [MOD §4.1](../../architecture/moderation-and-publication.md#41-approval-payload) |
 | FR-04 | The view indicates when the request's `base_version` differs from the subject's current `content_version`, so a reviewer sees a stale request; it does not decide or resolve staleness | [SPEC][spec] L180; [MOD §4.3](../../architecture/moderation-and-publication.md#43-moderation-concurrency-and-instant-edits) |
 | FR-05 | An approved business sees only its own requests in "My submissions", with the subject shown as published data plus the pending diff; other businesses' requests are unreachable by list, guessed ID, direct URL, Livewire call, global search or relation | [SPEC][spec] L77, L95, L184, L397 |
@@ -193,20 +193,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | yes | Diff computation from `base_snapshot`, live values and payload (AC-03, AC-04) without services |
 | Architecture tests | yes | Resources call actions and never write state directly; models and policies do not read the current panel |
-| Feature tests | yes | Route, view and action authorization per role and business (AC-01, AC-05…AC-07, AC-10); pending-business own-surface access and denials (AC-13) |
-| PostgreSQL integration | yes | Fixtures, scoped queries and aggregate stats run on an isolated disposable PostgreSQL service verified per C7 (AC-02, AC-05) |
-| Redis integration | yes | Sessions and permission cache are Redis-backed; authorization tests run with C7-verified disposable Redis so permission-cache behaviour is real |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | yes | Route, view and action authorization per role and business (AC-01, AC-05…AC-07, AC-10); pending-business own-surface access and denials (AC-13) |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | yes | The PostgreSQL-only behaviour below is covered by tests in the suite that skip on SQLite; portable behaviour is proved by the automated tests |
+| Manual PostgreSQL verification (operator, after cherry-pick) | yes | Fixtures, scoped queries and aggregate stats run on real PostgreSQL by the operator (AC-02, AC-05) |
+| Manual Redis verification (operator, after cherry-pick) | yes | Sessions and permission cache are Redis-backed; authorization tests run on real Redis by the operator so permission-cache behaviour is real. Automated tests use the in-process drivers, with failing fakes for fail-closed paths |
 | Filament / Livewire | yes | Rendered actions, filters, grouping, stats and Livewire call refusals (AC-02, AC-08, AC-09, AC-13) |
 | Concurrency | no | No state change is owned here; concurrency of decisions belongs to S3-T03…S3-T06 |
 | External integration fakes | yes | Storage fake for the authorized media path; the real private-zone behaviour is S3-T09's VER-12 |
 | Authorized sandbox | no | No provider sandbox is needed for read interfaces |
-| Manual verification | yes | Accessibility checks (AC-12) and review of Open presentation choices recorded at scope freeze |
+| Other manual verification | yes | Accessibility checks (AC-12) and review of Open presentation choices recorded at scope freeze |
 | Accessibility | yes | VER-11 on both resources (AC-12) |
 | Dependency acceptance | no | No new package |
-| Filament Blueprint | required | Two substantive resources with views, filters, stats and action slots; if Blueprint cannot run, an explicitly approved alternative workflow is required before acceptance (P-D25) |
-| Security audit | required | High-risk authorization surface: Admin Approvals resource and Business "My submissions" resource, `ApprovalRequest` policy, `BusinessContext` scoping including the pending-business admission exception, action slot server-side authorization and staged-media access |
+| Filament Blueprint | required | Two substantive resources with views, filters, stats and action slots; if Blueprint cannot run, an explicitly approved alternative workflow is required before acceptance (P-D25). Large UI work under D49: a separate read-only Blueprint prompt |
+| Security audit | required | High-risk authorization surface: Admin Approvals resource and Business "My submissions" resource, `ApprovalRequest` policy, `BusinessContext` scoping including the pending-business admission exception, action slot server-side authorization and staged-media access. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -239,7 +240,7 @@ Remaining assumptions: None. This issue has no direct Class B decision; the cons
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -269,4 +270,4 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | Documentation affected | None expected beyond recording Open presentation choices in this specification at scope freeze |
 
 [spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../../decision-gate-template.md>

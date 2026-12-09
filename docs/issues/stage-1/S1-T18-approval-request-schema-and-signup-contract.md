@@ -40,7 +40,7 @@
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | None directly; the state foundation package is accepted by S1-T16 |
-| Other readiness prerequisites | An explicitly authorized implementation environment with isolated, disposable PostgreSQL verified per C7 |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | S1-T17 (`businesses`, `BusinessContext`) and S1-T16 (morph aliases, state foundation, model conventions) accepted and integrated in the authorized base; to be confirmed at intake |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -167,15 +167,15 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 
 | ID | Observable expected result | Verification method | Required evidence | References |
 | --- | --- | --- | --- | --- |
-| AC-01 | The migrated table matches the dictionary column by column, with no `deleted_at`; schema inspection shows each application-owned `id` uses the identity generation decided under OQ-55h | PostgreSQL schema inspection | Schema listing and comparison; identity-column definition with the OQ-55h decision reference | FR-01; OQ-55h |
-| AC-02 | Inserting a `kind` or `state` outside the source sets fails | PostgreSQL constraint test | Test output | FR-02 |
-| AC-03 | A second `draft` or `pending` request for the same record and kind is rejected; a new request is accepted once the earlier one is `rejected`, `withdrawn`, `superseded` or `approved` | PostgreSQL constraint test, including two concurrent inserts | Test output for each case | FR-03 |
+| AC-01 | The migrated table matches the dictionary column by column, with no `deleted_at`; schema inspection shows each application-owned `id` uses the identity generation decided under OQ-55h | Automated (PHP 8.3, SQLite in-memory): migration review. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the migrations on an empty verification database and inspect the definitions (`\d+`, `pg_constraint`, `pg_indexes`); expected: every column, nullability, default, CHECK, FK and index matches data-model.md (and each application-owned identity column matches the OQ-55h decision record where the criterion names it); evidence: redacted schema listing | Schema listing and comparison; identity-column definition with the OQ-55h decision reference; operator-recorded redacted schema listing | FR-01; OQ-55h |
+| AC-02 | Inserting a `kind` or `state` outside the source sets fails | Automated (PHP 8.3, SQLite in-memory): constraint test (PostgreSQL-only parts skip on SQLite). Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: inside a rolled-back transaction, write each invalid value the criterion lists directly with SQL, then one valid value; expected: each invalid write fails with a CHECK or NOT NULL violation (SQLSTATE 23514 or 23502) and the valid value is accepted; evidence: redacted psql transcript | Test output; operator-recorded redacted psql transcript | FR-02 |
+| AC-03 | A second `draft` or `pending` request for the same record and kind is rejected; a new request is accepted once the earlier one is `rejected`, `withdrawn`, `superseded` or `approved` | Automated (PHP 8.3, SQLite in-memory): constraint test (PostgreSQL-only parts skip on SQLite), including two concurrent inserts. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: inside a transaction that is rolled back, insert the duplicate rows the criterion describes; run the competing operations from two database sessions with interleaved transactions (both begin, both act, then commit in turn); expected: the second row fails with a unique violation (SQLSTATE 23505) naming the expected constraint; the invariant stated in the criterion holds: one operation commits and the other blocks, fails or is rejected as stale, with no partial state; evidence: redacted psql transcript with the error, interleaving transcript and final rows | Test output for each case; operator-recorded redacted psql transcript with the error, interleaving transcript and final rows | FR-03 |
 | AC-04 | An `approvable_type` that is not an allowlisted alias (including a PHP class name) is rejected | Unit or feature test | Test output | FR-04 |
-| AC-05 | A signup request created through the contract has null `payload`, `base_version` and `base_snapshot`; any attempt through the contract to supply a payload is rejected; any schema-level OQ-52 enforcement rejects a non-null payload on a `business_signup` row | Feature test; PostgreSQL test if a CHECK is decided | Test output | FR-05; OQ-52 |
+| AC-05 | A signup request created through the contract has null `payload`, `base_version` and `base_snapshot`; any attempt through the contract to supply a payload is rejected; any schema-level OQ-52 enforcement rejects a non-null payload on a `business_signup` row | Automated (PHP 8.3, SQLite in-memory): feature test; pgsql-group tests that skip on SQLite and run in the operator's manual PostgreSQL check if a CHECK is decided. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: inside a rolled-back transaction, write each invalid value the criterion lists directly with SQL, then one valid value; expected: each invalid write fails with a CHECK or NOT NULL violation (SQLSTATE 23514 or 23502) and the valid value is accepted; evidence: redacted psql transcript | Test output; operator-recorded redacted psql transcript | FR-05; OQ-52 |
 | AC-06 | Within a registration-like transaction, exactly one `business_signup` request is created at the OQ-37 point with `business_id` and `requested_by` derived server-side, even when the input carries another business identifier | Domain workflow test | Test output | FR-06; OQ-37 |
 | AC-07 | Calling the contract outside an open transaction fails; rolling back the surrounding transaction leaves no request row | Domain workflow test | Test output | FR-06, FR-07 |
 | AC-08 | No route, Livewire action or panel resource can create or transition a request; mass-assigning `state` from input has no effect | Route listing; feature test | Listing; test output | FR-08 |
-| AC-09 | The schema contains no `content_revisions` table or other approval store | Schema inspection | Table list | FR-09 |
+| AC-09 | The schema contains no `content_revisions` table or other approval store | Automated (PHP 8.3, SQLite in-memory): migration review. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the migrations on an empty verification database and inspect the definitions (`\d+`, `pg_constraint`, `pg_indexes`); expected: every column, nullability, default, CHECK, FK and index matches data-model.md (and each application-owned identity column matches the OQ-55h decision record where the criterion names it); evidence: redacted schema listing | Table list; operator-recorded redacted schema listing | FR-09 |
 | AC-10 | `public_id` is unique and cannot be changed after insert | Feature test | Test output | FR-10 |
 
 A retired criterion stays listed and is marked **Retired**; its identifier is never reused.
@@ -188,20 +188,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | yes | Morph allowlist and state definitions (AC-04) |
 | Architecture tests | yes | The creation contract lives in the domain layer and is not referenced from panels or routes (supports AC-08) |
-| Feature tests | yes | Creation contract, payload rejection, absence of endpoints, `public_id` immutability (AC-05, AC-06, AC-08, AC-10) |
-| PostgreSQL integration | yes | CHECKs, partial unique index, FKs and transaction rollback on an isolated disposable PostgreSQL verified per C7 (AC-01…AC-03, AC-07, AC-09) |
-| Redis integration | no | No Redis behaviour |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | yes | Creation contract, payload rejection, absence of endpoints, `public_id` immutability (AC-05, AC-06, AC-08, AC-10) |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | yes | The PostgreSQL-only behaviour below is covered by tests in the suite that skip on SQLite; portable behaviour is proved by the automated tests |
+| Manual PostgreSQL verification (operator, after cherry-pick) | yes | CHECKs, partial unique index, FKs and transaction rollback on real PostgreSQL by the operator (AC-01…AC-03, AC-07, AC-09) |
+| Manual Redis verification (operator, after cherry-pick) | no | No Redis behaviour |
 | Filament / Livewire | no | No Filament surface |
-| Concurrency | yes | Two concurrent creations for the same business and kind result in one row (AC-03) |
+| Concurrency | yes | Two concurrent creations for the same business and kind result in one row (AC-03). Automated: sequential and guard tests on SQLite; Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the described operations from two database sessions with interleaved transactions (both begin, both act, then commit in turn); expected: the stated end state with no partial, lost or duplicated rows; evidence: interleaving transcript and final rows |
 | External integration fakes | no | No external service |
 | Authorized sandbox | no | No external service |
-| Manual verification | no | All criteria automated |
+| Other manual verification | no | No other manual checks; the manual PostgreSQL and Redis checks are listed above |
 | Accessibility | no | No user interface |
 | Dependency acceptance | no | No package is first accepted here; the state foundation is S1-T16's |
 | Filament Blueprint | not required | No Filament resource, page, schema, table or action is created; review UI is planned by S3-T11 |
 | Security audit | not required | No panel, route or authorization surface is introduced; the integrity guarantees are verified by AC-03, AC-06 and AC-08. The audits of S1-T11 (registration) and S3-T11 (review) cover the surfaces that use this table |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -238,7 +239,7 @@ Remaining assumptions: None. An unresolved direct Class B decision component tha
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -265,4 +266,4 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | Documentation affected | None expected, unless the scope freeze names a location for the OQ-37 and OQ-52 answers |
 
 [spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../../decision-gate-template.md>

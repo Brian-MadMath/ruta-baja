@@ -40,7 +40,7 @@
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | None owned. Consumes VER-05/VER-17 (S1-T02), VER-14 (S1-T15) and VER-16 (S1-T06) results |
-| Other readiness prerequisites | An explicitly authorized implementation environment with isolated, disposable PostgreSQL and Redis (TPL C7). For production activation (not for Ready): the approved active business-category data under OQ-40 loaded |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks; For production activation (not for Ready): the approved active business-category data under OQ-40 loaded |
 | Prerequisite changes present in the authorized base | S1-T02, S1-T04, S1-T05, S1-T06, S1-T12, S1-T15, S1-T17 and S1-T18 accepted and integrated in the authorized base; to be confirmed at intake, never assumed |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated. Decisions consumed from prerequisites (for example OQ-42 at S1-T06, OQ-08 at S1-T17) are inherited, not direct |
 
@@ -164,7 +164,7 @@ All strings in es/en/fr; locale resolution from S1-T12; translated `name`, `summ
 4. Wire post-commit verification mail (FR-10).
 5. Implement the pending surfaces and OQ-37 submission behaviour (FR-11…FR-15).
 6. Localize and check accessibility (FR-16, FR-17).
-7. Add feature, PostgreSQL, Filament and concurrency tests; run the focused and broader suites on authorized disposable services.
+7. Add feature, PostgreSQL, Filament and concurrency tests; run the focused and broader suites on SQLite in-memory with in-process drivers; list the PostgreSQL and Redis checks for the operator.
 
 Tasks describe outcomes in prerequisite order; they do not prescribe an algorithm that has not been approved.
 
@@ -172,20 +172,20 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 
 | ID | Observable expected result | Verification method | Required evidence | References |
 | --- | --- | --- | --- | --- |
-| AC-01 | A valid registration creates exactly one `type=business` user with the base business role and one `pending` business owned by it | Feature test on disposable PostgreSQL | Test output; row counts | FR-01 |
+| AC-01 | A valid registration creates exactly one `type=business` user with the base business role and one `pending` business owned by it | Automated (PHP 8.3, SQLite in-memory): feature test | Test output; row counts | FR-01 |
 | AC-02 | The `business_signup` request exists exactly once at the OQ-37 moment, with null payload, and never at the other moment | Feature test per decided timing | Test output; request rows | FR-02, FR-14; OQ-37 |
 | AC-03 | An activity entry exists after registration if and only if OQ-45 requires it | Feature test | Test output and decision reference | FR-03; OQ-45 |
-| AC-04 | Forcing a failure after the business insert (for example a request-creation error) leaves zero new users, role assignments, businesses, requests and activity entries | Feature test with injected failure on PostgreSQL | Before/after row counts | FR-04 |
+| AC-04 | Forcing a failure after the business insert (for example a request-creation error) leaves zero new users, role assignments, businesses, requests and activity entries | Automated (PHP 8.3, SQLite in-memory): feature test with injected failure. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the action with the documented failure injection enabled, then without it; expected: with the injection every listed table is unchanged; without it every listed row commits together; evidence: before/after row counts per table | Before/after row counts; operator-recorded before/after row counts per table | FR-04 |
 | AC-05 | Posting `type=admin`, a role, `status=approved`, `is_super_admin=true`, another `business_id` or a `publication_state` has no effect on the stored records | Feature tests with forged fields | Stored values | FR-05 |
 | AC-06 | A failed Turnstile check, exceeded rate limit, disposable email or filled honeypot creates nothing and returns the approved error | Feature tests with fakes | Responses and row counts | FR-06 |
-| AC-07 | Registering an email already used (in any case variation) is rejected; the database unique constraint also rejects a direct duplicate insert | Feature test and PostgreSQL constraint test | Error output | FR-07 |
+| AC-07 | Registering an email already used (in any case variation) is rejected; the database unique constraint also rejects a direct duplicate insert | Automated (PHP 8.3, SQLite in-memory): feature test and constraint test (PostgreSQL-only parts skip on SQLite). Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: inside a transaction that is rolled back, insert the duplicate rows the criterion describes; expected: the second row fails with a unique violation (SQLSTATE 23505) naming the expected constraint; evidence: redacted psql transcript with the error | Error output; operator-recorded redacted psql transcript with the error | FR-07 |
 | AC-08 | Missing required OQ-39 fields are rejected; a stored business never has null `summary` or `description` and contains no invented content | Feature and constraint tests | Validation errors; constraint error | FR-08; OQ-39 |
 | AC-09 | Selecting an inactive or non-existent category, or registering when no active category exists, is refused with a localized message and creates nothing | Feature tests using factories | Responses and row counts | FR-09; OQ-40 |
 | AC-10 | The verification mail is queued or sent only after commit, and not at all when the transaction rolls back; an unverified business cannot enter the panel | Feature test with mail fake | Fake assertions; admission response | FR-10 |
 | AC-11 | A verified pending business is denied every catalog-management resource, direct URL and Livewire action outside its pending screens | HTTP and Livewire tests | Responses (403/redirect per S1-T04) | FR-11 |
 | AC-12 | Business A, while pending, cannot view or change Business B's application by URL, guessed ID or posted `business_id` | HTTP and Livewire tests with two businesses | Responses | FR-12 |
 | AC-13 | Pending-profile edits outside the OQ-47 allowance are rejected server-side; until OQ-47 is decided no edit action is exposed | Filament and HTTP tests | Responses; rendered actions | FR-13; OQ-47 |
-| AC-14 | A second application submission while a `business_signup` request is open fails, including two concurrent submissions | Concurrency test on PostgreSQL | One request row; error on the other | FR-14 |
+| AC-14 | A second application submission while a `business_signup` request is open fails, including two concurrent submissions | Automated (PHP 8.3, SQLite in-memory): sequential guard test. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the competing operations from two database sessions with interleaved transactions (both begin, both act, then commit in turn); expected: the invariant stated in the criterion holds: one operation commits and the other blocks, fails or is rejected as stale, with no partial state; evidence: interleaving transcript and final rows | One request row; error on the other; operator-recorded interleaving transcript and final rows | FR-14 |
 | AC-15 | The pending business and its profile do not appear in any public read path available at this stage, and no publication action exists | Feature test; resource action listing | Empty public result; action list | FR-15 |
 | AC-16 | Registration and pending screens render in es, en and fr with fallback per S1-T12 and read no Localization field beyond those decided | Feature test per locale; settings usage review | Rendered output; review note | FR-16; OQ-44b-LOC |
 | AC-17 | Keyboard-only registration, labelled fields, text error messages and screen-reader announcements work on the registration and pending screens | Manual accessibility check (VER-11) | Per-check results | FR-17 |
@@ -201,20 +201,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | no | The behaviour is transactional and database-bound; validation rules are covered by feature tests |
 | Architecture tests | yes | Proves the registration page calls the domain action and the resource holds no business logic (S0-T06 rules) |
-| Feature tests | yes | Proves registration outcomes, forged-field rejection, abuse protections, verification and pending confinement (AC-01…AC-13, AC-15, AC-16) |
-| PostgreSQL integration | yes | Proves rollback atomicity, unique and NOT NULL constraints and open-request uniqueness on a C7 disposable PostgreSQL service authorized at intake (AC-04, AC-07, AC-08, AC-14) |
-| Redis integration | yes | Proves rate limiting and session behaviour on a C7 disposable Redis service (AC-06, AC-10) |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | yes | Proves registration outcomes, forged-field rejection, abuse protections, verification and pending confinement (AC-01…AC-13, AC-15, AC-16) |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | yes | The PostgreSQL-only behaviour below is covered by tests in the suite that skip on SQLite; portable behaviour is proved by the automated tests |
+| Manual PostgreSQL verification (operator, after cherry-pick) | yes | Proves rollback atomicity, unique and NOT NULL constraints and open-request uniqueness on real PostgreSQL by the operator (AC-04, AC-07, AC-08, AC-14) |
+| Manual Redis verification (operator, after cherry-pick) | yes | Proves rate limiting and session behaviour on real Redis by the operator (AC-06, AC-10). Automated tests use the in-process drivers, with failing fakes for fail-closed paths |
 | Filament / Livewire | yes | Proves the registration page and pending surfaces enforce server-side authorization on Livewire requests (AC-11…AC-13) |
-| Concurrency | yes | Proves a single `business_signup` request under concurrent submission (AC-14) |
+| Concurrency | yes | Proves a single `business_signup` request under concurrent submission (AC-14). Automated: sequential and guard tests on SQLite; Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the described operations from two database sessions with interleaved transactions (both begin, both act, then commit in turn); expected: the stated end state with no partial, lost or duplicated rows; evidence: interleaving transcript and final rows |
 | External integration fakes | yes | Turnstile and mail fakes; no real provider (AC-06, AC-10) |
 | Authorized sandbox | no | No provider sandbox is needed; fakes cover Turnstile and mail |
-| Manual verification | yes | Pending-screen confinement walkthrough in the Business panel |
+| Other manual verification | yes | Pending-screen confinement walkthrough in the Business panel |
 | Accessibility | yes | Manual VER-11 checks of registration and pending screens (AC-17) |
 | Dependency acceptance | no | No new package; abuse-protection packages are accepted by S1-T06 |
-| Filament Blueprint | required | The issue adds a registration page and the pending view of `BusinessResource`; read-only Blueprint planning after the scope freeze, or the explicitly approved alternative under P-D25/OQ-04 |
-| Security audit | required | High-risk Business-panel admission and ownership boundary: registration route, pending confinement, `BusinessContext`, forged-field handling |
+| Filament Blueprint | required | The issue adds a registration page and the pending view of `BusinessResource`; read-only Blueprint planning after the scope freeze, or the explicitly approved alternative under P-D25/OQ-04. Large UI work under D49: a separate read-only Blueprint prompt |
+| Security audit | required | High-risk Business-panel admission and ownership boundary: registration route, pending confinement, `BusinessContext`, forged-field handling. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -252,7 +253,7 @@ Remaining assumptions: None. An unresolved direct Class B decision component tha
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -287,4 +288,4 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | Documentation affected | None expected; as fixed by the scope freeze |
 
 [spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../../decision-gate-template.md>

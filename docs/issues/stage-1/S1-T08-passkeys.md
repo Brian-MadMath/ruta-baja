@@ -40,7 +40,7 @@
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-01, VER-02 (package acceptance and migration review), VER-11 (manual accessibility) |
-| Other readiness prerequisites | Authorized isolated PostgreSQL and Redis; an authorized browser environment able to run real WebAuthn ceremonies (virtual or platform authenticator) for verification |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks; an authorized browser environment able to run real WebAuthn ceremonies (virtual or platform authenticator) for verification |
 | Prerequisite changes present in the authorized base | To be confirmed at intake: S1-T06 accepted and integrated |
 | Inherited blockers | Blocked by inheritance while S1-T06 is not accepted and integrated |
 
@@ -144,8 +144,8 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | --- | --- | --- | --- | --- |
 | AC-01 | With the flag on, each panel offers passkey sign-in; with it off, the passkey endpoints are refused | Feature tests | Results | FR-01 |
 | AC-02 | An unauthenticated request to register a passkey is refused; a registered passkey belongs to the registering user | Feature tests | Results | FR-02 |
-| AC-03 | Persisted passkey rows contain public keys and metadata only | Schema and row inspection on isolated PostgreSQL | Inspection record | FR-03 |
-| AC-04 | A duplicate credential identifier is rejected by the database; an assertion for user A's credential cannot sign in user B | PostgreSQL constraint test; feature test | Results | FR-04 |
+| AC-03 | Persisted passkey rows contain public keys and metadata only | Automated (PHP 8.3, SQLite in-memory): schema and row inspection on SQLite | Inspection record | FR-03 |
+| AC-04 | A duplicate credential identifier is rejected by the database; an assertion for user A's credential cannot sign in user B | Automated (PHP 8.3, SQLite in-memory): constraint test (PostgreSQL-only parts skip on SQLite); feature test. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: inside a transaction that is rolled back, insert the duplicate rows the criterion describes; expected: the second row fails with a unique violation (SQLSTATE 23505) naming the expected constraint; evidence: redacted psql transcript with the error | Results; operator-recorded redacted psql transcript with the error | FR-04 |
 | AC-05 | A replayed assertion, an expired challenge and a response for another relying party are rejected | Real browser ceremony in an authorized environment plus automated tests where the package allows | Ceremony log; results | FR-05 |
 | AC-06 | A disabled, unverified or wrong-type user is refused after a valid passkey assertion; the session rotates on success | Feature tests | Results | FR-06 |
 | AC-07 | A user cannot list or delete another user's passkey by guessed identifier or direct request | Feature and Livewire tests | Results | FR-07 |
@@ -162,20 +162,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | no | Cryptographic verification belongs to the accepted package; application rules need persistence |
 | Architecture tests | no | No new layer rule |
-| Feature tests | yes | Proves flag gating, ownership, admission and management boundaries (AC-01, AC-02, AC-04, AC-06, AC-07) |
-| PostgreSQL integration | yes | Proves credential uniqueness and public-key-only persistence on isolated disposable PostgreSQL (AC-03, AC-04) |
-| Redis integration | yes | Proves single-use challenges held in Redis sessions on isolated disposable Redis |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | yes | Proves flag gating, ownership, admission and management boundaries (AC-01, AC-02, AC-04, AC-06, AC-07) |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | yes | The PostgreSQL-only behaviour below is covered by tests in the suite that skip on SQLite; portable behaviour is proved by the automated tests |
+| Manual PostgreSQL verification (operator, after cherry-pick) | yes | Proves credential uniqueness and public-key-only persistence on real PostgreSQL by the operator (AC-03, AC-04) |
+| Manual Redis verification (operator, after cherry-pick) | yes | Proves single-use challenges held on real Redis by the operator sessions on real Redis by the operator. Automated tests use the in-process drivers, with failing fakes for fail-closed paths |
 | Filament / Livewire | yes | Proves management actions are authorized on Livewire requests (AC-07) |
 | Concurrency | no | No shared mutable state beyond single-use challenges covered above |
 | External integration fakes | no | No external service; WebAuthn is exercised for real |
 | Authorized sandbox | yes | An authorized browser environment for real ceremonies (AC-05, AC-09); not a provider sandbox |
-| Manual verification | yes | Configuration review for FR-08 |
+| Other manual verification | yes | Configuration review for FR-08 |
 | Accessibility | yes | VER-11 checks of passkey prompts and management |
 | Dependency acceptance | yes | `marcelweidum/filament-passkeys` (VER-01, VER-02) |
 | Filament Blueprint | not required | Plugin-provided auth and profile surfaces; no custom resource, schema, table or action planned. Required (or a P-D25 alternative) if the scope freeze adds custom Filament pages |
-| Security audit | required | High-risk authentication on all three panels: credential binding, replay protection, ownership of management actions |
+| Security audit | required | High-risk authentication on all three panels: credential binding, replay protection, ownership of management actions. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -207,7 +208,7 @@ Remaining assumptions: None. An unresolved direct Class B decision component tha
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -233,4 +234,4 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | Documentation affected | [dependencies-and-compatibility.md](../../development/dependencies-and-compatibility.md), as fixed by the scope freeze |
 
 [spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../../decision-gate-template.md>

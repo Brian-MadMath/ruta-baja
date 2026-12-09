@@ -40,7 +40,7 @@
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-11 (manual accessibility of the Admin resource); VER-02 does not apply (no package migration) |
-| Other readiness prerequisites | An explicitly authorized implementation environment with isolated, disposable PostgreSQL verified per C7 |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md) (base resources and builders), [S1-T17](../stage-1/S1-T17-business-and-category-foundation.md) (`businesses`, `Business` model and `BusinessContext`) and S2-T02 (translatable fields) must be accepted and integrated in the authorized base; to be confirmed at intake |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -170,14 +170,14 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 
 | ID | Observable expected result | Verification method | Required evidence | References |
 | --- | --- | --- | --- | --- |
-| AC-01 | Both tables match the dictionary column by column, including CHECKs, FKs and indexes, and no table uses the old pivot name; schema inspection shows each application-owned `id` uses the identity generation decided under OQ-55h | PostgreSQL schema inspection on a disposable database | Schema listing compared with data-model.md; identity-column definition with the OQ-55h decision reference | FR-01, FR-02; OQ-55h |
-| AC-02 | A duplicate `code`, an invalid `group`, an invalid `status`, a non-allowlisted `featurable_type` or a duplicate (feature, type, id) assignment is rejected by the database | PostgreSQL constraint tests | Test output per violation | FR-01, FR-02 |
+| AC-01 | Both tables match the dictionary column by column, including CHECKs, FKs and indexes, and no table uses the old pivot name; schema inspection shows each application-owned `id` uses the identity generation decided under OQ-55h | Automated (PHP 8.3, SQLite in-memory): migration review. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the migrations on an empty verification database and inspect the definitions (`\d+`, `pg_constraint`, `pg_indexes`); inside a rolled-back transaction, write each invalid value the criterion lists directly with SQL, then one valid value; expected: every column, nullability, default, CHECK, FK and index matches data-model.md (and each application-owned identity column matches the OQ-55h decision record where the criterion names it); each invalid write fails with a CHECK or NOT NULL violation (SQLSTATE 23514 or 23502) and the valid value is accepted; evidence: redacted schema listing, redacted psql transcript | Schema listing compared with data-model.md; identity-column definition with the OQ-55h decision reference; operator-recorded redacted schema listing, redacted psql transcript | FR-01, FR-02; OQ-55h |
+| AC-02 | A duplicate `code`, an invalid `group`, an invalid `status`, a non-allowlisted `featurable_type` or a duplicate (feature, type, id) assignment is rejected by the database | Automated (PHP 8.3, SQLite in-memory): constraint test (PostgreSQL-only parts skip on SQLite). Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: inside a transaction that is rolled back, insert the duplicate rows the criterion describes; inside a rolled-back transaction, write each invalid value the criterion lists directly with SQL, then one valid value; expected: the second row fails with a unique violation (SQLSTATE 23505) naming the expected constraint; each invalid write fails with a CHECK or NOT NULL violation (SQLSTATE 23514 or 23502) and the valid value is accepted; evidence: redacted psql transcript with the error, redacted psql transcript | Test output per violation; operator-recorded redacted psql transcript with the error, redacted psql transcript | FR-01, FR-02 |
 | AC-03 | After an admin verifies an assignment, a status change, notes change or re-attach by a business user or another admin leaves `verified_at` and `verified_by` null | Domain workflow test | Test output showing values before and after | FR-03 |
 | AC-04 | Verification sets both columns without altering status or notes; a business user attempting verification is denied, including through a direct Livewire request | Feature and Livewire tests | Test output | FR-04 |
 | AC-05 | Business A's user cannot attach, change or detach an assignment on Business B's subject using a forged `featurable_id`, nor on a non-allowlisted type; nothing is written | Feature tests with two factory businesses | Test output and row counts | FR-05 |
 | AC-06 | A write to an assignment of a published subject is refused without changing the live assignment | Domain workflow test with a factory subject in `published` state | Test output | FR-06 |
 | AC-07 | A subject with no assignment and a subject with `unknown` status are both shown as "not known", and neither counts towards accessible totals in statistics | Filament test and statistic assertion | Test output | FR-07 |
-| AC-08 | Deleting a feature referenced by an assignment fails; an unreferenced feature can be soft deleted; business users cannot manage the catalog | PostgreSQL FK test; policy feature test | Test output | FR-08 |
+| AC-08 | Deleting a feature referenced by an assignment fails; an unreferenced feature can be soft deleted; business users cannot manage the catalog | Automated (PHP 8.3, SQLite in-memory): FK test (PostgreSQL-only parts skip on SQLite); policy feature test. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: inside a rolled-back transaction, delete the referenced and unreferenced rows the criterion describes; expected: the referenced delete fails with a foreign-key violation (SQLSTATE 23503) or cascades exactly as stated, and the unreferenced delete succeeds; evidence: redacted psql transcript and before/after row counts | Test output; operator-recorded redacted psql transcript and before/after row counts | FR-08 |
 | AC-09 | An inactive feature stays on existing assignments but cannot be selected for a new one, through the form or a forged request | Feature test | Test output | FR-09 |
 | AC-10 | The Admin resource lists, views, creates and edits features in slide-overs, filters by group and active, and shows total, active and verification-coverage stats from scoped aggregates | Filament/Livewire tests | Test output | FR-10 |
 | AC-11 | Through the relation-manager building block, attach, edit, detach and bulk actions are each authorized per record and confined to the parent scope; a hidden action invoked directly is denied | Filament/Livewire tests mounting the block on a factory Business view | Test output | FR-11 |
@@ -194,20 +194,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | yes | Display rule mapping absent/`unknown` to "not known" (AC-07) |
 | Architecture tests | yes | The resource extends `AdminResource` and calls actions; models do not read the panel (supports AC-10, AC-11) |
-| Feature tests | yes | Ownership, verification permission, inactive selection, catalog permissions (AC-04, AC-05, AC-08, AC-09) |
-| PostgreSQL integration | yes | Constraints, FKs, unique assignment and CHECKs on an isolated disposable PostgreSQL verified per C7 (AC-01, AC-02, AC-08) |
-| Redis integration | no | No Redis behaviour introduced |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | yes | Ownership, verification permission, inactive selection, catalog permissions (AC-04, AC-05, AC-08, AC-09) |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | yes | The PostgreSQL-only behaviour below is covered by tests in the suite that skip on SQLite; portable behaviour is proved by the automated tests |
+| Manual PostgreSQL verification (operator, after cherry-pick) | yes | Constraints, FKs, unique assignment and CHECKs on real PostgreSQL by the operator (AC-01, AC-02, AC-08) |
+| Manual Redis verification (operator, after cherry-pick) | no | No Redis behaviour introduced |
 | Filament / Livewire | yes | Resource behaviour, statistics, relation-manager authorization, direct Livewire calls (AC-04, AC-07, AC-10, AC-11) |
 | Concurrency | no | Each assignment write is a single-row transaction; no shared-version contract here (staged changes are S3-T10's) |
 | External integration fakes | no | No external service |
 | Authorized sandbox | no | No external service |
-| Manual verification | yes | Schema/surface review for traveler data (AC-12) |
+| Other manual verification | yes | Schema/surface review for traveler data (AC-12) |
 | Accessibility | yes | VER-11 manual checks on the Admin resource (AC-13) |
 | Dependency acceptance | no | No new package |
-| Filament Blueprint | required | The issue creates an Admin resource and a reusable relation-manager building block; Blueprint read-only planning after the scope freeze, or an explicitly approved alternative under P-D25 |
+| Filament Blueprint | required | The issue creates an Admin resource and a reusable relation-manager building block; Blueprint read-only planning after the scope freeze, or an explicitly approved alternative under P-D25. Large UI work under D49: a separate read-only Blueprint prompt |
 | Security audit | not required | Standard tier; ownership enforcement is proven by AC-05 and AC-11, and the business-facing surfaces that mount the block are audited with their High-risk owners (S2-T07…S2-T10) |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -243,7 +244,7 @@ Remaining assumptions: None. An unresolved direct Class B decision component tha
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -273,4 +274,4 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | Documentation affected | None expected, as fixed by the scope freeze |
 
 [spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../../decision-gate-template.md>

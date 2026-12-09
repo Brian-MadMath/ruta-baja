@@ -55,7 +55,7 @@ Phase 2 may add these without changing identity, ownership, moderation or public
 | 1 | [SPEC][spec] — *BajaTravel — Phase 1 Architecture Specification*, self-identified as **Version 1.2** (L5) | Approved application architecture |
 | 2 | Operator-approved PRE-003 decisions (P-D1…P-D28) and amendments A-01…A-08 | Clarify or amend SPEC where they say so |
 | 3 | [SUM][sum] — *Travel Assistant — Admin Architecture Summary* | Supporting context, subordinate to SPEC |
-| 4 | [TPL][tpl] — `decision-gate-template-filament5-boost.md` | Development workflow and agent process (PRE-001) |
+| 4 | [TPL][tpl] — `decision-gate-template.md`, the current Decision Gate guidelines (D49); the historical `decision-gate-template-filament5-boost.md` is preserved in Git history | Development workflow and agent process (PRE-001, updated by D49) |
 | 5 | Repository evidence | Actual implementation and installed-tooling status |
 
 Where SUM and SPEC differ, SPEC wins. Examples: SUM says chat transcripts are deleted after 90 days (SUM L39); SPEC keeps conversations linked to a trip or explicitly kept (SPEC §12 L249). SUM says the offline page caches "saved trips" (SUM L17); SPEC caches the current owner's minimal itinerary view whenever the owner has at least one trip (SPEC §15 L303).
@@ -141,16 +141,16 @@ Filament is the management interface, not the owner of business logic. Future we
 
 | Layer | Expected | Source |
 | --- | --- | --- |
-| Runtime | PHP 8.4, Laravel 13.x, Filament 5.x, Livewire as resolved by Filament (expected 4.x), Tailwind CSS 4.x | SPEC L29; TPL settings |
+| Runtime | PHP 8.3 (minimum supported version and only agent test version), Laravel 13.x, Filament 5.x, Livewire as resolved by Filament (expected 4.x), Tailwind CSS 4.x | SPEC L29 (PHP 8.4), superseded for the PHP version by operator decision D49; TPL settings |
 | Persistence | PostgreSQL + PostGIS, pgvector, unaccent; Redis | SPEC L30 |
 | Permissions | Filament Shield, Spatie Permission, Laravel policies, explicit ownership scopes | SPEC L31 |
 | Data services | Eloquent; Spatie model states, translatable, tags, settings, media library, sluggable, opening hours | SPEC L32 |
 | AI | Laravel AI SDK; OpenAI or Gemini for live requests; both providers' embedding indexes maintained | SPEC L33 |
 | Storage | Local disk in development; native Bunny adapter in production; private staging and backups | SPEC L34 |
-| Quality | Pest, Larastan, Pint, strict Eloquent mode; integration tests on real PostgreSQL and Redis | SPEC L35; SUM L47–48 |
+| Quality | Pest, Larastan, Pint, strict Eloquent mode; automated agent tests on PHP 8.3 with SQLite in-memory and in-process drivers; PostgreSQL and Redis behaviour verified manually by the operator after cherry-picking | SPEC L35; SUM L47–48; D49 |
 | Dev tooling | Laravel Boost, Filament Blueprint (expected development tools) | TPL; P-D25 |
 
-**PostgreSQL and Redis are the only supported data services. SQLite is prohibited** for development, testing, CI, migrations, dependency acceptance and fallback (P-D5; TPL C7). No version has been chosen: OQ-01 (PostgreSQL version and features), OQ-02 (Redis version and client).
+**PostgreSQL is the only production database and Redis the production runtime service** (P-D5; TPL §7 Data services). The production schema uses PostgreSQL features directly. Under operator decision D49, agents test only on SQLite in-memory with in-process drivers and never connect to PostgreSQL or Redis; migrations driver-guard PostgreSQL-only DDL so they also run on SQLite, and the operator verifies PostgreSQL and Redis behaviour manually after cherry-picking ([testing-and-quality-gates.md §5](../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). SQLite is never a production, staging or development database. No version has been chosen: OQ-01 (PostgreSQL version and features), OQ-02 (Redis version and client).
 
 ### 3.3 Planned application directory structure
 
@@ -257,7 +257,7 @@ No database-backed replacement for a source-required Redis service is introduced
 
 ### 4.8 Package-based implementation
 
-Capabilities are implemented with the packages listed in [SPEC][spec] §17 (L338–380), subject to the acceptance gates there (disposable-project resolution, `composer why-not`, `composer audit`, maintainer/licence/migration review, real PostgreSQL and Redis tests, one-at-a-time enablement behind feature flags). No package has been resolved, installed or accepted. A native replacement that changes a decision needs approval. The dependency compatibility register is owned by S0-T01 and its documentation by a later batch.
+Capabilities are implemented with the packages listed in [SPEC][spec] §17 (L338–380), subject to the acceptance gates there (disposable-project resolution with PHP 8.3, `composer why-not`, `composer audit`, maintainer/licence/migration review, real PostgreSQL and Redis verification — by the operator's manual checks under D49 — one-at-a-time enablement behind feature flags). No package has been resolved, installed or accepted. A native replacement that changes a decision needs approval. The dependency compatibility register is owned by S0-T01 and its documentation by a later batch.
 
 ## 5. Behavioural rules and invariants
 
@@ -387,10 +387,10 @@ Domain-specific OQs are listed in each domain document. Proposed identifiers (OQ
 
 - [SPEC][spec] v1.2: Changes L7–19; §1 L21–44; §2 L46–79; §17 L338–380; §18 L382–403; §19 L405–427.
 - [SUM][sum]: L5–58 (supporting).
-- [TPL][tpl]: PROJECT SETTINGS, §7.1, C3, C7, C8 (workflow).
+- [TPL][tpl] (current Decision Gate guidelines, D49): PROJECT SETTINGS, §7.1, C3, C7, C8 (workflow). The historical template `decision-gate-template-filament5-boost.md` (blob `517a166`, preserved in Git history) governed Batches 1–4.
 - Original decision groups: AG 1–4 through AG 48–51 ([SPEC][spec] L409–421). Explicit individual decisions: AD28, AD29, AD34, AD40, AD41, AD43, AD49, AD50 (L11–18).
 - PRE-003 decisions: P-D1–P-D28; amendments A-01–A-08.
 
 [spec]: <../BajaTravel — Phase 1 Architecture Specification.2.md>
 [sum]: <../Travel Assistant — Admin Architecture Summary.md>
-[tpl]: <../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../decision-gate-template.md>

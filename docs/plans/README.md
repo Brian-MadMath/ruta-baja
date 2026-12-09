@@ -605,4 +605,4 @@ Accounting: 85 original identities (84 unchanged IDs + S3-T01 relocated) + 9 int
 - External issues, boards and milestones belong to PRE-004.
 
 [spec]: <../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../decision-gate-template.md>

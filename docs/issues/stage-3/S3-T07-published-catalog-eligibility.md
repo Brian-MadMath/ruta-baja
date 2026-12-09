@@ -40,7 +40,7 @@
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | None directly; VER-11 not applicable (no UI) |
-| Other readiness prerequisites | An explicitly authorized implementation environment with isolated, disposable PostgreSQL (and Redis where cache behaviour is exercised) verified per C7 |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | The complete catalog and business schemas and their draft behaviour (S1-T17, S2-T07…S2-T11) accepted and integrated; to be confirmed at intake. S3-T09 is **not** a prerequisite |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -165,18 +165,18 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 
 | ID | Observable expected result | Verification method | Required evidence | References |
 | --- | --- | --- | --- | --- |
-| AC-01 | Fixtures in draft, pending, rejected and archived states are absent from `PublishedCatalog` results; a published fixture of an approved business is present | PostgreSQL feature test with factory fixtures (test-only states) | Test output listing included and excluded IDs | FR-01, FR-02 |
-| AC-02 | Suspending the owner business removes all of its published fixtures from the next `PublishedCatalog` read, with no job or cache step in between | PostgreSQL feature test | Before/after result sets | FR-03, FR-09 |
-| AC-03 | A published admin-managed public Place is eligible; a published business Place of a pending or rejected business is not | PostgreSQL feature test | Test output | FR-03, FR-04 |
-| AC-04 | A soft-deleted published fixture is excluded | PostgreSQL feature test | Test output | FR-05 |
-| AC-05 | For each decided OQ-17 rule and OQ-11a value, a fixture inside the valid window is eligible and one outside it is not | PostgreSQL feature tests driven by the decided rules | Per-rule test output | FR-06 |
+| AC-01 | Fixtures in draft, pending, rejected and archived states are absent from `PublishedCatalog` results; a published fixture of an approved business is present | Automated (PHP 8.3, SQLite in-memory): feature test (PostgreSQL-only parts skip on SQLite) with factory fixtures (test-only states). Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: seed the listed fixtures on the verification database and run the read or approval the criterion describes; expected: results match the criterion under PostgreSQL query semantics (time zones, JSON, soft-delete scopes, version comparison); evidence: redacted query output | Test output listing included and excluded IDs; operator-recorded redacted query output | FR-01, FR-02 |
+| AC-02 | Suspending the owner business removes all of its published fixtures from the next `PublishedCatalog` read, with no job or cache step in between | Automated (PHP 8.3, SQLite in-memory): feature test (PostgreSQL-only parts skip on SQLite). Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: seed the listed fixtures on the verification database and run the read or approval the criterion describes; expected: results match the criterion under PostgreSQL query semantics (time zones, JSON, soft-delete scopes, version comparison); evidence: redacted query output | Before/after result sets; operator-recorded redacted query output | FR-03, FR-09 |
+| AC-03 | A published admin-managed public Place is eligible; a published business Place of a pending or rejected business is not | Automated (PHP 8.3, SQLite in-memory): feature test (PostgreSQL-only parts skip on SQLite). Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: seed the listed fixtures on the verification database and run the read or approval the criterion describes; expected: results match the criterion under PostgreSQL query semantics (time zones, JSON, soft-delete scopes, version comparison); evidence: redacted query output | Test output; operator-recorded redacted query output | FR-03, FR-04 |
+| AC-04 | A soft-deleted published fixture is excluded | Automated (PHP 8.3, SQLite in-memory): feature test | Test output | FR-05 |
+| AC-05 | For each decided OQ-17 rule and OQ-11a value, a fixture inside the valid window is eligible and one outside it is not | Automated (PHP 8.3, SQLite in-memory): feature test (PostgreSQL-only parts skip on SQLite) driven by the decided rules. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: seed the listed fixtures on the verification database and run the read or approval the criterion describes; expected: results match the criterion under PostgreSQL query semantics (time zones, JSON, soft-delete scopes, version comparison); evidence: redacted query output | Per-rule test output; operator-recorded redacted query output | FR-06 |
 | AC-06 | Business-profile eligibility follows each decided OQ-08 state combination | Feature tests | Per-combination test output | FR-07 |
-| AC-07 | Scenario B: an eligible experience whose same-owner (or public) Place was eligible when linked, after that Place is unpublished, is never returned together with that Place; the parent's own outcome (returned without the Place, or excluded) matches the OQ-17 decision | PostgreSQL feature test with an ownership-respecting fixture, asserted against the decided OQ-17 outcome | Result payload before and after unpublication | FR-08; OQ-17 |
+| AC-07 | Scenario B: an eligible experience whose same-owner (or public) Place was eligible when linked, after that Place is unpublished, is never returned together with that Place; the parent's own outcome (returned without the Place, or excluded) matches the OQ-17 decision | Automated (PHP 8.3, SQLite in-memory): feature test (PostgreSQL-only parts skip on SQLite) with an ownership-respecting fixture, asserted against the decided OQ-17 outcome. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: seed the listed fixtures on the verification database and run the read or approval the criterion describes; expected: results match the criterion under PostgreSQL query semantics (time zones, JSON, soft-delete scopes, version comparison); evidence: redacted query output | Result payload before and after unpublication; operator-recorded redacted query output | FR-08; OQ-17 |
 | AC-08 | A test that simulates a cached eligible result shows that, after suspension or unpublication, the eligibility contract reports the record ineligible and the cached result is not served by a consumer honouring the contract | Feature test with a fake consumer honouring the OQ-25b contract | Test output | FR-10; OQ-25b |
 | AC-09 | Architecture tests fail if a public read path bypasses `PublishedCatalog`, if panel resources use it, or if it reads panel or session context | Architecture tests | Test output | FR-11 |
 | AC-10 | With the code of this issue integrated and no publication action available, no real record can become eligible: a search for code paths setting a live published state outside the owning action services finds none | Code review and architecture test | Review record; test output | FR-12; A-03 |
 | AC-11 | An unknown content type or invalid filter returns no data rather than an unfiltered set | Feature test | Test output | FR-01 |
-| AC-12 | Scenario A: the eligibility check used by the write paths reports another business's private Place as not linkable, so a cross-owner Place reference is refused (confirmed end-to-end by S3-T05 AC-11); a same-owner eligible Place and an eligible admin-managed public Place are reported linkable | PostgreSQL feature test of the check; cross-reference to S3-T05 AC-11 | Test output | FR-08; L144 |
+| AC-12 | Scenario A: the eligibility check used by the write paths reports another business's private Place as not linkable, so a cross-owner Place reference is refused (confirmed end-to-end by S3-T05 AC-11); a same-owner eligible Place and an eligible admin-managed public Place are reported linkable | Automated (PHP 8.3, SQLite in-memory): feature test (PostgreSQL-only parts skip on SQLite) of the check; cross-reference to S3-T05 AC-11. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: seed the listed fixtures on the verification database and run the read or approval the criterion describes; expected: results match the criterion under PostgreSQL query semantics (time zones, JSON, soft-delete scopes, version comparison); evidence: redacted query output | Test output; operator-recorded redacted query output | FR-08; L144 |
 
 A retired criterion stays listed and is marked **Retired**; its identifier is never reused.
 
@@ -188,20 +188,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | yes | Rule composition for date and availability decisions where expressible without a database (AC-05) |
 | Architecture tests | yes | Public readers pinned to `PublishedCatalog`; panels and session context excluded (AC-09, AC-10) |
-| Feature tests | yes | Eligibility results per state, owner status and type (AC-01…AC-07, AC-11, AC-12) |
-| PostgreSQL integration | yes | Real queries over the catalog schema, soft deletes and joins on an isolated disposable PostgreSQL verified per C7 (AC-01…AC-07, AC-12) |
-| Redis integration | no | No cache is implemented here; OQ-25b behaviour is proven with a fake consumer (AC-08) and with real Redis in S6-T02 |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | yes | Eligibility results per state, owner status and type (AC-01…AC-07, AC-11, AC-12) |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | yes | The PostgreSQL-only behaviour below is covered by tests in the suite that skip on SQLite; portable behaviour is proved by the automated tests |
+| Manual PostgreSQL verification (operator, after cherry-pick) | yes | Real queries over the catalog schema, soft deletes and joins on real PostgreSQL by the operator (AC-01…AC-07, AC-12) |
+| Manual Redis verification (operator, after cherry-pick) | no | No cache is implemented here; OQ-25b behaviour is proven with a fake consumer (AC-08) and with real Redis in S6-T02 |
 | Filament / Livewire | no | No Filament surface |
-| Concurrency | yes | Suspension committed concurrently with a read: the read after commit excludes the content (AC-02) |
+| Concurrency | yes | Suspension committed concurrently with a read: the read after commit excludes the content (AC-02). Automated: sequential and guard tests on SQLite; Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the described operations from two database sessions with interleaved transactions (both begin, both act, then commit in turn); expected: the stated end state with no partial, lost or duplicated rows; evidence: interleaving transcript and final rows |
 | External integration fakes | yes | A fake cache consumer for the OQ-25b contract (AC-08); it never replaces S6-T02's real cache tests |
 | Authorized sandbox | no | No external provider |
-| Manual verification | no | All criteria automated |
+| Other manual verification | no | No other manual checks; the manual PostgreSQL and Redis checks are listed above |
 | Accessibility | no | No user interface |
 | Dependency acceptance | no | No package introduced |
 | Filament Blueprint | not required | No Filament resource, page, schema, table or action |
-| Security audit | required | High-risk public data-exposure boundary: audit that every public read path uses `PublishedCatalog`, that suspension and unpublication are immediate, and that related records cannot leak other businesses' ineligible content. AC-01…AC-09 remain the concrete proof |
+| Security audit | required | High-risk public data-exposure boundary: audit that every public read path uses `PublishedCatalog`, that suspension and unpublication are immediate, and that related records cannot leak other businesses' ineligible content. AC-01…AC-09 remain the concrete proof. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -236,7 +237,7 @@ Remaining assumptions: None. An unresolved direct Class B decision component tha
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -265,4 +266,4 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | Documentation affected | As fixed by the scope freeze |
 
 [spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../../decision-gate-template.md>

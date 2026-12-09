@@ -40,7 +40,7 @@
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-18 (translatable tabs on Filament 5); VER-11 (manual accessibility of the three fields); VER-01 and VER-02 (acceptance and upstream migration review of `abdulmajeed-jamaan/filament-translatable-tabs` and `eduardoribeirodev/filament-leaflet`) |
-| Other readiness prerequisites | An explicitly authorized implementation environment; Filament/Livewire tests that touch the database run on an isolated, disposable PostgreSQL verified per C7 |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | S0-T05 (Filament and frontend build), S1-T05 (shared builders and base resources) and S1-T16 (translatable foundation, point type, coordinate validation) must be accepted and integrated in the authorized base; to be confirmed at intake |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -179,20 +179,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | yes | Renderer sanitization and protocol filtering (AC-05, AC-06) |
 | Architecture tests | yes | Shared components hold no authorization or panel-access logic (AC-09) |
-| Feature tests | yes | Storage of Markdown as data and fallback behaviour (AC-04, AC-10) |
-| PostgreSQL integration | yes | Fixture saves of `jsonb` translations and geography values on an isolated disposable PostgreSQL with PostGIS verified per C7 (AC-04, AC-07, AC-10) |
-| Redis integration | no | No Redis behaviour |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | yes | Storage of Markdown as data and fallback behaviour (AC-04, AC-10) |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | yes | The PostgreSQL-only behaviour below is covered by tests in the suite that skip on SQLite; portable behaviour is proved by the automated tests |
+| Manual PostgreSQL verification (operator, after cherry-pick) | yes | Fixture saves of `jsonb` translations and geography values on real PostgreSQL by the operator (AC-04, AC-07, AC-10) |
+| Manual Redis verification (operator, after cherry-pick) | no | No Redis behaviour |
 | Filament / Livewire | yes | Tabs, Markdown and map fields on the fixture form, including direct Livewire submissions that bypass the UI (AC-01, AC-02, AC-07, AC-08) |
 | Concurrency | no | No shared mutable state |
 | External integration fakes | no | Map tiles are a browser concern; typed input is verified without tiles |
 | Authorized sandbox | no | No external service |
-| Manual verification | yes | VER-11 keyboard, screen-reader, reflow and typed-coordinate checks (AC-03, AC-07) |
+| Other manual verification | yes | VER-11 keyboard, screen-reader, reflow and typed-coordinate checks (AC-03, AC-07) |
 | Accessibility | yes | VER-11 on the three fields; package defaults are not relied on |
 | Dependency acceptance | yes | Both field packages; VER-18 (AC-01) |
-| Filament Blueprint | required | The issue creates reusable Filament schema components that every catalog resource composes; read-only Blueprint planning after the scope freeze, or an explicitly approved alternative under P-D25 if Blueprint cannot run |
+| Filament Blueprint | not required | The issue creates reusable Filament schema components that every catalog resource composes; read-only Blueprint planning after the scope freeze, or an explicitly approved alternative under P-D25 if Blueprint cannot run. Under D49 this is not large UI work: the Blueprint guidelines apply during implementation and no separate Blueprint prompt runs |
 | Security audit | not required | Standard tier; no authorization, panel access or tenancy surface. XSS protection is proved by AC-05 and AC-06, not by an audit label |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -225,7 +226,7 @@ Remaining assumptions: None. This issue has no direct Class B decision; an unres
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -252,4 +253,4 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | Documentation affected | Compatibility register entries; recorded link protocols and tile source, as fixed by the scope freeze |
 
 [spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../../decision-gate-template.md>

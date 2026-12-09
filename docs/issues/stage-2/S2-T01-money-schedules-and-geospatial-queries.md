@@ -40,7 +40,7 @@
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-01 (acceptance of `brick/money` and `spatie/opening-hours`); VER-02 (upstream migration review, if either package ships migrations); PostGIS distance behaviour builds on S0-T03's verified extensions (VER-03) |
-| Other readiness prerequisites | An explicitly authorized implementation environment with an isolated, disposable PostgreSQL service with PostGIS, verified per C7 |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | S1-T16 (point value type, coordinate validation, IANA timezone validation, model conventions) must be accepted and integrated in the authorized base; STAGE-2-ENTRY requires the Stage 1 changes integrated; to be confirmed at intake |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -97,7 +97,7 @@ After approval, identifiers are never renumbered or reused; a retired requiremen
 
 - **Created here:** none. This issue owns no table or column.
 - **Created by prerequisites:** geography columns on `businesses` (S1-T17); conventions from S1-T16.
-- **Consumed only:** any `geography(Point,4326)` column available in the authorized base, for query tests; otherwise a test-only fixture inside the disposable test database.
+- **Consumed only:** any `geography(Point,4326)` column available in the authorized base, for query tests; otherwise a test-only fixture inside the SQLite in-memory test database.
 - **Deferred future columns:** every money, schedule and content location column belongs to its table owner (S2-T08…S2-T11, S4-T02, S4-T07), which applies the CHECK conventions defined here.
 - **Unresolved representations:** monetary integer width (OQ-55b).
 - **Package migrations:** neither package is expected to ship migrations; if one does, it is reviewed under VER-02 before use.
@@ -159,7 +159,7 @@ Display formatting of money by UI locale (for example `es_MX` vs `en_US`) uses t
 1. Confirm at intake that OQ-55b is decided and S1-T16 is integrated.
 2. Accept `brick/money` and `spatie/opening-hours` (FR-01).
 3. Implement the money value type, normalization and cast (FR-02…FR-05, FR-10, FR-11).
-4. Document the money and range CHECK conventions and prove them on a disposable PostgreSQL fixture (FR-04, FR-06).
+4. Document the money and range CHECK conventions and prove them on a fixture table (portable CHECKs on SQLite; PostgreSQL-only parts as pgsql-only tests and a manual (PostgreSQL) check) (FR-04, FR-06).
 5. Implement the schedule value type, validation and timezone-aware evaluation (FR-07, FR-08, FR-10).
 6. Implement the distance query helper (FR-09).
 7. Add the unit and PostgreSQL tests named in the acceptance criteria.
@@ -174,12 +174,12 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | AC-01 | Both packages have resolution, review and audit evidence recorded before use | Dependency acceptance review | Register entries with evidence | FR-01; VER-01 |
 | AC-02 | Constructing money from a float (for example `12.5`), a fractional minor-unit string or a non-numeric value is rejected; constructing from an integer minor amount succeeds | Unit tests | Test output | FR-02 |
 | AC-03 | ` mxn ` normalizes to `MXN`; `GBP`, an empty string and `MX` are rejected | Unit tests | Test output | FR-03 |
-| AC-04 | Persisting an amount without a currency, a currency without an amount, or a negative amount fails in the cast; on a disposable PostgreSQL fixture table with the documented CHECKs, the same rows are rejected by the database | Unit tests; PostgreSQL constraint tests | Test output for both layers | FR-04 |
+| AC-04 | Persisting an amount without a currency, a currency without an amount, or a negative amount fails in the cast; on a fixture table with the documented CHECKs (manual (PostgreSQL) for PostgreSQL-only CHECKs), the same rows are rejected by the database | Automated (PHP 8.3, SQLite in-memory): unit tests; constraint test (PostgreSQL-only parts skip on SQLite). Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: inside a rolled-back transaction, write each invalid value the criterion lists directly with SQL, then one valid value; expected: each invalid write fails with a CHECK or NOT NULL violation (SQLSTATE 23514 or 23502) and the valid value is accepted; evidence: redacted psql transcript | Test output for both layers; operator-recorded redacted psql transcript | FR-04 |
 | AC-05 | Adding or comparing `MXN` and `USD` values is refused; no conversion helper exists | Unit tests; code search | Test output; search result | FR-05 |
-| AC-06 | A range with `end < start` is rejected by the documented CHECK on a fixture table; `end = start` is accepted | PostgreSQL constraint test | Test output | FR-06 |
+| AC-06 | A range with `end < start` is rejected by the documented CHECK on a fixture table; `end = start` is accepted | Automated (PHP 8.3, SQLite in-memory): constraint test (PostgreSQL-only parts skip on SQLite). Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: inside a rolled-back transaction, write each invalid value the criterion lists directly with SQL, then one valid value; expected: each invalid write fails with a CHECK or NOT NULL violation (SQLSTATE 23514 or 23502) and the valid value is accepted; evidence: redacted psql transcript | Test output; operator-recorded redacted psql transcript | FR-06 |
 | AC-07 | Malformed weekly hours, an invalid time and an invalid exception date are rejected with a validation error at the action boundary | Unit tests through the validation rules | Test output | FR-07 |
 | AC-08 | In `America/Tijuana`, a schedule evaluated across the spring-forward and fall-back transitions answers "open at" correctly for the skipped and the repeated local hour, and a UTC instant converts to the correct local time on both sides | Unit tests with fixed instants | Test output listing the instants checked | FR-08 |
-| AC-09 | With points at known distances (for example 999 m and 1001 m from a reference), a 1000 m query returns only the nearer point; the generated SQL uses `ST_DWithin` on geography | PostgreSQL integration test on PostGIS; query inspection | Test output; SQL excerpt | FR-09 |
+| AC-09 | With points at known distances (for example 999 m and 1001 m from a reference), a 1000 m query returns only the nearer point; the generated SQL uses `ST_DWithin` on geography | Automated (PHP 8.3, SQLite in-memory): integration test (PostgreSQL-only parts skip on SQLite) on PostGIS; query inspection. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the stated coordinate round trip and `ST_DWithin` query on PostGIS; expected: stored order, bounds and distances behave as the criterion states; evidence: query output and `EXPLAIN` showing the geography predicate | Test output; SQL excerpt; operator-recorded query output and `EXPLAIN` showing the geography predicate | FR-09 |
 | AC-10 | Absent price or schedule inputs remain null; no default or estimated value is produced | Unit tests | Test output | FR-10 |
 | AC-11 | The value type's accepted range matches the recorded OQ-55b decision; a value outside it is rejected | Unit test against the decision | Test output; decision reference | FR-11; OQ-55b |
 
@@ -193,20 +193,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | yes | Money construction, normalization, pairing, cross-currency refusal, schedule validation and DST evaluation (AC-02…AC-05, AC-07, AC-08, AC-10, AC-11) |
 | Architecture tests | yes | Value types and casts do not depend on Filament or the current panel (repository layer rules, S0-T06 suite) |
-| Feature tests | no | No HTTP surface; boundary validation is covered by unit tests on the rules the actions call |
-| PostgreSQL integration | yes | Money and range CHECK conventions and `ST_DWithin` distances on an isolated disposable PostgreSQL with PostGIS verified per C7 (AC-04, AC-06, AC-09) |
-| Redis integration | no | No Redis behaviour |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | no | No HTTP surface; boundary validation is covered by unit tests on the rules the actions call |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | yes | The PostgreSQL-only behaviour below is covered by tests in the suite that skip on SQLite; portable behaviour is proved by the automated tests |
+| Manual PostgreSQL verification (operator, after cherry-pick) | yes | Money and range CHECK conventions and `ST_DWithin` distances on real PostgreSQL by the operator (AC-04, AC-06, AC-09) |
+| Manual Redis verification (operator, after cherry-pick) | no | No Redis behaviour |
 | Filament / Livewire | no | No Filament surface |
 | Concurrency | no | Stateless value types and read queries |
 | External integration fakes | no | No external service |
 | Authorized sandbox | no | No external service |
-| Manual verification | no | All criteria are automated or review-based |
+| Other manual verification | no | No other manual checks beyond review; the manual PostgreSQL and Redis checks are listed above |
 | Accessibility | no | No user interface |
 | Dependency acceptance | yes | `brick/money` and `spatie/opening-hours` (AC-01) |
 | Filament Blueprint | not required | No Filament resource, page, schema, table or action is planned |
 | Security audit | not required | Standard tier; no authorization, panel access or tenancy surface |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -239,7 +240,7 @@ Remaining assumptions: None. An unresolved direct Class B decision component tha
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -267,4 +268,4 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | Documentation affected | Compatibility register entries; OQ-55b decision reference, as fixed by the scope freeze |
 
 [spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../../decision-gate-template.md>

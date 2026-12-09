@@ -25,7 +25,7 @@
 - **Relevant existing architecture:** [infrastructure-and-integrations.md §3](../../architecture/infrastructure-and-integrations.md#3-runtime-stack-and-dependency-status); [local-environment.md §3](../../development/local-environment.md#3-runtime-targets); [dependencies-and-compatibility.md §4.3](../../development/dependencies-and-compatibility.md#43-expected-tooling) and [§5](../../development/dependencies-and-compatibility.md#5-layered-delivery); [repository-conventions.md §11](../../development/repository-conventions.md#11-tooling-ownership).
 - **Source authority:** [SPEC][spec] §1 L29 ("Filament 5, Livewire as resolved by Filament"), §17 L338–380 (manifest status for `filament/filament`, acceptance gates), §18 L386 (Stage 0 lockfile for PHP/Laravel/Filament); [TPL][tpl] §2 (stack check: Filament 5.x, Livewire 4.x, Tailwind CSS 4) and the Filament 5 note (Filament 4 API, Livewire 4, Tailwind 4; no Filament 3 patterns).
 - **Behaviour that must be preserved:** the S0-T01 foundation resolution and the S0-T02 lockfile are not replaced by forced or development-branch versions; Livewire is the version Filament resolves, never pinned independently to force the target; the skeleton's directory structure and strict model configuration are unchanged.
-- **Applicable approved decisions:** P-D5 (no SQLite anywhere, including toolchain defaults), P-D9, PRE-001 (TPL C3–C5), A-06 (Blueprint is a separate S0-T07 concern).
+- **Applicable approved decisions:** P-D5 (no SQLite in production, staging or development configuration, including toolchain defaults; SQLite in-memory only in tests under D49), P-D9, PRE-001 (TPL C3–C5), A-06 (Blueprint is a separate S0-T07 concern).
 
 ## Dependencies and readiness
 
@@ -169,20 +169,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | no | No application logic is written |
 | Architecture tests | no | Introduced by S0-T06 |
-| Feature tests | no | No route or panel exists to exercise |
-| PostgreSQL integration | no | No database interaction; installing Filament must not change the PostgreSQL-only configuration (reviewed in AC-07) |
-| Redis integration | no | No Redis interaction |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | no | No route or panel exists to exercise |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | no | No PostgreSQL-only behaviour |
+| Manual PostgreSQL verification (operator, after cherry-pick) | no | No database interaction; installing Filament must not change the PostgreSQL-only configuration (reviewed in AC-07) |
+| Manual Redis verification (operator, after cherry-pick) | no | No Redis interaction |
 | Filament / Livewire | no | No panel or component exists; the installed versions and build prove the toolchain (AC-01…AC-03). Interaction tests begin with S1-T04 and S1-T05 |
 | Concurrency | no | No concurrent behaviour |
 | External integration fakes | no | No external service integration |
 | Authorized sandbox | no | Not applicable |
-| Manual verification | yes | Review of generated files, absence of panels and plugins (AC-05…AC-07) |
+| Other manual verification | yes | Review of generated files, absence of panels and plugins (AC-05…AC-07) |
 | Accessibility | no | No UI delivered; VER-11 starts with UI-owning issues |
 | Dependency acceptance | yes | VER-06: installed Filament, Livewire and Tailwind versions and an actual successful build (AC-01…AC-04); frontend dependency audit findings recorded |
 | Filament Blueprint | not required | No Filament resource, page, schema, table or action is planned |
 | Security audit | not required | Standard tier; no authorization, panel access or tenancy surface is created |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -214,7 +215,7 @@ Remaining assumptions: None. This issue has no direct Class B decision. This spe
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -239,4 +240,4 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | Documentation affected | The live compatibility register, as fixed by the scope freeze |
 
 [spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../../decision-gate-template.md>

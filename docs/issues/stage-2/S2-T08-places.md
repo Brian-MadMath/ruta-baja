@@ -40,7 +40,7 @@
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-11 (manual accessibility of both Places resources, including typed coordinate entry) |
-| Other readiness prerequisites | An explicitly authorized implementation environment with isolated, disposable PostgreSQL (with PostGIS) and, where Filament interaction tests need it, Redis, verified per C7 |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | S2-T03 (place categories), S2-T04 (tag dictionary), S2-T05 (accessibility catalog and featurables), S2-T06 (shared content conventions and `content_version` behaviour) and S2-T07 (business profiles) accepted and integrated, together with their own prerequisites (S1-T05 base resources, S1-T17 businesses, S2-T01 geography and schedule contracts, S2-T02 map and translatable fields); to be confirmed at intake |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -164,7 +164,7 @@ WCAG 2.2 AA target, manual verification (VER-11): labels on every field, typed c
 ## Ordered implementation tasks
 
 1. Confirm at intake that prerequisites are integrated and OQ-11a (from S2-T06), OQ-40 (place categories), OQ-55a and OQ-55d are decided.
-2. Create the `places` migration with every constraint and index and verify it on disposable PostgreSQL (FR-01, FR-02).
+2. Create the `places` migration with every constraint and index and verify it with automated tests on SQLite in-memory, listing the PostgreSQL-only constraints as manual (PostgreSQL) checks (FR-01, FR-02).
 3. Implement the `Place` model, casts and policy (FR-06, FR-07, FR-14).
 4. Implement the draft create/update actions with server-side ownership and reference validation (FR-03…FR-12).
 5. Build the Admin and Business Places resources with groups, filters, stats and the tag and accessibility surfaces (FR-13…FR-15).
@@ -177,11 +177,11 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 
 | ID | Observable expected result | Verification method | Required evidence | References |
 | --- | --- | --- | --- | --- |
-| AC-01 | The migrated `places` table has every dictionary column, default, CHECK and index; inserting `price_level` 0 or 5, an unknown destination or an unknown state fails at the database; schema inspection shows each application-owned `id` uses the identity generation decided under OQ-55h | PostgreSQL schema inspection and constraint tests on a C7 disposable database | Schema listing; failing-insert test output; identity-column definition with the OQ-55h decision reference | FR-01; OQ-55h |
+| AC-01 | The migrated `places` table has every dictionary column, default, CHECK and index; inserting `price_level` 0 or 5, an unknown destination or an unknown state fails at the database; schema inspection shows each application-owned `id` uses the identity generation decided under OQ-55h | Automated (PHP 8.3, SQLite in-memory): migration review and constraint tests. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the migrations on an empty verification database and inspect the definitions (`\d+`, `pg_constraint`, `pg_indexes`); inside a rolled-back transaction, write each invalid value the criterion lists directly with SQL, then one valid value; expected: every column, nullability, default, CHECK, FK and index matches data-model.md (and each application-owned identity column matches the OQ-55h decision record where the criterion names it); each invalid write fails with a CHECK or NOT NULL violation (SQLSTATE 23514 or 23502) and the valid value is accepted; evidence: redacted schema listing, redacted psql transcript | Schema listing; failing-insert test output; identity-column definition with the OQ-55h decision reference; operator-recorded redacted schema listing, redacted psql transcript | FR-01; OQ-55h |
 | AC-02 | An admin creates a public place with null `business_id`; a business user's create request carrying a null or foreign `business_id` produces a place owned by its own business or is rejected | Feature tests per panel | Test output with stored `business_id` values | FR-02, FR-03, FR-04 |
 | AC-03 | Business A cannot view, edit, attach to or bulk-act on Business B's place or a public place via guessed IDs, direct routes, Livewire requests, relation managers or bulk actions; each attempt returns a denial and changes nothing | HTTP and Filament/Livewire interaction tests | Test output per vector; unchanged row snapshot | FR-05, FR-14; L397 |
 | AC-04 | A business attempt to set `business_id` on a public place (claiming it) is rejected and the place keeps `business_id IS NULL` | Feature test with forged request | Test output; row snapshot | FR-05 |
-| AC-05 | Typed coordinates within bounds are stored longitude first; latitude 91 or longitude -181 is rejected with a text error; `ST_DWithin` on the stored point returns the expected place for a meter radius | Feature test plus PostgreSQL geography query | Test output; query result | FR-06; L158, L402 |
+| AC-05 | Typed coordinates within bounds are stored longitude first; latitude 91 or longitude -181 is rejected with a text error; `ST_DWithin` on the stored point returns the expected place for a meter radius | Automated (PHP 8.3, SQLite in-memory): feature test plus pgsql-group geography query that skips on SQLite. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the stated coordinate round trip and `ST_DWithin` query on PostGIS; expected: stored order, bounds and distances behave as the criterion states; evidence: query output and `EXPLAIN` showing the geography predicate | Test output; query result; operator-recorded query output and `EXPLAIN` showing the geography predicate | FR-06; L158, L402 |
 | AC-06 | A non-IANA timezone and malformed opening hours are rejected; valid local hours with an exception are accepted and read back unchanged | Unit and feature tests | Test output | FR-07 |
 | AC-07 | A URL with a disallowed protocol (for example `javascript:`) is rejected; an approved-protocol URL is accepted | Feature test | Test output | FR-08 |
 | AC-08 | Selecting an inactive place category or a category from another taxonomy is rejected | Feature test | Test output | FR-09 |
@@ -203,20 +203,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | yes | Coordinate bounds, timezone and opening-hours validation logic (AC-05, AC-06) |
 | Architecture tests | yes | Policies and models do not read the current panel; resources call actions rather than writing models directly |
-| Feature tests | yes | Ownership derivation, public-place protection, reference and URL validation, admission denial (AC-02…AC-04, AC-07…AC-11, AC-13, AC-14) |
-| PostgreSQL integration | yes | Real CHECKs, FKs, unique and GiST indexes and `ST_DWithin` in meters on a C7 disposable database authorized at intake (AC-01, AC-05) |
-| Redis integration | no | No Redis-dependent behaviour is introduced; Filament tests may need the session store configured, which S0-T04/S0-T06 already verify |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | yes | Ownership derivation, public-place protection, reference and URL validation, admission denial (AC-02…AC-04, AC-07…AC-11, AC-13, AC-14) |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | yes | The PostgreSQL-only behaviour below is covered by tests in the suite that skip on SQLite; portable behaviour is proved by the automated tests |
+| Manual PostgreSQL verification (operator, after cherry-pick) | yes | Real CHECKs, FKs, unique and GiST indexes and `ST_DWithin` in meters on real PostgreSQL by the operator (AC-01, AC-05) |
+| Manual Redis verification (operator, after cherry-pick) | no | No Redis-dependent behaviour is introduced; Filament tests may need the session store configured, which S0-T04/S0-T06 already verify |
 | Filament / Livewire | yes | Resource scoping, direct Livewire calls, relation surfaces, bulk-action absence and stats (AC-03, AC-11, AC-12) |
 | Concurrency | no | No contended workflow; draft edits by one owner have no source-defined concurrency rule before Stage 3 |
 | External integration fakes | no | No external service |
 | Authorized sandbox | no | No external service |
-| Manual verification | yes | Accessibility checks (AC-15) |
+| Other manual verification | yes | Accessibility checks (AC-15) |
 | Accessibility | yes | VER-11 on both resources (AC-15) |
 | Dependency acceptance | no | No new package; opening-hours and map packages are accepted by S2-T01 and S2-T02 |
-| Filament Blueprint | required | Two substantive resources with forms, tables, stats and relation surfaces; read-only Blueprint planning after the scope freeze, or the P-D25 explicitly approved alternative if Blueprint cannot run |
-| Security audit | required | High-risk ownership boundary: Admin and Business Places resources, the `Place` policy, `BusinessContext` scoping, public-place protection and every direct-route and Livewire path |
+| Filament Blueprint | required | Two substantive resources with forms, tables, stats and relation surfaces; read-only Blueprint planning after the scope freeze, or the P-D25 explicitly approved alternative if Blueprint cannot run. Large UI work under D49: a separate read-only Blueprint prompt |
+| Security audit | required | High-risk ownership boundary: Admin and Business Places resources, the `Place` policy, `BusinessContext` scoping, public-place protection and every direct-route and Livewire path. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -253,7 +254,7 @@ Remaining assumptions: the approved URL protocol list is confirmed at intake if 
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -285,4 +286,4 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | Documentation affected | None expected; as fixed by the scope freeze |
 
 [spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../../decision-gate-template.md>

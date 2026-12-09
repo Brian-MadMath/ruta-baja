@@ -73,7 +73,7 @@ A documented dependency is not a satisfied dependency.
 | ID | Requirement | Source |
 | --- | --- | --- |
 | FR-01 | `laravel/boost` is installed as a development dependency at a stable version; its installed version is taken from `composer.lock`, not assumed | [TPL][tpl] §2, C14; [DEP §4.3](../../development/dependencies-and-compatibility.md#43-expected-tooling) |
-| FR-02 | The TPL C14 read-only Boost tool restriction (no tinker or database-query tools without explicit authorization and verified environments) is recorded in the approved guideline/contract strategy (OQ-04); it is enforced through configuration only if installed source shows the installed version supports that, and is otherwise recorded as a procedural restriction | [TPL][tpl] C14 |
+| FR-02 | The TPL C14 Boost tool restriction — under D49, agents never use the tinker, database-query or database-schema tools and read the schema from the migrations; documentation search, route and configuration listing and log reading remain allowed — is recorded in the approved guideline/contract strategy (OQ-04); it is enforced through configuration only if installed source shows the installed version supports that, and is otherwise recorded as a procedural restriction | [TPL][tpl] C14 |
 | FR-03 | `filament/blueprint` is installed only through the licensing channel approved under OQ-04; a 401/403 or authentication prompt is recorded as unavailability and no credential or manifest workaround is applied | [TPL][tpl] C5; OQ-04; P-D25 |
 | FR-04 | When Blueprint is installed, its installed version, planning guidelines and security-audit skill name are verified from installed source and recorded | [TPL][tpl] §8.5–§8.6; [TQG §8](../../development/testing-and-quality-gates.md#8-blueprint-security-audit-and-decision-triggers) |
 | FR-05 | The guideline strategy approved under OQ-04 is applied; if the Standing Agent Contract becomes a Boost custom guideline, the custom-guideline path is verified against the installed Boost version and generated files are produced only by the authorized Boost command, never hand-edited | [TPL][tpl] PROJECT SETTINGS, C14; OQ-04 |
@@ -88,7 +88,7 @@ After approval, identifiers are never renumbered or reused; a retired requiremen
 
 ### Database and migrations
 
-Not applicable — the tools add no application schema. Boost database-inspection tools are read-only and are not run against any unverified database.
+Not applicable — the tools add no application schema. Boost database tools (tinker, database query, database schema) are forbidden for agents under D49; the schema is read from the migrations.
 
 ### Models and casts
 
@@ -157,7 +157,7 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | ID | Observable expected result | Verification method | Required evidence | References |
 | --- | --- | --- | --- | --- |
 | AC-01 | `composer.lock` lists `laravel/boost` as a development dependency at a stable version, and the recorded version matches the lockfile | Lockfile inspection | Lockfile excerpt; register row | FR-01, FR-09 |
-| AC-02 | The recorded strategy states the C14 read-only restriction and how it is enforced (configuration, if the installed version supports it, or procedure) | Review of installed Boost source and the recorded strategy | Strategy excerpt; installed-source reference or the procedural-restriction record | FR-02 |
+| AC-02 | The recorded strategy states the C14 restriction, including the D49 prohibition of tinker, database-query and database-schema tools, and how it is enforced (configuration, if the installed version supports it, or procedure) | Review of installed Boost source and the recorded strategy | Strategy excerpt; installed-source reference or the procedural-restriction record | FR-02 |
 | AC-03 | Either Blueprint is installed through the approved channel with its version in the lockfile, or the failure is recorded and the worktree shows no `auth.json`, `COMPOSER_AUTH` use or manifest edit made to work around it | Lockfile and diff review; run log review | Lockfile excerpt or redacted failure message; diff file list | FR-03 |
 | AC-04 | When Blueprint is installed, the recorded security-audit skill name and guideline location match installed source | Installed-source inspection | Source path and excerpt | FR-04 |
 | AC-05 | Generated guideline files, `boost.json` and MCP configuration in the commit are exactly those produced by the authorized Boost command; a hand edit or unauthorized regeneration is absent | Diff review against a re-run of the authorized command in a scratch copy | Diff comparison | FR-05, FR-06 |
@@ -175,20 +175,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | no | No application logic |
 | Architecture tests | no | No application layers are affected |
-| Feature tests | no | No HTTP surface |
-| PostgreSQL integration | no | No database interaction; Boost database tools are not run |
-| Redis integration | no | No Redis interaction |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | no | No HTTP surface |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | no | No database behaviour |
+| Manual PostgreSQL verification (operator, after cherry-pick) | no | No database interaction; Boost database tools are forbidden |
+| Manual Redis verification (operator, after cherry-pick) | no | No Redis interaction |
 | Filament / Livewire | no | No component exists |
 | Concurrency | no | No concurrent behaviour |
 | External integration fakes | no | The licensing channel is the real activity being verified, under the approved decision |
 | Authorized sandbox | no | Not applicable |
-| Manual verification | yes | Generated-file ownership, read-only tool configuration, P-D25 record and secret scan (AC-02, AC-05, AC-07, AC-08) |
+| Other manual verification | yes | Generated-file ownership, read-only tool configuration, P-D25 record and secret scan (AC-02, AC-05, AC-07, AC-08) |
 | Accessibility | no | No UI |
 | Dependency acceptance | yes | Boost (and Blueprint, if available) resolution, licence review and audit; installed-version verification (AC-01, AC-03, AC-04) |
 | Filament Blueprint | not required | This issue installs or records Blueprint; it plans no Filament resource. It establishes how Blueprint planning becomes runnable for later issues, or records that the P-D25 alternative is needed |
 | Security audit | not required | Standard tier; no authorization, panel access or tenancy surface |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -220,7 +221,7 @@ Remaining assumptions: None. An unresolved direct Class B decision component tha
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -245,4 +246,4 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | Documentation affected | Compatibility register tooling rows; [testing-and-quality-gates.md §8](../../development/testing-and-quality-gates.md#8-blueprint-security-audit-and-decision-triggers), as fixed by the scope freeze |
 
 [spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../../decision-gate-template.md>

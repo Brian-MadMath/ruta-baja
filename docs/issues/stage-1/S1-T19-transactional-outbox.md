@@ -40,7 +40,7 @@
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-04 (Redis isolation for the queue-backed processing tests, using the S0-T06 harness) |
-| Other readiness prerequisites | An explicitly authorized implementation environment with isolated, disposable PostgreSQL and Redis verified per C7 |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | S0-T03 (PostgreSQL baseline), S0-T04 (Redis queue topology, worker timeout invariant, failed-job persistence) and S0-T06 (test harness) accepted and integrated; to be confirmed at intake. S1-T01 is **not** a prerequisite |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -172,17 +172,17 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 
 | ID | Observable expected result | Verification method | Required evidence | References |
 | --- | --- | --- | --- | --- |
-| AC-01 | The migrated table matches the dictionary; inserting a duplicate `event_id`, a null subject or a null `safe_payload` fails; schema inspection shows each application-owned `id` uses the identity generation decided under OQ-55h | PostgreSQL schema inspection and constraint tests | Schema listing; test output; identity-column definition with the OQ-55h decision reference | FR-01, FR-12; OQ-55h |
-| AC-02 | A domain change plus an outbox event recorded in one transaction: on commit both rows exist; on rollback neither exists | Domain workflow test on PostgreSQL | Test output for commit and rollback | FR-02 |
+| AC-01 | The migrated table matches the dictionary; inserting a duplicate `event_id`, a null subject or a null `safe_payload` fails; schema inspection shows each application-owned `id` uses the identity generation decided under OQ-55h | Automated (PHP 8.3, SQLite in-memory): migration review and constraint tests. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the migrations on an empty verification database and inspect the definitions (`\d+`, `pg_constraint`, `pg_indexes`); inside a transaction that is rolled back, insert the duplicate rows the criterion describes; inside a rolled-back transaction, write each invalid value the criterion lists directly with SQL, then one valid value; expected: every column, nullability, default, CHECK, FK and index matches data-model.md (and each application-owned identity column matches the OQ-55h decision record where the criterion names it); the second row fails with a unique violation (SQLSTATE 23505) naming the expected constraint; each invalid write fails with a CHECK or NOT NULL violation (SQLSTATE 23514 or 23502) and the valid value is accepted; evidence: redacted schema listing, redacted psql transcript with the error, redacted psql transcript | Schema listing; test output; identity-column definition with the OQ-55h decision reference; operator-recorded redacted schema listing, redacted psql transcript with the error, redacted psql transcript | FR-01, FR-12; OQ-55h |
+| AC-02 | A domain change plus an outbox event recorded in one transaction: on commit both rows exist; on rollback neither exists | Automated (PHP 8.3, SQLite in-memory): domain workflow test. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the action with the documented failure injection enabled, then without it; expected: with the injection every listed table is unchanged; without it every listed row commits together; evidence: before/after row counts per table | Test output for commit and rollback; operator-recorded before/after row counts per table | FR-02 |
 | AC-03 | Calling the writer outside a transaction fails and writes nothing | Feature test | Test output | FR-02 |
-| AC-04 | An event name outside the five, or a subject class name instead of an alias, is rejected | Feature and PostgreSQL CHECK tests | Test output | FR-03 |
+| AC-04 | An event name outside the five, or a subject class name instead of an alias, is rejected | Automated (PHP 8.3, SQLite in-memory): feature and CHECK test (PostgreSQL-only parts skip on SQLite). Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: inside a rolled-back transaction, write each invalid value the criterion lists directly with SQL, then one valid value; expected: each invalid write fails with a CHECK or NOT NULL violation (SQLSTATE 23514 or 23502) and the valid value is accepted; evidence: redacted psql transcript | Test output; operator-recorded redacted psql transcript | FR-03 |
 | AC-05 | A payload carrying a key outside the event's approved allowlist (for example a token, magic-link URL or email field) is rejected and no row is written | Feature test with representative prohibited keys and values | Test output | FR-04 |
-| AC-06 | No consumer runs and no job is dispatched before the transaction commits; a rolled-back transaction dispatches nothing | Workflow test with a fake consumer and a queue fake plus a real Redis queue test | Test output | FR-05 |
-| AC-07 | After a simulated crash between commit and dispatch (dispatch suppressed), the discovery mechanism processes the committed event without S6-T04 and without manual action | Recovery test on disposable PostgreSQL and Redis | Test output showing the event processed | FR-06 |
+| AC-06 | No consumer runs and no job is dispatched before the transaction commits; a rolled-back transaction dispatches nothing | Automated (PHP 8.3, SQLite in-memory): workflow test with a fake consumer and a queue fake plus a sync-queue test. Manual (Redis), operator, isolated verification environment after cherry-pick: run the flow on the verification environment with the Redis queue and a supervised worker; expected: jobs are dispatched only after commit, run on the stated queue, and are retried or recorded as failed as the criterion states; evidence: worker log and queue and failed-job listings | Test output; operator-recorded worker log and queue and failed-job listings | FR-05 |
+| AC-07 | After a simulated crash between commit and dispatch (dispatch suppressed), the discovery mechanism processes the committed event without S6-T04 and without manual action | Automated (PHP 8.3, SQLite in-memory): recovery test. Manual (Redis), operator, isolated verification environment after cherry-pick: run the flow on the verification environment with the Redis queue and a supervised worker; expected: jobs are dispatched only after commit, run on the stated queue, and are retried or recorded as failed as the criterion states; evidence: worker log and queue and failed-job listings | Test output showing the event processed; operator-recorded worker log and queue and failed-job listings | FR-06 |
 | AC-08 | A consumer that fails twice and then succeeds leaves `attempts` and `status` as the OQ-43/OQ-11h decisions specify, with backoff between attempts; the domain change remains committed | Workflow test with a failing fake consumer | Test output; status history | FR-07, FR-10 |
 | AC-09 | Delivering the same `event_id` twice to an idempotent fake consumer produces one effect; documentation and code contain no exactly-once claim | Idempotency test; review | Test output; review note | FR-08 |
 | AC-10 | An event with no registered consumer remains retrievable as the OQ-43 lifecycle decides and is not deleted or marked processed silently | Workflow test | Test output | FR-09 |
-| AC-11 | Two processors running concurrently over the same due events lose none of them; any duplicate processing is absorbed by idempotency | Concurrency test on disposable PostgreSQL and Redis | Test output | FR-06, FR-08 |
+| AC-11 | Two processors running concurrently over the same due events lose none of them; any duplicate processing is absorbed by idempotency | Automated (PHP 8.3, SQLite in-memory): sequential guard test. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: inside a transaction that is rolled back, insert the duplicate rows the criterion describes; run the competing operations from two database sessions with interleaved transactions (both begin, both act, then commit in turn); expected: the second row fails with a unique violation (SQLSTATE 23505) naming the expected constraint; the invariant stated in the criterion holds: one operation commits and the other blocks, fails or is rejected as stale, with no partial state; evidence: redacted psql transcript with the error, interleaving transcript and final rows | Test output; operator-recorded redacted psql transcript with the error, interleaving transcript and final rows | FR-06, FR-08 |
 | AC-12 | Queued job payloads for outbox processing contain only identifiers | Payload inspection in tests | Test output showing serialized job contents | FR-11 |
 | AC-13 | A failing consumer's failure is visible through the OQ-31 failed-job store or the decided failed status | Failure test | Failed-job or status evidence | FR-10 |
 
@@ -196,20 +196,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | yes | Event-name and payload validation rules (AC-04, AC-05) |
 | Architecture tests | yes | No domain transaction code dispatches jobs or calls external services directly; outbox writes go through the writer (supports AC-03, AC-06) |
-| Feature tests | yes | Writer behaviour outside transactions, validation (AC-03…AC-05) |
-| PostgreSQL integration | yes | Constraints, atomic commit and rollback, discovery through (status, available_at) on an isolated disposable PostgreSQL verified per C7 (AC-01, AC-02, AC-07, AC-11) |
-| Redis integration | yes | Queue-backed post-commit processing, retries and recovery on an isolated disposable Redis verified per C7 (AC-06…AC-08, AC-11); a key prefix alone is not isolation |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | yes | Writer behaviour outside transactions, validation (AC-03…AC-05) |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | yes | The PostgreSQL-only behaviour below is covered by tests in the suite that skip on SQLite; portable behaviour is proved by the automated tests |
+| Manual PostgreSQL verification (operator, after cherry-pick) | yes | Constraints, atomic commit and rollback, discovery through (status, available_at) on real PostgreSQL by the operator (AC-01, AC-02, AC-07, AC-11) |
+| Manual Redis verification (operator, after cherry-pick) | yes | Queue-backed post-commit processing, retries and recovery on real Redis by the operator (AC-06…AC-08, AC-11); a key prefix alone is not isolation. Automated tests use the in-process drivers, with failing fakes for fail-closed paths |
 | Filament / Livewire | no | No Filament surface |
-| Concurrency | yes | Competing processors and crash-between-commit-and-dispatch recovery (AC-07, AC-11) |
+| Concurrency | yes | Competing processors and crash-between-commit-and-dispatch recovery (AC-07, AC-11). Automated: sequential and guard tests on SQLite; Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the described operations from two database sessions with interleaved transactions (both begin, both act, then commit in turn); expected: the stated end state with no partial, lost or duplicated rows; evidence: interleaving transcript and final rows |
 | External integration fakes | yes | Fake consumers stand in for later consumers; they never replace the real PostgreSQL and Redis tests above |
 | Authorized sandbox | no | No external provider is contacted |
-| Manual verification | no | All criteria automated |
+| Other manual verification | no | No other manual checks; the manual PostgreSQL and Redis checks are listed above |
 | Accessibility | no | No user interface |
 | Dependency acceptance | no | No package is first accepted here unless intake selects one, which would require its own acceptance |
 | Filament Blueprint | not required | No Filament resource, page, schema, table or action |
 | Security audit | not required | No panel, route or authorization surface; payload-privacy and atomicity are verified directly by AC-02, AC-05 and AC-12. High-risk tier still requires mandatory discovery, deployment sequencing and rollback notes, and a broader test run |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -246,7 +247,7 @@ Remaining assumptions: None. An unresolved direct Class B decision component tha
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -276,4 +277,4 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | Documentation affected | None expected, unless the scope freeze names a location for the OQ-43 lifecycle and OQ-11h answers |
 
 [spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../../decision-gate-template.md>

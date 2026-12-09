@@ -40,7 +40,7 @@
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-11 (manual accessibility of both Offers resources) |
-| Other readiness prerequisites | An explicitly authorized implementation environment with isolated, disposable PostgreSQL, and Redis where Filament tests need it, verified per C7 |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | S2-T01 (money contract), S2-T03, S2-T04, S2-T06, S2-T08, S2-T09 and S2-T10 accepted and integrated; to be confirmed at intake |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -156,7 +156,7 @@ Translatable fields (es/en/fr); money formatted by currency from integer minor u
 ## Ordered implementation tasks
 
 1. Confirm prerequisites integrated and OQ-11a, OQ-11c, OQ-40, OQ-55a, OQ-55b, OQ-55e decided.
-2. Create the `offers` migration and verify constraints on disposable PostgreSQL (FR-01, FR-02, FR-05, FR-07).
+2. Create the `offers` migration and verify constraints with automated tests on SQLite in-memory, listing the PostgreSQL-only constraints as manual (PostgreSQL) checks (FR-01, FR-02, FR-05, FR-07).
 3. Implement model, casts and policy (FR-03).
 4. Implement draft actions with target ownership and the OQ-11c agreement rule (FR-04, FR-06, FR-09, FR-10).
 5. Implement effective location and timezone derivation (FR-08).
@@ -169,8 +169,8 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 
 | ID | Observable expected result | Verification method | Required evidence | References |
 | --- | --- | --- | --- | --- |
-| AC-01 | The migrated table has every dictionary column, CHECK and index; a null `conditions`, a negative amount, an unpaired amount or currency, an unknown currency and `ends_at < starts_at` each fail at the database; schema inspection shows each application-owned `id` uses the identity generation decided under OQ-55h | PostgreSQL constraint tests on a C7 disposable database | Failing-insert output; identity-column definition with the OQ-55h decision reference | FR-01, FR-05, FR-07; OQ-55h |
-| AC-02 | An offer with two targets set fails at the database; an offer with none is accepted as business-wide | PostgreSQL and feature tests | Test output | FR-02 |
+| AC-01 | The migrated table has every dictionary column, CHECK and index; a null `conditions`, a negative amount, an unpaired amount or currency, an unknown currency and `ends_at < starts_at` each fail at the database; schema inspection shows each application-owned `id` uses the identity generation decided under OQ-55h | Automated (PHP 8.3, SQLite in-memory): constraint test (PostgreSQL-only parts skip on SQLite). Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the migrations on an empty verification database and inspect the definitions (`\d+`, `pg_constraint`, `pg_indexes`); inside a rolled-back transaction, write each invalid value the criterion lists directly with SQL, then one valid value; expected: every column, nullability, default, CHECK, FK and index matches data-model.md (and each application-owned identity column matches the OQ-55h decision record where the criterion names it); each invalid write fails with a CHECK or NOT NULL violation (SQLSTATE 23514 or 23502) and the valid value is accepted; evidence: redacted schema listing, redacted psql transcript | Failing-insert output; identity-column definition with the OQ-55h decision reference; operator-recorded redacted schema listing, redacted psql transcript | FR-01, FR-05, FR-07; OQ-55h |
+| AC-02 | An offer with two targets set fails at the database; an offer with none is accepted as business-wide | Automated (PHP 8.3, SQLite in-memory): feature tests, plus a pgsql-group constraint test that skips on SQLite. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: inside a rolled-back transaction, write each invalid value the criterion lists directly with SQL, then one valid value; expected: each invalid write fails with a CHECK or NOT NULL violation (SQLSTATE 23514 or 23502) and the valid value is accepted; evidence: redacted psql transcript | Test output; operator-recorded redacted psql transcript | FR-02 |
 | AC-03 | A business user's offer is stored with its own `business_id` despite a forged value | Feature test | Test output | FR-03 |
 | AC-04 | Targeting another business's Experience, Event or Place is rejected; targeting a same-owner record or a public Place is accepted for a draft | Feature tests with forged target IDs | Test output | FR-04 |
 | AC-05 | Combinations of `discount_type`, `discount_value` and amounts that violate the OQ-11c rule are rejected and consistent ones accepted | Feature and constraint tests derived from the recorded decision | Test output | FR-06 |
@@ -192,20 +192,21 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | --- | --- | --- |
 | Pure unit tests | yes | Money pairing, currency normalization and discount agreement logic (AC-05, AC-06) |
 | Architecture tests | yes | Policy and model independence from the panel; target ownership checked in the action |
-| Feature tests | yes | Ownership, target validation, inheritance, taxonomy and state protection (AC-02…AC-05, AC-07…AC-09) |
-| PostgreSQL integration | yes | At-most-one-target CHECK, money and date CHECKs, FKs on a C7 disposable database authorized at intake (AC-01, AC-02) |
-| Redis integration | no | No Redis-dependent behaviour introduced |
+| Feature tests (PHP 8.3, SQLite in-memory, in-process drivers) | yes | Ownership, target validation, inheritance, taxonomy and state protection (AC-02…AC-05, AC-07…AC-09) |
+| PostgreSQL-specific tests (skip unless the driver is `pgsql`) | yes | The PostgreSQL-only behaviour below is covered by tests in the suite that skip on SQLite; portable behaviour is proved by the automated tests |
+| Manual PostgreSQL verification (operator, after cherry-pick) | yes | At-most-one-target CHECK, money and date CHECKs, FKs on real PostgreSQL by the operator (AC-01, AC-02) |
+| Manual Redis verification (operator, after cherry-pick) | no | No Redis-dependent behaviour introduced |
 | Filament / Livewire | yes | Scoping, relation surfaces and direct Livewire calls (AC-10, AC-11) |
 | Concurrency | no | No source-defined concurrent workflow before Stage 3 |
 | External integration fakes | no | No external service |
 | Authorized sandbox | no | No external service |
-| Manual verification | yes | Accessibility (AC-12) |
+| Other manual verification | yes | Accessibility (AC-12) |
 | Accessibility | yes | VER-11 (AC-12) |
 | Dependency acceptance | no | No new package; the money package is accepted by S2-T01 |
-| Filament Blueprint | required | Substantive resources and relation surfaces on three parent pages; read-only planning after the scope freeze, or the P-D25 approved alternative |
-| Security audit | required | High-risk: Admin and Business Offers resources, `Offer` policy, cross-owner target boundary, direct routes and Livewire |
+| Filament Blueprint | required | Substantive resources and relation surfaces on three parent pages; read-only planning after the scope freeze, or the P-D25 approved alternative. Large UI work under D49: a separate read-only Blueprint prompt |
+| Security audit | required | High-risk: Admin and Business Offers resources, `Offer` policy, cross-owner target boundary, direct routes and Livewire. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
-PostgreSQL and Redis verification requires evidence from verified, isolated, disposable services ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
+Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
 ## CE outcome record
 
@@ -242,7 +243,7 @@ Remaining assumptions: whether `original_amount_minor` is paired with `currency`
 
 ## Verification evidence
 
-Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**.
+Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -271,4 +272,4 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | Documentation affected | None expected; as fixed by the scope freeze |
 
 [spec]: <../../BajaTravel — Phase 1 Architecture Specification.2.md>
-[tpl]: <../../../decision-gate-template-filament5-boost.md>
+[tpl]: <../../../decision-gate-template.md>
