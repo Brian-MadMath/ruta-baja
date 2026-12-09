@@ -25,22 +25,22 @@
 - **Relevant existing architecture:** [infrastructure-and-integrations.md §16](../../architecture/infrastructure-and-integrations.md#16-geoip-and-analytics), [§11](../../architecture/infrastructure-and-integrations.md#11-feature-flags); [privacy-and-security.md §4.3](../../architecture/privacy-and-security.md#43-consent).
 - **Source authority:** [SPEC][spec] L306, L373 (no tracker without consent), L380 (feature flags).
 - **Behaviour that must be preserved:** no tracker without valid consent; analytics IDs may be settings but no secrets; one plugin enabled at a time behind flags.
-- **Applicable approved decisions:** D49.
+- **Applicable approved decisions:** P-D49.
 
 ## Dependencies and readiness
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S1-T15, S4-T06 |
+| Explicit prerequisites | [S1-T15](../stage-1/S1-T15-persistent-settings-foundation.md), [S4-T06](../stage-4/S4-T06-consent-ledger.md) |
 | Own stage entry | STAGE-6-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S6-T01, S6-T16, S7-T02 |
+| Directly blocked issues | [S6-T01](S6-T01-settings-cluster.md), [S6-T16](S6-T16-deployment-and-recovery-rehearsal.md), [S7-T02](../stage-7/S7-T02-privacy-and-data-exposure-verification.md) |
 | Direct Class B decisions | OQ-35, OQ-38, OQ-44b-ANA |
 | Resolution points | OQ-35: "Ready: S6-T10"; OQ-38: "Ready: S1-T06 (first affected)"; OQ-44b-ANA: "Ready: S6-T10" |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | None |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | [S1-T15](../stage-1/S1-T15-persistent-settings-foundation.md), [S4-T06](../stage-4/S4-T06-consent-ledger.md) accepted and integrated in the authorized base; to be confirmed at intake, never assumed |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -228,7 +228,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [infrastructure-and-integrations.md §16](../../architecture/infrastructure-and-integrations.md#16-geoip-and-analytics) |
 | Stage plan | [stage-6-operations-and-pwa.md](../../plans/stage-6-operations-and-pwa.md) |
-| Related issues | S1-T15, S4-T06, S6-T01, S7-T02 |
+| Related issues | [S1-T15](../stage-1/S1-T15-persistent-settings-foundation.md), [S4-T06](../stage-4/S4-T06-consent-ledger.md), [S6-T01](S6-T01-settings-cluster.md), [S7-T02](../stage-7/S7-T02-privacy-and-data-exposure-verification.md) |
 | Related specifications | [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None pre-authorized |

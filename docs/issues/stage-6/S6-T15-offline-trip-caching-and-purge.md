@@ -21,26 +21,26 @@
 
 ## Objective and context
 
-- **Desired outcome:** when the current owner has at least one trip, their minimal itinerary view is available offline on their device, partitioned by owner and without private notes, sensitive fields or tokens. The cache is purged on logout, owner switch, deletion, claim, TTL expiry and local clear, and on the next connection after server-side deletion. Share pages are never cached.
+- **Desired outcome:** when the current owner has at least one trip, their minimal itinerary view is available offline on their device, partitioned by owner and without private notes, sensitive fields or tokens. The cache is purged on logout, owner switch, deletion, claim and local clear when they occur in the application; an entry past its TTL is never displayed and is deleted at the next application execution; data of an owner deleted while the device was offline is purged at the next execution with a connection. Physical deletion on a device that stays offline, or where the application does not run, is not claimed. Share pages are never cached.
 - **Relevant existing architecture:** [pwa-and-offline-storage.md §4.3](../../architecture/pwa-and-offline-storage.md#43-owner-isolation), [§4.4](../../architecture/pwa-and-offline-storage.md#44-purge-triggers), [§4.5](../../architecture/pwa-and-offline-storage.md#45-disconnected-device-limitation), [§4.6](../../architecture/pwa-and-offline-storage.md#46-share-revocation); [backup-restore-and-data-lifecycle.md §7](../../operations/backup-restore-and-data-lifecycle.md#7-timing-of-lifecycle-effects-and-offline-devices).
 - **Source authority:** [SPEC][spec] L303–305 (offline itinerary, purge triggers), L258; P-D12; AD41.
-- **Behaviour that must be preserved:** share pages never cached; disconnected devices are not claimed to be erased remotely; cached view is a stale snapshot, never a statement of eligibility.
-- **Applicable approved decisions:** P-D12, AD41, D49.
+- **Behaviour that must be preserved:** share pages never cached; disconnected devices are not claimed to be erased remotely, and a TTL is not claimed to delete data while the application is not running; cached view is a stale snapshot, never a statement of eligibility.
+- **Applicable approved decisions:** P-D12, AD41, P-D49.
 
 ## Dependencies and readiness
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S4-T04, S4-T09, S4-T11, S6-T14 |
+| Explicit prerequisites | [S4-T04](../stage-4/S4-T04-trip-sharing.md), [S4-T09](../stage-4/S4-T09-guest-data-claim.md), [S4-T11](../stage-4/S4-T11-account-deletion-and-erasure.md), [S6-T14](S6-T14-pwa-shell-and-trip-list.md) |
 | Own stage entry | STAGE-6-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S6-T16, S7-T02 |
+| Directly blocked issues | [S6-T16](S6-T16-deployment-and-recovery-rehearsal.md), [S7-T02](../stage-7/S7-T02-privacy-and-data-exposure-verification.md) |
 | Direct Class B decisions | OQ-48 |
 | Resolution points | OQ-48: "Ready: S6-T15" |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-11 |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | [S4-T04](../stage-4/S4-T04-trip-sharing.md), [S4-T09](../stage-4/S4-T09-guest-data-claim.md), [S4-T11](../stage-4/S4-T11-account-deletion-and-erasure.md), [S6-T14](S6-T14-pwa-shell-and-trip-list.md) accepted and integrated in the authorized base; to be confirmed at intake, never assumed |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -75,7 +75,7 @@ A documented dependency is not a satisfied dependency.
 | FR-01 | With at least one trip, the owner's minimal itinerary view is cached; with none, nothing beyond the shell | [SPEC][spec] L303 |
 | FR-02 | The cached payload excludes private notes, sensitive preferences and every token | [PWA §4.2](../../architecture/pwa-and-offline-storage.md#42-cache-eligibility-and-exclusions) |
 | FR-03 | Cache data is partitioned by owner; a different owner on the same device never reads it | [PWA §4.3](../../architecture/pwa-and-offline-storage.md#43-owner-isolation) |
-| FR-04 | Logout, owner switch, guest claim, account deletion, TTL expiry and the local clear action each purge the owner's cache | [SPEC][spec] L305; OQ-48 |
+| FR-04 | Logout, owner switch, guest claim, account deletion and the local clear action each purge the owner's cache when they occur in the application; an entry past its TTL is never displayed and is deleted during the next application execution | [SPEC][spec] L305; OQ-48; [PWA §4.4](../../architecture/pwa-and-offline-storage.md#44-purge-triggers) |
 | FR-05 | After server-side deletion while offline, the cache is purged on the next connection | [SPEC][spec] L305 |
 | FR-06 | No `/t/{token}` page is ever stored, including the owner's own shares | P-D12 |
 | FR-07 | The offline view is labelled as a snapshot; on reconnection it refreshes with eligibility rechecked | [PWA §4.5](../../architecture/pwa-and-offline-storage.md#45-disconnected-device-limitation) |
@@ -152,13 +152,13 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 
 | ID | Observable expected result | Verification method | Required evidence | References |
 | --- | --- | --- | --- | --- |
-| AC-01 | An owner with one trip has the itinerary offline; an owner with none has only the shell | Manual (browser), operator, verification environment over HTTPS after cherry-pick: sign in as an owner with one trip, load the itinerary, go offline and reload; repeat with an owner with no trips; expected: the first sees the itinerary offline; the second sees only the shell; evidence: Cache Storage listings and screenshots Automated (PHP 8.3, SQLite in-memory): endpoint tests | Operator record; test output | FR-01 |
+| AC-01 | An owner with one trip has the itinerary offline; an owner with none has only the shell | Manual (browser), operator, verification environment over HTTPS after cherry-pick: sign in as an owner with one trip, load the itinerary, go offline and reload; repeat with an owner with no trips; expected: the first sees the itinerary offline; the second sees only the shell; evidence: Cache Storage listings and screenshots. Automated (PHP 8.3, SQLite in-memory): endpoint tests | Operator record; test output | FR-01 |
 | AC-02 | The minimal payload contains no private-note, sensitive or token sentinel | Automated (PHP 8.3, SQLite in-memory): endpoint test | Payload assertions | FR-02 |
 | AC-03 | After owner switch on one browser, owner B cannot read owner A's cached itinerary | Manual (browser), operator, verification environment over HTTPS after cherry-pick: cache owner A's itinerary, sign out, sign in as owner B and go offline; expected: B cannot read A's itinerary and A's cache partition is gone; evidence: Cache Storage listings and screenshots | Operator record | FR-03 |
-| AC-04 | Each trigger (logout, switch, claim, deletion, TTL, clear) leaves no cached itinerary for the owner | Manual (browser), operator, verification environment over HTTPS after cherry-pick: trigger each purge (logout, owner switch, claim, deletion, TTL expiry, local clear) in turn; expected: after each, no cached itinerary remains for the owner; evidence: Cache Storage listing per trigger Automated (PHP 8.3, SQLite in-memory): unit tests of the purge module | Operator record; test output | FR-04 |
+| AC-04 | Each in-application trigger (logout, switch, claim, deletion, clear) leaves no cached itinerary for the owner; with the verification build's shortened TTL, reopening the application after expiry shows no itinerary and leaves none in storage | Automated (PHP 8.3, SQLite in-memory): unit tests of the purge module, including expiry evaluation on read. Manual (browser), operator, verification environment over HTTPS after cherry-pick: trigger each purge in turn, then let the shortened TTL pass with the application closed and reopen it offline; expected: no cached itinerary after each trigger; after expiry, nothing is displayed and the entry is gone after that execution; evidence: Cache Storage listing per trigger and before and after the reopen | Operator record; test output | FR-04 |
 | AC-05 | A device offline during account deletion purges on its first connection | Manual (browser), operator, verification environment over HTTPS after cherry-pick: keep a device offline while the account is deleted, then reconnect; expected: the cache is purged on the first connection; evidence: Cache Storage listings before and after | Operator record | FR-05 |
 | AC-06 | After viewing an own share page, Cache Storage holds no `/t/` entry | Manual (browser), operator, verification environment over HTTPS after cherry-pick: view an own share page and list Cache Storage; expected: no `/t/` entry exists; evidence: Cache Storage listing | Operator-recorded cache listing | FR-06 |
-| AC-07 | The offline view shows the snapshot label; after reconnection an unpublished item is no longer shown as available | Manual (browser), operator, verification environment over HTTPS after cherry-pick: view the itinerary offline, unpublish one item, then reconnect; expected: the offline view shows the snapshot label; after reconnection the item is no longer shown as available; evidence: screenshots Automated (PHP 8.3, SQLite in-memory): endpoint eligibility test | Operator record; test output | FR-07 |
+| AC-07 | The offline view shows the snapshot label; after reconnection an unpublished item is no longer shown as available | Manual (browser), operator, verification environment over HTTPS after cherry-pick: view the itinerary offline, unpublish one item, then reconnect; expected: the offline view shows the snapshot label; after reconnection the item is no longer shown as available; evidence: screenshots. Automated (PHP 8.3, SQLite in-memory): endpoint eligibility test | Operator record; test output | FR-07 |
 
 A retired criterion stays listed and is marked **Retired**; its identifier is never reused.
 
@@ -209,7 +209,7 @@ Remaining assumptions: None. An unresolved direct Class B decision component tha
 | Environment and configuration | HTTPS |
 | Cache and configuration refresh | Device storage |
 | Workers and scheduler | Not applicable |
-| External side-effect recovery | Devices keep snapshots until reconnection or TTL |
+| External side-effect recovery | Devices keep snapshots until the application next runs (with a connection, for server-side deletion); an expired snapshot is never displayed |
 | Safe rollback boundary | A service-worker update that purges all itinerary data |
 | Manual operational verification | Operator browser checks |
 
@@ -233,7 +233,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [pwa-and-offline-storage.md §4.4](../../architecture/pwa-and-offline-storage.md#44-purge-triggers) |
 | Stage plan | [stage-6-operations-and-pwa.md](../../plans/stage-6-operations-and-pwa.md) |
-| Related issues | S4-T04, S4-T09, S4-T11, S6-T14, S7-T02 |
+| Related issues | [S4-T04](../stage-4/S4-T04-trip-sharing.md), [S4-T09](../stage-4/S4-T09-guest-data-claim.md), [S4-T11](../stage-4/S4-T11-account-deletion-and-erasure.md), [S6-T14](S6-T14-pwa-shell-and-trip-list.md), [S7-T02](../stage-7/S7-T02-privacy-and-data-exposure-verification.md) |
 | Related specifications | [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None pre-authorized |

@@ -21,26 +21,26 @@
 
 ## Objective and context
 
-- **Desired outcome:** encrypted backups are created on a schedule into private storage with segregated key access and bounded retention; permitted administrators download only with recent authentication; and a documented restore procedure restores into an isolated environment, replays deletions under the approved OQ-41 design before any release, and reconciles derived data, media, queues, sessions and tokens. S6-T07 owns the backup and restore capability and its own acceptance evidence: the operator runs real backups and an isolated restore with deletion replay on an authorized verification environment. S6-T16 later rehearses deployment and recovery across the assembled system. Agents never run a real backup or restore and never contact PostgreSQL or Redis (D49).
+- **Desired outcome:** the backup job produces encrypted backups (its schedule is registered by S6-T04) into private storage with segregated key access and bounded retention; permitted administrators download only with recent authentication; and a documented restore procedure restores into an isolated environment, replays deletions under the approved OQ-41 design before any release, and reconciles the components that exist at this issue's boundary (media, outbox and queued jobs, sessions and token state). S6-T07 owns the backup and restore capability and its own acceptance evidence: the operator runs real backups and an isolated restore with deletion replay on an authorized verification environment. S6-T16 later rehearses deployment and recovery across the assembled system, including the reconciliation of capabilities delivered after this issue (application caches S6-T02, scheduled tasks S6-T04, webhook delivery S6-T05, search and embedding repair S5-T05). Agents never run a real backup or restore and never contact PostgreSQL or Redis (P-D49).
 - **Relevant existing architecture:** [infrastructure-and-integrations.md §14](../../architecture/infrastructure-and-integrations.md#14-backups-and-restore); [backup-restore-and-data-lifecycle.md §3](../../operations/backup-restore-and-data-lifecycle.md#3-backups), [§5](../../operations/backup-restore-and-data-lifecycle.md#5-restore-runbook), [§6](../../operations/backup-restore-and-data-lifecycle.md#6-deletion-replay-sequencing).
 - **Source authority:** [SPEC][spec] L256, L310 (backups encrypted, private, tested restores; deletions replayed).
-- **Behaviour that must be preserved:** backups never public or on the CDN; no invented retention; no deletion ledger preselected beyond OQ-41; no claim that a restore was tested until the operator records it (VER-10 in S6-T16).
-- **Applicable approved decisions:** A-07, D49.
+- **Behaviour that must be preserved:** backups never public or on the CDN; no invented retention; no deletion ledger preselected beyond OQ-41; no claim that a restore was tested until the operator records it (VER-10: this issue's operator evidence for its own components; S6-T16 for the integrated system).
+- **Applicable approved decisions:** A-07, P-D49.
 
 ## Dependencies and readiness
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S3-T09, S4-T11, S6-T03 |
+| Explicit prerequisites | [S3-T09](../stage-3/S3-T09-storage-staging-promotion-and-cdn-purge.md), [S4-T11](../stage-4/S4-T11-account-deletion-and-erasure.md), [S6-T03](S6-T03-queue-workers-and-job-monitoring.md) |
 | Own stage entry | STAGE-6-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S6-T04, S6-T16, S7-T02 |
+| Directly blocked issues | [S6-T04](S6-T04-scheduler-and-outbox-operations.md), [S6-T16](S6-T16-deployment-and-recovery-rehearsal.md), [S7-T02](../stage-7/S7-T02-privacy-and-data-exposure-verification.md) |
 | Direct Class B decisions | OQ-20a, OQ-41, OQ-57 |
 | Resolution points | OQ-20a: "**Log retention:** decided per log by its first owner — S1-T14 (activity log), S1-T10 (authentication log), S3-T02 (field audits), S6-T06 (mail log) — at that owner's Ready. **Backup retention:** Ready: S6-T07. Backup retention is never a prerequisite of the logging issues"; OQ-41: "Ready: S4-T11 — a Stage 4 erasure-design prerequisite, not deferred to Stage 6"; OQ-57: "Ready: S4-T05 (first affected). Release verification (S7-T02, S7-T04) consumes the approved decision; it does not reopen it" |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-10 (restore with deletion replay; rehearsed in S6-T16) |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | [S3-T09](../stage-3/S3-T09-storage-staging-promotion-and-cdn-purge.md), [S4-T11](../stage-4/S4-T11-account-deletion-and-erasure.md), [S6-T03](S6-T03-queue-workers-and-job-monitoring.md) accepted and integrated in the authorized base; to be confirmed at intake, never assumed |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -60,7 +60,7 @@ A documented dependency is not a satisfied dependency.
   - Package acceptance and configuration: encryption, private disk, segregated key access.
   - Admin backup list and least-privilege download requiring recent authentication.
   - Retention per OQ-20a.
-  - The restore capability and procedure: isolated target, side effects disabled, key and integrity checks, restore, the mandatory OQ-41 deletion replay, reconciliation, and release gating.
+  - The restore capability and procedure: isolated target, side effects disabled, key and integrity checks, restore, the mandatory OQ-41 deletion replay, reconciliation of the components available at this boundary, and release gating.
   - Operator-manual execution of a real backup, an isolated restore and the deletion replay on an authorized verification environment, with evidence.
 - **Explicitly excluded:**
   - Agent execution of any backup, restore or replay command.
@@ -81,7 +81,7 @@ A documented dependency is not a satisfied dependency.
 | FR-04 | Backup retention follows OQ-20a; no duration is invented | [SPEC][spec] L256; OQ-20a |
 | FR-05 | A backup restores into an isolated environment with external side effects disabled, after key and integrity checks, and the restored data matches the backup | [OPS-B §5](../../operations/backup-restore-and-data-lifecycle.md#5-restore-runbook); [SPEC][spec] L310 |
 | FR-06 | Every restore applies the approved OQ-41 deletion replay before release, so data erased, revoked or withdrawn after the snapshot is not re-exposed; release is blocked without it | OQ-41; VER-10 |
-| FR-07 | The restore reconciles indexes, caches, media, queues and outbox, sessions and tokens, and sends no duplicate external side effect | [OPS-B §5](../../operations/backup-restore-and-data-lifecycle.md#5-restore-runbook) |
+| FR-07 | After restore and replay, the components available at this issue's boundary are reconciled without duplicate external side effects: restored media references are checked against storage and no unapproved object is public; outbox events and queued jobs captured in the snapshot are reviewed and none is re-delivered unsafely; sessions that existed before the restore are invalidated; and token state follows the replay. Reconciliation of later capabilities (application caches, scheduled tasks, webhook delivery, search and embedding repair) is not required here and is rehearsed by S6-T16 | [OPS-B §5](../../operations/backup-restore-and-data-lifecycle.md#5-restore-runbook); [SPEC][spec] L256 |
 | FR-08 | No secret or provider/model selection is exposed through backup listings; provenance follows OQ-57 | [SPEC][spec] L279; OQ-57 |
 
 After approval, identifiers are never renumbered or reused; a retired requirement stays listed and is marked **Retired** with its reason and gate reference.
@@ -162,7 +162,7 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | AC-04 | Retention removes backups older than the decided duration and keeps newer ones | Automated (PHP 8.3, SQLite in-memory): configuration test against the OQ-20a decision. Manual, operator, authorized verification environment: run the cleanup with test archives dated either side of the retention limit; expected: only the older archives are removed; evidence: storage listing before and after | Test output; operator-recorded storage listings | FR-04 |
 | AC-05 | A real backup restores into an isolated environment with external side effects disabled, after key and integrity checks, and the restored data matches the backup | Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: restore the AC-01 backup into an isolated database with mail, webhooks, providers and CDN disabled, after the key and integrity checks; expected: the checks pass, row counts and checksums of sampled tables match the source at backup time, and no external side effect is emitted; evidence: restore log, integrity-check output, comparison queries, empty mail-log and test-receiver listings | Operator-recorded restore log, integrity output and comparison queries | FR-05 |
 | AC-06 | After restore, the OQ-41 deletion replay leaves a test account erased after the snapshot absent, a share revoked after the snapshot returning 404 and a consent withdrawn after the snapshot withdrawn; release is blocked until the replay completes | Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: take a backup, then erase a test account, revoke a share and withdraw a consent; restore the backup into the isolated environment and apply the approved replay; expected: none of the erased data is present, the share returns 404, the consent is withdrawn, and the procedure refuses to mark the restore releasable before the replay step completes; evidence: queries before and after replay, HTTP responses, procedure log | Operator-recorded replay queries, responses and procedure log | FR-06; VER-10 |
-| AC-07 | After restore and replay, search and embedding repair, cache invalidation, media checks, outbox review and session invalidation complete without duplicate external effects | Manual (PostgreSQL) and manual (Redis), operator, authorized isolated verification environment after cherry-pick: run each reconciliation step of the procedure; expected: repair reports no missing or stale vectors, caches are empty or rebuilt, referenced media exist and none unapproved is public, pending outbox events are reviewed with no duplicate delivery to the test receiver, and pre-restore sessions are denied; evidence: step-by-step reconciliation record | Operator-recorded reconciliation record | FR-07 |
+| AC-07 | After restore and replay on the verification environment: every restored media reference resolves and no unapproved object is publicly reachable; outbox events and queued jobs present in the snapshot are reviewed and the test receiver records no duplicate delivery; a session cookie captured before the restore is denied | Manual (PostgreSQL) and manual (Redis), operator, authorized isolated verification environment after cherry-pick: run the reconciliation steps of this issue's procedure; expected: as stated, with no step for a capability that does not yet exist; evidence: media reference check output, redacted outbox and queue listings, test-receiver log, response log for the replayed session | Operator-recorded reconciliation record | FR-07 |
 | AC-08 | Backup listings show no secret, provider or model value | Automated (PHP 8.3, SQLite in-memory): Filament test | Render assertions | FR-08 |
 
 A retired criterion stays listed and is marked **Retired**; its identifier is never reused.
@@ -242,7 +242,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [backup-restore-and-data-lifecycle.md §3](../../operations/backup-restore-and-data-lifecycle.md#3-backups) |
 | Stage plan | [stage-6-operations-and-pwa.md](../../plans/stage-6-operations-and-pwa.md) |
-| Related issues | S3-T09, S4-T11, S6-T03, S6-T04, S6-T16, S7-T02 |
+| Related issues | [S3-T09](../stage-3/S3-T09-storage-staging-promotion-and-cdn-purge.md), [S4-T11](../stage-4/S4-T11-account-deletion-and-erasure.md), [S6-T03](S6-T03-queue-workers-and-job-monitoring.md), [S6-T04](S6-T04-scheduler-and-outbox-operations.md), [S6-T16](S6-T16-deployment-and-recovery-rehearsal.md), [S7-T02](../stage-7/S7-T02-privacy-and-data-exposure-verification.md) |
 | Related specifications | [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None pre-authorized |

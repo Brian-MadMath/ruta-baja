@@ -25,22 +25,22 @@
 - **Relevant existing architecture:** [privacy-and-security.md §4.4](../../architecture/privacy-and-security.md#44-anonymous-aggregates); [data-model.md — traveler_need_stats](../../architecture/data-model.md#traveler_need_stats).
 - **Source authority:** [SPEC][spec] L216 (need stats, NULLS NOT DISTINCT bucket, buckets under 10 hidden), L251, L401.
 - **Behaviour that must be preserved:** no person reference; the threshold of 10 is source-defined for need statistics and is distinct from the unresolved OQ-60 question-analytics threshold.
-- **Applicable approved decisions:** AD29, AD50, D49.
+- **Applicable approved decisions:** AD29, AD50, P-D49.
 
 ## Dependencies and readiness
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S2-T05, S4-T06, S4-T07 |
+| Explicit prerequisites | [S2-T05](../stage-2/S2-T05-accessibility-feature-catalog.md), [S4-T06](S4-T06-consent-ledger.md), [S4-T07](S4-T07-traveler-profiles-and-sensitive-preferences.md) |
 | Own stage entry | STAGE-4-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S6-T04 |
-| Direct Class B decisions | OQ-23 |
-| Resolution points | OQ-23: "Ready: S4-T08 (first affected)" |
+| Directly blocked issues | [S6-T04](../stage-6/S6-T04-scheduler-and-outbox-operations.md) |
+| Direct Class B decisions | OQ-23, OQ-55h |
+| Resolution points | OQ-23: "Ready: S4-T08 (first affected)". OQ-55h: "Before the first affected schema-owning issue becomes Ready" (consumed here from the earlier Stage 1 decision) |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-13 (`NULLS NOT DISTINCT` behaviour on real buckets — manual (PostgreSQL)) |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | [S2-T05](../stage-2/S2-T05-accessibility-feature-catalog.md), [S4-T06](S4-T06-consent-ledger.md), [S4-T07](S4-T07-traveler-profiles-and-sensitive-preferences.md) accepted and integrated in the authorized base; to be confirmed at intake, never assumed |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -82,7 +82,7 @@ After approval, identifiers are never renumbered or reused; a retired requiremen
 
 ### Database and migrations
 
-- Migration per the dictionary; `id` per OQ-55h (pending Batch 6 integration); the unique bucket index with `NULLS NOT DISTINCT` is PostgreSQL-only and driver-guarded; on SQLite the service enforces bucket identity and the index is absent.
+- Migration per the dictionary; `id` per OQ-55h; the unique bucket index with `NULLS NOT DISTINCT` is PostgreSQL-only and driver-guarded; on SQLite the service enforces bucket identity and the index is absent.
 
 ### Models and casts
 
@@ -151,7 +151,7 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | AC-03 | A traveler without consent increments nothing; with consent, the decided trigger increments the decided buckets; two concurrent increments yield count 2 | Automated (PHP 8.3, SQLite in-memory): feature tests. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run two increments for one bucket from two database sessions, interleaved; expected: the final count is the sum of both increments; evidence: interleaving transcript and final count | Row state; operator-recorded count | FR-03 |
 | AC-04 | Buckets with counts 9 and 10 render as hidden and visible respectively | Automated (PHP 8.3, SQLite in-memory): feature test | Rendered output | FR-04 |
 | AC-05 | An admin without the permission, a business user and a traveler are denied the report | Automated (PHP 8.3, SQLite in-memory): Filament tests | Test output | FR-05 |
-| AC-06 | Each application-owned identity column this issue creates (`traveler_need_stats.id`) uses exactly the identity generation recorded in the approved OQ-55h decision record (approved pending Batch 6 canonical integration); package-owned tables are not inspected or changed | Migration review: each listed migration declares the identity method the OQ-55h decision record names (SQLite in-memory runs cannot establish PostgreSQL identity behaviour). Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the migrations on an empty verification database and query `information_schema.columns` (`is_identity`, `identity_generation`) and `pg_attribute.attidentity` for the `id` column of `traveler_need_stats`; expected: every listed column is an identity column with the generation the OQ-55h decision record names, and none is a plain sequence default; evidence: redacted query output citing the decision record | Review record; operator-recorded identity query output with the OQ-55h decision reference | FR-01; OQ-55h |
+| AC-06 | Each application-owned identity column this issue creates (`traveler_need_stats.id`) uses exactly the identity generation recorded in the approved OQ-55h decision record; package-owned tables are not inspected or changed | Migration review: each listed migration declares the identity method the OQ-55h decision record names (SQLite in-memory runs cannot establish PostgreSQL identity behaviour). Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the migrations on an empty verification database and query `information_schema.columns` (`is_identity`, `identity_generation`) and `pg_attribute.attidentity` for the `id` column of `traveler_need_stats`; expected: every listed column is an identity column with the generation the OQ-55h decision record names, and none is a plain sequence default; evidence: redacted query output citing the decision record | Review record; operator-recorded identity query output with the OQ-55h decision reference | FR-01; OQ-55h |
 
 A retired criterion stays listed and is marked **Retired**; its identifier is never reused.
 
@@ -188,7 +188,7 @@ Not applicable — not an evaluation.
 | Reference | Class | Resolution point | Mitigation |
 | --- | --- | --- | --- |
 | OQ-23 | B | Ready: S4-T08 (first affected) | No bucket composition or trigger invented |
-| OQ-55h (approved by D43, pending Batch 6 register integration; not yet a canonical graph blocker) | B (pending) | Before the first affected schema-owning issue becomes Ready — the first of S1-T01, S1-T17, S1-T18 and S1-T19 to become Ready; this issue consumes that earlier answer | This issue owns application bigint identity columns (`traveler_need_stats.id`); it applies the approved identity-generation answer and does not choose `GENERATED ALWAYS` or `GENERATED BY DEFAULT` itself; package-owned tables are not affected. Production identity behaviour is verified manually on PostgreSQL by the identity AC |
+| [OQ-55h](../../decisions/open-questions-and-risks.md#38-physical-database-representations) | B | Before the first affected schema-owning issue becomes Ready — in practice one of the Stage 1 schema owners (S1-T01, S1-T17, S1-T18, S1-T19); this issue is a direct owner in the register and consumes that earlier answer | This issue owns application bigint identity columns (`traveler_need_stats.id`); it applies the approved identity-generation answer and does not choose `GENERATED ALWAYS` or `GENERATED BY DEFAULT` itself; package-owned tables are not affected. Production identity behaviour is verified manually on PostgreSQL by the identity AC |
 | OQ-60 (S5-T07; distinct) | B | Ready: S5-T07 | The source threshold of 10 here is not reused as the question-analytics threshold |
 
 Remaining assumptions: None. An unresolved direct Class B decision component that the register assigns to this issue blocks its readiness until its resolution point; Class C questions block acceptance only. This specification settles no decision.
@@ -227,7 +227,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [privacy-and-security.md §4.4](../../architecture/privacy-and-security.md#44-anonymous-aggregates) |
 | Stage plan | [stage-4-travel-and-privacy.md](../../plans/stage-4-travel-and-privacy.md) |
-| Related issues | S4-T06, S4-T07, S6-T04, S5-T07 (distinct threshold) |
+| Related issues | [S4-T06](S4-T06-consent-ledger.md), [S4-T07](S4-T07-traveler-profiles-and-sensitive-preferences.md), [S6-T04](../stage-6/S6-T04-scheduler-and-outbox-operations.md), [S5-T07](../stage-5/S5-T07-question-analytics.md) (distinct threshold) |
 | Related specifications | [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None pre-authorized |

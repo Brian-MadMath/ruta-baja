@@ -25,22 +25,22 @@
 - **Relevant existing architecture:** [ai-search-and-mcp.md §6](../../architecture/ai-search-and-mcp.md#6-full-text-search); [infrastructure-and-integrations.md §4](../../architecture/infrastructure-and-integrations.md#4-postgresql).
 - **Source authority:** [SPEC][spec] L271 (tsvector columns, unaccent, triggers, GIN), L391, L398.
 - **Behaviour that must be preserved:** triggers decide no eligibility; eligibility changes take effect without reindexing; unaccent is not immutable, so no generated column; PostgreSQL search semantics are never claimed from SQLite.
-- **Applicable approved decisions:** D49.
+- **Applicable approved decisions:** P-D49.
 
 ## Dependencies and readiness
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S3-T07, S5-T03 |
+| Explicit prerequisites | [S3-T07](../stage-3/S3-T07-published-catalog-eligibility.md), [S5-T03](S5-T03-published-catalog-ai-projection.md) |
 | Own stage entry | STAGE-5-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S5-T06 |
+| Directly blocked issues | [S5-T06](S5-T06-hybrid-retrieval-and-provider-switching.md) |
 | Direct Class B decisions | OQ-16 |
 | Resolution points | OQ-16: "Ready: S5-T04" |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-03 (unaccent availability, consumed) |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | [S3-T07](../stage-3/S3-T07-published-catalog-eligibility.md), [S5-T03](S5-T03-published-catalog-ai-projection.md) accepted and integrated in the authorized base; to be confirmed at intake, never assumed |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -76,7 +76,7 @@ A documented dependency is not a satisfied dependency.
 | FR-04 | Queries are parameterized; user input never reaches SQL text | [SPEC][spec] L260, L271 |
 | FR-05 | Results include only records eligible through `PublishedCatalog` at query time, so suspension or unpublication removes results without reindexing | [SPEC][spec] L391; [AI §6](../../architecture/ai-search-and-mcp.md#6-full-text-search) |
 | FR-06 | Indexed filters for destination, state, ownership, dates, price, accessibility and location are available | [SPEC][spec] L271 |
-| FR-07 | Migrations are driver-guarded: on SQLite the full-text DDL is skipped and the PostgreSQL branch remains complete | D49 |
+| FR-07 | Migrations are driver-guarded: on SQLite the full-text DDL is skipped and the PostgreSQL branch remains complete | P-D49 |
 
 After approval, identifiers are never renumbered or reused; a retired requirement stays listed and is marked **Retired** with its reason and gate reference.
 
@@ -228,7 +228,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [ai-search-and-mcp.md §6](../../architecture/ai-search-and-mcp.md#6-full-text-search) |
 | Stage plan | [stage-5-ai-readiness.md](../../plans/stage-5-ai-readiness.md) |
-| Related issues | S0-T03, S3-T07, S5-T03, S5-T06 |
+| Related issues | [S0-T03](../stage-0/S0-T03-postgresql-baseline-and-extensions.md), [S3-T07](../stage-3/S3-T07-published-catalog-eligibility.md), [S5-T03](S5-T03-published-catalog-ai-projection.md), [S5-T06](S5-T06-hybrid-retrieval-and-provider-switching.md) |
 | Related specifications | [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None pre-authorized |

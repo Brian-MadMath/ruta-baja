@@ -25,22 +25,22 @@
 - **Relevant existing architecture:** [privacy-and-security.md §5](../../architecture/privacy-and-security.md#5-privacy-requests-and-export); [data-model.md — privacy_requests](../../architecture/data-model.md#privacy_requests); [backup-restore-and-data-lifecycle.md](../../operations/backup-restore-and-data-lifecycle.md#1-purpose-and-scope).
 - **Source authority:** [SPEC][spec] L240 (privacy requests, private expiring results), L260, L214 (never exported to admins), L401; A-07 (export isolation).
 - **Behaviour that must be preserved:** no XOR on `privacy_requests`; exports exclude third-party data and internal secrets; claimed data appears under its new owner only; erased data is never resurrected; no Stage 4 widget attribution in exports (S5-T01 extends later); no legal compliance claimed.
-- **Applicable approved decisions:** A-05, A-07, D49.
+- **Applicable approved decisions:** A-05, A-07, P-D49.
 
 ## Dependencies and readiness
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S1-T05, S3-T09, S4-T01, S4-T02, S4-T03, S4-T05, S4-T06, S4-T07, S1-T15 |
+| Explicit prerequisites | [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md), [S3-T09](../stage-3/S3-T09-storage-staging-promotion-and-cdn-purge.md), [S4-T01](S4-T01-visitor-identity-and-owner-context.md), [S4-T02](S4-T02-trips-days-and-items.md), [S4-T03](S4-T03-saved-items.md), [S4-T05](S4-T05-conversations-storage.md), [S4-T06](S4-T06-consent-ledger.md), [S4-T07](S4-T07-traveler-profiles-and-sensitive-preferences.md), [S1-T15](../stage-1/S1-T15-persistent-settings-foundation.md) |
 | Own stage entry | STAGE-4-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S4-T09, S4-T11, S5-T01 |
-| Direct Class B decisions | OQ-11k, OQ-20c, OQ-22, OQ-58, OQ-57, OQ-44b-PRV, OQ-55a |
-| Resolution points | OQ-11k: "Ready: S4-T10"; OQ-20c: "Ready: S4-T10"; OQ-22: "Ready: S4-T10 (first affected)"; OQ-58: "Ready: S4-T10 (coordinated with S4-T07 and OQ-34)"; OQ-57: "Ready: S4-T05 (first affected). Release verification (S7-T02, S7-T04) consumes the approved decision; it does not reopen it"; OQ-44b-PRV: "Ready: S4-T01 (first affected)"; OQ-55a: "Before **any** affected table-owning issue becomes Ready. S1-T19 does not depend on S1-T01, so S1-T01 is not assumed to come first" |
+| Directly blocked issues | [S4-T09](S4-T09-guest-data-claim.md), [S4-T11](S4-T11-account-deletion-and-erasure.md), [S5-T01](../stage-5/S5-T01-widgets-and-widget-associations.md) |
+| Direct Class B decisions | OQ-11k, OQ-20c, OQ-22, OQ-58, OQ-57, OQ-44b-PRV, OQ-55a, OQ-55h |
+| Resolution points | OQ-11k: "Ready: S4-T10"; OQ-20c: "Ready: S4-T10"; OQ-22: "Ready: S4-T10 (first affected)"; OQ-58: "Ready: S4-T10 (coordinated with S4-T07 and OQ-34)"; OQ-57: "Ready: S4-T05 (first affected). Release verification (S7-T02, S7-T04) consumes the approved decision; it does not reopen it"; OQ-44b-PRV: "Ready: S4-T01 (first affected)"; OQ-55a: "Before **any** affected table-owning issue becomes Ready. S1-T19 does not depend on S1-T01, so S1-T01 is not assumed to come first". OQ-55h: "Before the first affected schema-owning issue becomes Ready" (consumed here from the earlier Stage 1 decision) |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | None owned |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md), [S3-T09](../stage-3/S3-T09-storage-staging-promotion-and-cdn-purge.md), [S4-T01](S4-T01-visitor-identity-and-owner-context.md), [S4-T02](S4-T02-trips-days-and-items.md), [S4-T03](S4-T03-saved-items.md), [S4-T05](S4-T05-conversations-storage.md), [S4-T06](S4-T06-consent-ledger.md), [S4-T07](S4-T07-traveler-profiles-and-sensitive-preferences.md), [S1-T15](../stage-1/S1-T15-persistent-settings-foundation.md) accepted and integrated in the authorized base; to be confirmed at intake, never assumed |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -99,7 +99,7 @@ After approval, identifiers are never renumbered or reused; a retired requiremen
 
 ### Database and migrations
 
-- Migration per the dictionary; `id` per OQ-55h (pending Batch 6 integration); index (status, due_at); ownership constraints only as OQ-22 approves.
+- Migration per the dictionary; `id` per OQ-55h; index (status, due_at); ownership constraints only as OQ-22 approves.
 
 ### Models and casts
 
@@ -177,7 +177,7 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | AC-10 | After a claim, the user's export includes claimed trips; erased records never appear; `due_at` follows the decided rule | Automated (PHP 8.3, SQLite in-memory): feature tests | Export assertions | FR-10 |
 | AC-11 | The Privacy class gains only the approved fields; duplicate `public_id` fails | Automated (PHP 8.3, SQLite in-memory): settings and constraint tests. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: inside a rolled-back transaction, insert a duplicate `public_id`; expected: it fails with a unique violation (SQLSTATE 23505); evidence: redacted psql transcript | Test output | FR-11 |
 | AC-12 | A permitted admin sees the listed filters, the three stats from scoped aggregates and the workflow events; an admin without the restricted permission is denied; no Account list is added by this issue | Automated (PHP 8.3, SQLite in-memory): Filament tests with and without the permission | Test output | FR-12 |
-| AC-13 | Each application-owned identity column this issue creates (`privacy_requests.id`) uses exactly the identity generation recorded in the approved OQ-55h decision record (approved pending Batch 6 canonical integration); package-owned tables are not inspected or changed | Migration review: each listed migration declares the identity method the OQ-55h decision record names (SQLite in-memory runs cannot establish PostgreSQL identity behaviour). Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the migrations on an empty verification database and query `information_schema.columns` (`is_identity`, `identity_generation`) and `pg_attribute.attidentity` for the `id` column of `privacy_requests`; expected: every listed column is an identity column with the generation the OQ-55h decision record names, and none is a plain sequence default; evidence: redacted query output citing the decision record | Review record; operator-recorded identity query output with the OQ-55h decision reference | FR-01; OQ-55h |
+| AC-13 | Each application-owned identity column this issue creates (`privacy_requests.id`) uses exactly the identity generation recorded in the approved OQ-55h decision record; package-owned tables are not inspected or changed | Migration review: each listed migration declares the identity method the OQ-55h decision record names (SQLite in-memory runs cannot establish PostgreSQL identity behaviour). Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the migrations on an empty verification database and query `information_schema.columns` (`is_identity`, `identity_generation`) and `pg_attribute.attidentity` for the `id` column of `privacy_requests`; expected: every listed column is an identity column with the generation the OQ-55h decision record names, and none is a plain sequence default; evidence: redacted query output citing the decision record | Review record; operator-recorded identity query output with the OQ-55h decision reference | FR-01; OQ-55h |
 
 A retired criterion stays listed and is marked **Retired**; its identifier is never reused.
 
@@ -220,7 +220,7 @@ Not applicable — not an evaluation.
 | OQ-57 | B | Ready: S4-T05 (first affected). Release verification (S7-T02, S7-T04) consumes the approved decision; it does not reopen it | The export behaviour is not Ready until decided; no provenance rule is invented |
 | OQ-44b-PRV | B | Ready: S4-T01 (first affected) | Only privacy-request fields |
 | OQ-55a | B | Before **any** affected table-owning issue becomes Ready. S1-T19 does not depend on S1-T01, so S1-T01 is not assumed to come first | No ULID type chosen |
-| OQ-55h (approved by D43, pending Batch 6 register integration; not yet a canonical graph blocker) | B (pending) | Before the first affected schema-owning issue becomes Ready — the first of S1-T01, S1-T17, S1-T18 and S1-T19 to become Ready; this issue consumes that earlier answer | This issue owns application bigint identity columns (`privacy_requests.id`); it applies the approved identity-generation answer and does not choose `GENERATED ALWAYS` or `GENERATED BY DEFAULT` itself; package-owned tables are not affected. Production identity behaviour is verified manually on PostgreSQL by the identity AC |
+| [OQ-55h](../../decisions/open-questions-and-risks.md#38-physical-database-representations) | B | Before the first affected schema-owning issue becomes Ready — in practice one of the Stage 1 schema owners (S1-T01, S1-T17, S1-T18, S1-T19); this issue is a direct owner in the register and consumes that earlier answer | This issue owns application bigint identity columns (`privacy_requests.id`); it applies the approved identity-generation answer and does not choose `GENERATED ALWAYS` or `GENERATED BY DEFAULT` itself; package-owned tables are not affected. Production identity behaviour is verified manually on PostgreSQL by the identity AC |
 | OQ-34 | B | Release: S7-T02 | No legal compliance claimed by this issue |
 
 Remaining assumptions: None. An unresolved direct Class B decision component that the register assigns to this issue blocks its readiness until its resolution point; Class C questions block acceptance only. This specification settles no decision.
@@ -266,7 +266,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [privacy-and-security.md §5](../../architecture/privacy-and-security.md#5-privacy-requests-and-export) |
 | Stage plan | [stage-4-travel-and-privacy.md](../../plans/stage-4-travel-and-privacy.md) |
-| Related issues | S3-T09, S4-T01…S4-T07, S4-T09 (claim effects), S4-T11, S5-T01 (widget extension), S7-T02 |
+| Related issues | [S3-T09](../stage-3/S3-T09-storage-staging-promotion-and-cdn-purge.md), [S4-T01](S4-T01-visitor-identity-and-owner-context.md)…[S4-T07](S4-T07-traveler-profiles-and-sensitive-preferences.md), [S4-T09](S4-T09-guest-data-claim.md) (claim effects), [S4-T11](S4-T11-account-deletion-and-erasure.md), [S5-T01](../stage-5/S5-T01-widgets-and-widget-associations.md) (widget extension), [S7-T02](../stage-7/S7-T02-privacy-and-data-exposure-verification.md) |
 | Related specifications | [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None pre-authorized |

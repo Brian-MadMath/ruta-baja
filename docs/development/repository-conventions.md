@@ -14,7 +14,7 @@ Only conventions established by [SPEC][spec], [SUM][sum], [TPL][tpl] or the acce
 | --- | --- |
 | [SPEC][spec] §1–§2, §4, §17–§18 | Modular monolith, directory structure, persistence conventions, tooling |
 | [SUM][sum] L33–49 | Supporting defaults: per-panel base classes, strict model mode, PHP backed enums |
-| [TPL][tpl] §7, §7.1, C2–C9, C13, C14 | Engineering principles, documentation hierarchy, worktree and Git rules (updated guidelines, D49) |
+| [TPL][tpl] §7, §7.1, C2–C9, C13, C14 | Engineering principles, documentation hierarchy, worktree and Git rules (updated guidelines, P-D49) |
 | Accepted architecture | [overview.md](../architecture/overview.md), [data-model.md](../architecture/data-model.md), [filament-panels-and-resources.md](../architecture/filament-panels-and-resources.md) |
 
 ## 3. Architecture and layer responsibility
@@ -86,7 +86,7 @@ Detail: [filament-panels-and-resources.md](../architecture/filament-panels-and-r
 | Topic | Convention |
 | --- | --- |
 | Engine | PostgreSQL is the only production database; PostgreSQL features (CHECK, partial unique, JSONB, identity generation, PostGIS, pgvector, tsvector, unaccent) are used directly in the production schema; no portability layer and no other production engine (TPL §7 Data services) |
-| Agent-test compatibility | Migrations also run on SQLite in-memory for agent tests (D49): PostgreSQL-only DDL is guarded by the connection driver and runs only on `pgsql`; the PostgreSQL branch stays complete and is the production schema. No constraint or index is removed from it, and no duplicate or compatibility migration is invented in advance ([testing-and-quality-gates.md §5.2](testing-and-quality-gates.md#52-postgresql-only-behaviour-on-sqlite)) |
+| Agent-test compatibility | Migrations also run on SQLite in-memory for agent tests (P-D49): PostgreSQL-only DDL is guarded by the connection driver and runs only on `pgsql`; the PostgreSQL branch stays complete and is the production schema. No constraint or index is removed from it, and no duplicate or compatibility migration is invented in advance ([testing-and-quality-gates.md §5.2](testing-and-quality-gates.md#52-postgresql-only-behaviour-on-sqlite)) |
 | Keys | `bigint` identity primary keys; immutable unique `public_id` ULID on externally addressable records. Physical ULID representation: **OQ-55a** |
 | Nullability | Only columns marked `?` in SPEC are nullable |
 | Foreign keys | Supporting index on every FK; RESTRICT by default; CASCADE only for true dependents; SET NULL for retained non-personal references |
@@ -109,8 +109,8 @@ Detail: [filament-panels-and-resources.md](../architecture/filament-panels-and-r
 
 | Topic | Convention | Source |
 | --- | --- | --- |
-| Tests | Pest; feature, unit and architecture suites on PHP 8.3 with SQLite in-memory and in-process drivers; PostgreSQL-specific tests skip unless the driver is `pgsql`; PostgreSQL and Redis behaviour verified manually by the operator | SPEC L35; TPL C7; D49 |
-| PHP compatibility | Code runs on PHP 8.3: no PHP 8.4+ syntax or functions (for example property hooks, asymmetric visibility, `new` without parentheses in member chains, `array_find`, `array_any`) | TPL §7 Code quality, C2; D49 |
+| Tests | Pest; feature, unit and architecture suites on PHP 8.3 with SQLite in-memory and in-process drivers; PostgreSQL-specific tests skip unless the driver is `pgsql`; PostgreSQL and Redis behaviour verified manually by the operator | SPEC L35; TPL C7; P-D49 |
+| PHP compatibility | Code runs on PHP 8.3: no PHP 8.4+ syntax or functions (for example property hooks, asymmetric visibility, `new` without parentheses in member chains, `array_find`, `array_any`) | TPL §7 Code quality, C2; P-D49 |
 | Static analysis | Larastan | SPEC L35 |
 | Formatting | Pint, run only on files the task changed | SPEC L35; TPL C9 |
 | Testing responsibility | Code and its tests in the same squashed commit; never weaken a valid test | TPL C4, C7 |
@@ -144,7 +144,7 @@ Rules:
 
 ## 10. Git workflow
 
-**Contract** ([TPL][tpl] C3, C4, C13; P-D8 as updated by D49):
+**Contract** ([TPL][tpl] C3, C4, C13; P-D8 as updated by P-D49):
 
 | Rule | Detail |
 | --- | --- |
@@ -175,7 +175,8 @@ Never committed: real environment files, credentials, database dumps or data, Re
 | Dependency compatibility register | S0-T01 |
 | Laravel skeleton and directory structure | S0-T02 |
 | Filament, Livewire, Tailwind toolchain | S0-T05 |
-| Pest, Larastan, Pint, test harness, strict mode | S0-T06 |
+| Pest, Larastan, Pint, test harness, strict-mode verification | S0-T06 |
+| Strict Eloquent model mode enabled in application bootstrap | S0-T02 (P-D44) |
 | Boost and Blueprint | S0-T07 |
 | CI | S0-T08 |
 | Model conventions, value types, morph aliases | S1-T16 |
@@ -184,6 +185,8 @@ Never committed: real environment files, credentials, database dumps or data, Re
 None of this tooling exists or has been verified.
 
 ## 12. Related documents
+
+Specifications citing this document (11): [S0-T02](../issues/stage-0/S0-T02-laravel-application-skeleton.md), [S0-T03](../issues/stage-0/S0-T03-postgresql-baseline-and-extensions.md), [S0-T05](../issues/stage-0/S0-T05-filament-and-frontend-toolchain.md), [S0-T06](../issues/stage-0/S0-T06-quality-tooling-and-test-harness.md), [S1-T01](../issues/stage-1/S1-T01-user-identity.md), [S1-T05](../issues/stage-1/S1-T05-base-resources-and-shared-builders.md), [S1-T12](../issues/stage-1/S1-T12-locale-resolution.md), [S1-T15](../issues/stage-1/S1-T15-persistent-settings-foundation.md), [S1-T16](../issues/stage-1/S1-T16-domain-value-types-and-model-conventions.md), [S1-T17](../issues/stage-1/S1-T17-business-and-category-foundation.md), [S3-T07](../issues/stage-3/S3-T07-published-catalog-eligibility.md). All specifications: [issue index](../issues/README.md); documentation map: [docs/README.md](../README.md).
 
 [overview.md](../architecture/overview.md) · [local-environment.md](local-environment.md) · [testing-and-quality-gates.md](testing-and-quality-gates.md) · [issue-driven-development.md](issue-driven-development.md) · [decision-traceability.md](../decisions/decision-traceability.md)
 

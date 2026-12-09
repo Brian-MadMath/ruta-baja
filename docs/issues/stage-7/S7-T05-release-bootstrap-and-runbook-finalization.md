@@ -25,13 +25,13 @@
 - **Relevant existing architecture:** [deployment-and-configuration.md §5](../../operations/deployment-and-configuration.md#5-bootstrap), [§9](../../operations/deployment-and-configuration.md#9-release-acceptance-checklist); [identity-and-authorization.md §4.10](../../architecture/identity-and-authorization.md#410-default-admin-bootstrap).
 - **Source authority:** [SPEC][spec] L134 (bootstrap), L310; A-05.
 - **Behaviour that must be preserved:** no invented seed values; no hard-coded credentials; super-admin grant per S1-T03 only.
-- **Applicable approved decisions:** A-05, D49.
+- **Applicable approved decisions:** A-05, P-D49.
 
 ## Dependencies and readiness
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S7-T01, S7-T02, S7-T03, S7-T04 |
+| Explicit prerequisites | [S7-T01](S7-T01-authorization-isolation-verification.md), [S7-T02](S7-T02-privacy-and-data-exposure-verification.md), [S7-T03](S7-T03-accessibility-conformance-review.md), [S7-T04](S7-T04-dependency-and-production-security-review.md) |
 | Own stage entry | STAGE-7-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
 | Directly blocked issues | None |
@@ -40,7 +40,7 @@
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | None |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | [S7-T01](S7-T01-authorization-isolation-verification.md), [S7-T02](S7-T02-privacy-and-data-exposure-verification.md), [S7-T03](S7-T03-accessibility-conformance-review.md), [S7-T04](S7-T04-dependency-and-production-security-review.md) accepted and integrated in the authorized base; to be confirmed at intake, never assumed |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -228,7 +228,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [deployment-and-configuration.md §9](../../operations/deployment-and-configuration.md#9-release-acceptance-checklist) |
 | Stage plan | [stage-7-release.md](../../plans/stage-7-release.md) |
-| Related issues | S1-T03, S1-T06, S7-T01…S7-T04 |
+| Related issues | [S1-T03](../stage-1/S1-T03-super-admin-authority.md), [S1-T06](../stage-1/S1-T06-core-authentication-and-abuse-protection.md), [S7-T01](S7-T01-authorization-isolation-verification.md)…[S7-T04](S7-T04-dependency-and-production-security-review.md) |
 | Related specifications | [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None pre-authorized |

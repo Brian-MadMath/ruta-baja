@@ -2,7 +2,7 @@
 
 > **Status: approved planned contract.** No application or environment file exists in this repository, and no project-specific PostgreSQL database, Redis instance or verification service has been provisioned or verified. This is an absence of verified project infrastructure, not a verified absence of services: no PostgreSQL or Redis service has been contacted. No infrastructure provider (container tooling, local service manager or hosted service) has been chosen. Nothing here has been provisioned or verified.
 >
-> **Supersession (operator decision D49, [decision-traceability.md §9.1](../decisions/decision-traceability.md#91-updated-decision-gate-guidelines-d49)).** The supported runtime baseline and the only agent test version is PHP 8.3. Agents test only on SQLite in-memory with in-process drivers and never connect to PostgreSQL or Redis; the operator verifies PostgreSQL and Redis behaviour manually after cherry-picking. The historical requirement for agent-provisioned, disposable PostgreSQL and Redis test services is superseded.
+> **Supersession (operator decision P-D49, [decision-traceability.md §9.1](../decisions/decision-traceability.md#91-updated-decision-gate-guidelines-p-d49)).** The supported runtime baseline and the only agent test version is PHP 8.3. Agents test only on SQLite in-memory with in-process drivers and never connect to PostgreSQL or Redis; the operator verifies PostgreSQL and Redis behaviour manually after cherry-picking. The historical requirement for agent-provisioned, disposable PostgreSQL and Redis test services is superseded.
 
 ## 1. Purpose and scope
 
@@ -12,7 +12,7 @@ It does not choose a PostgreSQL or Redis version, a client library, a provider, 
 
 ## 2. Source authority
 
-[SPEC][spec] §1 L29–35, §14 L293; [TPL][tpl] PROJECT SETTINGS, C3, C5, C6, C7; P-D5 (production services; its agent-testing part superseded by D49), P-D9, D49; [overview.md](../architecture/overview.md#32-runtime-stack-expected-not-verified); [infrastructure-and-integrations.md](../architecture/infrastructure-and-integrations.md).
+[SPEC][spec] §1 L29–35, §14 L293; [TPL][tpl] PROJECT SETTINGS, C3, C5, C6, C7; P-D5 (production services; its agent-testing part superseded by P-D49), P-D9, P-D49; [overview.md](../architecture/overview.md#32-runtime-stack-expected-not-verified); [infrastructure-and-integrations.md](../architecture/infrastructure-and-integrations.md).
 
 ## 3. Runtime targets
 
@@ -20,7 +20,7 @@ These are architectural targets, not installed or verified versions (TPL PROJECT
 
 | Component | Target | Verification |
 | --- | --- | --- |
-| PHP | 8.3 — minimum supported version and the only version agents test with (D49; supersedes SPEC L29 "PHP 8.4"). No PHP 8.4+ syntax or function is used | S0-T01 resolution; S0-T02 discovery |
+| PHP | 8.3 — minimum supported version and the only version agents test with (P-D49; supersedes SPEC L29 "PHP 8.4"). No PHP 8.4+ syntax or function is used | S0-T01 resolution; S0-T02 discovery |
 | Laravel | 13.x | VER-01 |
 | Filament | 5.x | VER-01 |
 | Livewire | 4.x, as resolved by Filament | VER-06 |
@@ -30,7 +30,7 @@ These are architectural targets, not installed or verified versions (TPL PROJECT
 
 ## 4. Data services
 
-**Contract** (P-D5, D49; TPL §7 Data services, C7; [SPEC][spec] L30, L293):
+**Contract** (P-D5, P-D49; TPL §7 Data services, C7; [SPEC][spec] L30, L293):
 
 | Service | Requirement |
 | --- | --- |
@@ -75,7 +75,7 @@ Rules (TPL C6, C7):
 
 ## 7. Preflight before migrations or integration tests
 
-The heading keeps its historical name so existing links remain valid; the content is the D49 preflight. No agent migration, seeding or test run happens until all of the following evidence exists (TPL C7 items 4–8):
+The heading keeps its historical name so existing links remain valid; the content is the P-D49 preflight. No agent migration, seeding or test run happens until all of the following evidence exists (TPL C7 items 4–8):
 
 1. **PHP 8.3:** `php -v` reports 8.3.x, or the `php8.3` binary is used; `pdo_sqlite` is loaded.
 2. **Effective configuration inspected:** `phpunit.xml` and `phpunit.xml.dist` (including `<env force="true">` entries), forced environment variables, `.env.testing`, cached configuration, `config/database.php`, base test classes and traits, runtime connection overrides and parallel-testing configuration.
@@ -109,6 +109,8 @@ An earlier discovery observed PHP 8.4.16, Node 24.14.0 and PostgreSQL and Redis 
 VER-03 (extensions, manual (PostgreSQL)), VER-04 (test isolation: automated tests never reach Redis; manual (Redis) environment isolation), VER-06 (Livewire/Tailwind), VER-13 (`NULLS NOT DISTINCT`, manual (PostgreSQL)), established by S0-T02…S0-T08. None has run.
 
 ## 12. Related documents
+
+Specifications citing this document (8): [S0-T01](../issues/stage-0/S0-T01-dependency-compatibility-register.md), [S0-T02](../issues/stage-0/S0-T02-laravel-application-skeleton.md), [S0-T03](../issues/stage-0/S0-T03-postgresql-baseline-and-extensions.md), [S0-T04](../issues/stage-0/S0-T04-redis-separation-and-queue-topology.md), [S0-T05](../issues/stage-0/S0-T05-filament-and-frontend-toolchain.md), [S0-T06](../issues/stage-0/S0-T06-quality-tooling-and-test-harness.md), [S0-T07](../issues/stage-0/S0-T07-boost-and-blueprint-tooling.md), [S0-T08](../issues/stage-0/S0-T08-continuous-integration.md). All specifications: [issue index](../issues/README.md); documentation map: [docs/README.md](../README.md).
 
 [testing-and-quality-gates.md](testing-and-quality-gates.md) · [dependencies-and-compatibility.md](dependencies-and-compatibility.md) · [repository-conventions.md](repository-conventions.md) · [infrastructure-and-integrations.md](../architecture/infrastructure-and-integrations.md) · [open-questions-and-risks.md](../decisions/open-questions-and-risks.md)
 

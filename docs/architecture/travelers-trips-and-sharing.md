@@ -135,7 +135,7 @@ Share pages read catalog data through `PublishedCatalog`. Sharing settings (e.g.
 | Unauthorized replay | Presenting the guest credential after the claim has completed and the credential was invalidated — by anyone other than the claiming traveler, or by that traveler outside an idempotent retry of the same claim — transfers nothing and reveals nothing about the claimed records |
 | Scope | Only authorized data transfers (L248) |
 
-How a retry is recognized as the same claim, and how the guest credential is invalidated, are unresolved: **OQ-24b** (proposed sub-question of OQ-24). No claim journal, visitor field, token-persistence structure or transfer algorithm is selected here.
+How a retry is recognized as the same claim, and how the guest credential is invalidated, are unresolved: **OQ-24b** (sub-question of OQ-24). No claim journal, visitor field, token-persistence structure or transfer algorithm is selected here.
 
 **Claimable inventory** (guest-owned tables and children):
 
@@ -193,9 +193,11 @@ Guest claims single-use and idempotent; successful retry distinguished from unau
 
 ## 12. Applicable unresolved decisions
 
-OQ-11e (pace, party_type), OQ-19 (learned semantics), OQ-22 (privacy-request ownership, claim effects), OQ-24 (claim effects on consents and share tokens), proposed OQ-24b (claim retry and guest-credential invalidation mechanics), OQ-48 (offline purge), OQ-49 (widget FK deletion), OQ-50 (admin support metadata), proposed OQ-54 (locale domains).
+OQ-11e (pace, party_type), OQ-19 (learned semantics), OQ-22 (privacy-request ownership, claim effects), OQ-24 (claim effects on consents and share tokens), OQ-24b (claim retry and guest-credential invalidation mechanics), OQ-48 (offline purge), OQ-49 (widget FK deletion), OQ-50 (admin support metadata), OQ-54 (locale domains).
 
 ## 13. Related documents
+
+Specifications citing this document (8): [S4-T01](../issues/stage-4/S4-T01-visitor-identity-and-owner-context.md), [S4-T02](../issues/stage-4/S4-T02-trips-days-and-items.md), [S4-T03](../issues/stage-4/S4-T03-saved-items.md), [S4-T04](../issues/stage-4/S4-T04-trip-sharing.md), [S4-T05](../issues/stage-4/S4-T05-conversations-storage.md), [S4-T07](../issues/stage-4/S4-T07-traveler-profiles-and-sensitive-preferences.md), [S4-T09](../issues/stage-4/S4-T09-guest-data-claim.md), [S5-T01](../issues/stage-5/S5-T01-widgets-and-widget-associations.md). All specifications: [issue index](../issues/README.md); documentation map: [docs/README.md](../README.md).
 
 [overview.md](overview.md) · [data-model.md](data-model.md) · [identity-and-authorization.md](identity-and-authorization.md) · [privacy-and-security.md](privacy-and-security.md) · [pwa-and-offline-storage.md](pwa-and-offline-storage.md) · [ai-search-and-mcp.md](ai-search-and-mcp.md)
 

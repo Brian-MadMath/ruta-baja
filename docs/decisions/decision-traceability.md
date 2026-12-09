@@ -9,8 +9,8 @@ This is the canonical reference for **where each approved decision lands**. It c
 - the original grouped architecture decisions of [SPEC][spec] §19;
 - the individual original decisions that SPEC names explicitly;
 - the SPEC v1.2 review resolutions;
-- the PRE-003 task decisions (P-D1…P-D32), gate outcomes (GATE-01…GATE-08) and approved amendments (A-01…A-08), including the accepted Batch 1 corrections (B1-F01…B1-F12);
-- the PRE-001 workflow requirements established by the decision-gate template, and their supersession by the operator's updated Decision Gate guidelines ([TPL][tpl], operator decision D49, §9.1).
+- the PRE-003 task decisions (P-D1…P-D55, of which P-D52 and P-D53 are pending), gate outcomes (GATE-01…GATE-08) and approved amendments (A-01…A-08), including the accepted Batch 1 corrections (B1-F01…B1-F12);
+- the PRE-001 workflow requirements established by the decision-gate template, and their supersession by the operator's updated Decision Gate guidelines ([TPL][tpl], P-D49, §9.1).
 
 It does **not** restate architecture contracts; those are owned by the documents in `docs/architecture/` and linked from here. Unresolved questions, deferred verification and risks are owned by [open-questions-and-risks.md](open-questions-and-risks.md).
 
@@ -19,10 +19,10 @@ It does **not** restate architecture contracts; those are owned by the documents
 | Rank | Source | Role here |
 | --- | --- | --- |
 | 1 | [SPEC][spec] v1.2 (L5) | Original decision groups (L405–421), explicit individual decisions and v1.2 resolutions (L7–19) |
-| 2 | Operator-approved PRE-003 decisions and amendments | P-D1…P-D32, GATE-01…GATE-08, A-01…A-08, accepted B1-F corrections |
+| 2 | Operator-approved PRE-003 decisions and amendments | P-D1…P-D55 (P-D52 and P-D53 pending), GATE-01…GATE-08, A-01…A-08, accepted B1-F corrections |
 | 3 | Accepted architecture documents at commit `c415d71` | Where each decision is elaborated |
 | 4 | [SUM][sum] | Supporting context only; never overrides SPEC |
-| 5 | [TPL][tpl] — the current Decision Gate guidelines (`decision-gate-template.md`, with `decision-gate-template-summary.md`), adopted by operator decision D49 | Development and decision-gate workflow. The historical template `decision-gate-template-filament5-boost.md` (blob `517a166`, preserved unchanged in Git history at `4cdcdef` and on the PRE-003 task branch) governed PRE-003 Batches 1–4 |
+| 5 | [TPL][tpl] — the current Decision Gate guidelines (`decision-gate-template.md`, with `decision-gate-template-summary.md`), adopted by P-D49 | Development and decision-gate workflow. The historical template `decision-gate-template-filament5-boost.md` (blob `517a166`, preserved unchanged in Git history at `4cdcdef` and on the PRE-003 task branch) governed PRE-003 Batches 1–4 |
 | 6 | Repository evidence | Implementation status (none exists yet) |
 
 A discrepancy between a derived document and SPEC or an approved amendment is never resolved silently in favour of the derived document.
@@ -111,10 +111,10 @@ SUM's "Still open" note that Watchdog and Facehash "could not be found" predates
 | P-D2 | SPEC v1.2 is authoritative; SUM is supporting | Source ranking (§2) |
 | P-D3 | Preserve both original sources and the updated TPL unchanged | Source preservation |
 | P-D4 | Approved documentation hierarchy and canonical issue naming | `docs/` layout; `docs/issues/stage-N/<id>-<slug>.md` |
-| P-D5 | PostgreSQL and Redis exclusive; SQLite prohibited. **Production-service part in force; agent-testing part superseded by D49** (§9.1): SQLite in-memory is the only agent test database, never a production database | [local-environment.md](../development/local-environment.md), [testing-and-quality-gates.md](../development/testing-and-quality-gates.md) |
+| P-D5 | PostgreSQL and Redis exclusive; SQLite prohibited. **Production-service part in force; agent-testing part superseded by P-D49** (§9.1): SQLite in-memory is the only agent test database, never a production database | [local-environment.md](../development/local-environment.md), [testing-and-quality-gates.md](../development/testing-and-quality-gates.md) |
 | P-D6 | Complete Stage 0–7 backlog documented before Stage 0 | 94 issues |
 | P-D7 | Unresolved material decisions may stay open if recorded and readiness-blocking | [open-questions-and-risks.md](open-questions-and-risks.md) |
-| P-D8 | Dedicated worktrees and task branches; manual operator integration; agent never pushes. **Worktree location, squashing and review-file rules updated by D49** (§9.1) | [repository-conventions.md](../development/repository-conventions.md#10-git-workflow) |
+| P-D8 | Dedicated worktrees and task branches; manual operator integration; agent never pushes. **Worktree location, squashing and review-file rules updated by P-D49** (§9.1) | [repository-conventions.md](../development/repository-conventions.md#10-git-workflow) |
 | P-D9 | No application tests, installs, provisioning or application development in PRE-003 | Verification deferred (VER) |
 | P-D10 | External issues, milestones and boards belong to PRE-004 | `Repository issue: Unassigned` |
 | P-D11 | The gate approves decomposition and scope freeze before documentation implementation | Batch authorization |
@@ -138,9 +138,34 @@ SUM's "Still open" note that Watchdog and Facehash "could not be found" predates
 | P-D29 | Batch 1 and its corrective commit accepted; the 13 architecture documents at `c415d71` are the accepted foundation | Architecture baseline |
 | P-D30 | New open-question entries and readiness clarifications approved; their implementation answers remain unresolved | [open-questions-and-risks.md](open-questions-and-risks.md) |
 | P-D31 | 94-issue, 388-explicit-edge baseline preserved; eligible Place references in S2-T09 handled by an acceptance constraint, not a backward stage dependency | §8.10 |
-| P-D32 | Batch 2 authorized: ten documentation files, two planned commits | This batch |
+| P-D32 | Batch 2 authorized: ten documentation files, two planned commits | Batch authorization |
+| P-D33 | Batch 2 accepted at `5e8fce9` | Accepted state |
+| P-D34 | OQ-60 covers both the `question_logs` bucket composition and the low-count suppression threshold; no threshold is chosen and the need-statistics threshold is not transferred | [open-questions-and-risks.md](open-questions-and-risks.md#36-ai-search-and-integrations) (OQ-60) |
+| P-D35 | Preserve the approved graph and inventory | Planning baseline |
+| P-D36 | Batch 3 authorized | Batch authorization |
+| P-D37 | B3-D01 (stray validator fragment) and B3-D02 (conditional reverse-dependency documentation) deferred to Batch 6; both resolved in Batch 6 (fragment removed; generated-representation keys documented as emitted) | [plans/README.md §10](../plans/README.md#10-dependency-validation-procedure) |
+| P-D38 | Batch 3 accepted at `7e12291` | Accepted state |
+| P-D39 | Preserve canonical paths, the graph, the conditional rules and the 129-file inventory | Planning baseline |
+| P-D40 | Batch 4 authorized | Batch authorization |
+| P-D41 | The reported Stage 0 commit is preserved; its corrections were delivered by a separate commit | Accepted state |
+| P-D42 | Restore and republication design deferred; the three request kinds and every publication safeguard are preserved; reusing `publish` is a candidate only | OQ-61; [moderation-and-publication.md](../architecture/moderation-and-publication.md) |
+| P-D43 | OQ-55h, OQ-61, OQ-62 and OQ-63 added (Class B) and OQ-17 and OQ-52 refined; no implementation answer approved | §8.13; [open-questions-and-risks.md](open-questions-and-risks.md) |
+| P-D44 | Ownership and sequencing clarifications: sluggable conventions S1-T16 and package S1-T17; failed-job persistence contract S0-T04 and operational monitoring S6-T03; strict Eloquent enabled by S0-T02 with the reusable harness from S0-T06; identity generation settled before the first affected schema owner (OQ-55h) without a dependency on S1-T16; supersession owned by S3-T03 (OQ-62); tag dictionary S2-T04 (OQ-63); OQ-52 media components decided before their first consumer | §8.13 |
+| P-D45 | Focused Batch 4 corrective commit and substantive coverage review authorized | Batch authorization |
+| P-D46 | Authorized instant edits to approved live content produce field-audit records without moderation approval | §8.12 |
+| P-D47 | Batch 4 accepted at `f80d22d` | Accepted state |
+| P-D48 | Batches 1–4 integrated into `main`; accepted contents and the historical series preserved | Integrated state |
+| P-D49 | Updated Decision Gate guidelines adopted: PHP 8.3, SQLite in-memory agent tests with in-process drivers, operator-manual PostgreSQL and Redis verification, revised worktree, Git and reporting policies | §9.1 |
+| P-D50 | Batch 5 authorized: Stage 4–7 specifications and reconciliation of documentation affected by P-D49 | Batch authorization |
+| P-D51 | Transitional exception: the PRE-003 task keeps its existing worktree and delivers one incremental squashed commit per batch | §9.1 |
+| P-D52 | **Pending** — credential lifecycle during reversible voluntary account closure | §7.3 |
+| P-D53 | **Pending** — ownership of the Widgets aggregate-usage relation | §7.3 |
+| P-D54 | Batch 5 integrated into `main` by the operator before final gate acceptance | Integrated state |
+| P-D55 | Final Batch 6 authorized, including the remaining documentation corrections, reconciliation and verification | Batch authorization |
 
-P-D28 planned 13 commits; preserving the accepted Batch 1 corrective commit makes the anticipated total 14. The final inventory (129 files) and the issue count (94) are unchanged.
+P-D28 planned 13 commits; preserving the accepted Batch 1 corrective commit made the anticipated total 14. The historical series reached 14 commits with Batch 5 (`5ba097d`, the preserved Stage 0 correction of P-D41 included); Batch 6 adds the fifteenth. The final inventory (129 files) and the issue count (94) are unchanged.
+
+**Decision categories.** Approved architecture and domain decisions: P-D1…P-D27, P-D31, P-D34, P-D42…P-D44, P-D46. Workflow and planning-baseline decisions: P-D28, P-D30, P-D35, P-D37, P-D39, P-D49, P-D51. Historical batch authorizations: P-D32, P-D36, P-D40, P-D45, P-D50, P-D55. Accepted or integrated repository states: P-D29, P-D33, P-D38, P-D41, P-D47, P-D48, P-D54. Pending operator decisions: P-D52, P-D53 (§7.3). Before Batch 6 the operator's decision log wrote these as D33…D55; the canonical form is P-D*n*, because bare D*n* collides with the original decisions SPEC names (AD*n*, §3).
 
 ### 7.2 Gate outcomes
 
@@ -156,6 +181,15 @@ The gate recorded these outcomes. Where the source of this document does not rep
 | GATE-06 | No share-page caching | P-D12 |
 | GATE-07 | Canonical database dictionary | P-D13 |
 | GATE-08 | A | Recorded outcome only |
+
+### 7.3 Pending operator decisions
+
+These are operator intake decisions identified during gate review. They are **not approved**, are not numbered open questions (the register's 96 actionable OQ entries are unchanged by them), and no document may treat them as settled.
+
+| ID | Pending decision | Affected behaviour and readiness boundary | Related register entries (verified scope) | Status |
+| --- | --- | --- | --- | --- |
+| P-D52 | Credential lifecycle during reversible voluntary account closure: whether passkey credentials and OAuth identity associations are retained for reactivation during the grace or removed at request time, and what authorized cancellation restores | S4-T11 FR-04 and AC-04: blocks readiness of that behaviour. Established invariants are unaffected: immediate protected-access denial, session and transient-token revocation, the reversible grace (OQ-20d), authorized cancellation, final statutory erasure, and no restoration of revoked transient tokens | OQ-20d (grace length only) and OQ-34 (legal deadlines only); neither covers credential retention | Pending |
+| P-D53 | Ownership of the aggregate-usage relation on the Admin Widgets resource ([SPEC][spec] L333) | The relation needs `question_logs` (created by S5-T07) and the OQ-60 suppression; no issue implements it before the decision. S5-T01 owns the Widgets resource foundation; S5-T07 FR-08 blocks readiness of the relation only | OQ-60 (bucket composition and threshold only) and OQ-49 (FK delete behaviour only); neither assigns the relation | Pending |
 
 ## 8. Approved amendments and clarifications
 
@@ -294,9 +328,32 @@ These corrections clarified ambiguities in the derived architecture. None select
 | Issues | S2-T09 (acceptance constraint for its future specification), S3-T05, S3-T07 |
 | Acceptance | AC-16, AC-27 |
 
+
+### 8.12 P-D46 — Field audits of authorized instant edits
+
+| Field | Content |
+| --- | --- |
+| Original | SPEC L186: instant edits change allowlisted availability values without approval; L200: field-level audits of business-relevant changes |
+| Approved | An authorized instant edit to approved live content writes a field-audit record without requiring moderation approval: actor, affected record, changed fields, and old and new values redacted per the audit contract; no persistent IP address or user-agent value; written in the same transaction as the edit, so the edit and its audit commit or roll back together |
+| Kept separate | Moderation approval (no approval request is created), explicit activity events (OQ-45), content versioning (OQ-56) and outbox emission (OQ-43) |
+| Architecture | [moderation-and-publication.md — Instant-edit allowlist](../architecture/moderation-and-publication.md#instant-edit-allowlist); [data-model.md — audits](../architecture/data-model.md#audits) |
+| Issues | S3-T02 (field-audit capability), S3-T06 (instant-edit action that records it) |
+
+### 8.13 P-D43 and P-D44 — Register additions, refinements and ownership clarifications
+
+| Item | Approved content | Register |
+| --- | --- | --- |
+| OQ-55h | Application-owned `bigint` identity generation (`GENERATED ALWAYS` versus `GENERATED BY DEFAULT`) settled before the first affected schema owner becomes Ready; package migrations untouched without verification; no dependency on S1-T16 | [§3.8](open-questions-and-risks.md#38-physical-database-representations) |
+| OQ-61 | Restore and republication workflow; three request kinds preserved; reusing `publish` a candidate only | [§3.4](open-questions-and-risks.md#34-moderation-media-and-eligibility) |
+| OQ-62 | Approval-request supersession, distinct from withdrawal, rejection, stale rejection and resubmission | [§3.4](open-questions-and-risks.md#34-moderation-media-and-eligibility) |
+| OQ-63 | Tag active-state representation and in-use deletion | [§3.3](open-questions-and-risks.md#33-catalog-taxonomy-and-localization) |
+| OQ-17 refinement | Adds a previously valid related record that later becomes ineligible; parent behaviour unresolved; no related-data exposure | [§3.4](open-questions-and-risks.md#34-moderation-media-and-eligibility) |
+| OQ-52 refinement | Five independently timed components, each resolved before its own first consumer | [§3.4](open-questions-and-risks.md#34-moderation-media-and-eligibility) |
+| P-D44 ownership | Sluggable S1-T16 / S1-T17; failed jobs S0-T04 / S6-T03; strict Eloquent S0-T02 / S0-T06; identity generation at the first affected schema owner | [overview.md](../architecture/overview.md); the owning specifications |
+
 ## 9. PRE-001 workflow traceability
 
-These are the development-workflow requirements, as established by the decision-gate template and as updated by the operator's current guidelines (D49, §9.1). Individual PRE-001 decision wording is not available and is not reconstructed; each row cites the section of the current [TPL][tpl] that establishes the requirement. Where a row's historical form differed, §9.1 records the supersession.
+These are the development-workflow requirements, as established by the decision-gate template and as updated by the operator's current guidelines (P-D49, §9.1). Individual PRE-001 decision wording is not available and is not reconstructed; each row cites the section of the current [TPL][tpl] that establishes the requirement. Where a row's historical form differed, §9.1 records the supersession.
 
 | Requirement | TPL section | Elaborated in |
 | --- | --- | --- |
@@ -318,11 +375,11 @@ These are the development-workflow requirements, as established by the decision-
 
 The TPL's PROJECT SETTINGS block keeps `{{FILL}}` placeholders for project-specific values (for example the base branch, tracker URL and PostgreSQL version). Those values are established by the operator, not inferred from this repository. The fixed values used here are the task branch prefix (`agent/`), the agent prompt language (English), the stack (including PHP 8.3), the data services, and the agent test environment.
 
-### 9.1 Updated Decision Gate guidelines (D49)
+### 9.1 Updated Decision Gate guidelines (P-D49)
 
-The operator adopted updated Decision Gate guidelines (gate decision D49; its canonical P-D anchor is assigned in the Batch 6 decision-traceability reconciliation, like the other post-P-D32 decisions). They supersede the historical development and verification policy below. Historical decisions keep their recorded meaning; only the superseded policy stops being operative. Production data services and every approved domain, schema, authorization and privacy decision are unchanged.
+The operator adopted updated Decision Gate guidelines (P-D49, §7.1). They supersede the historical development and verification policy below. Historical decisions keep their recorded meaning; only the superseded policy stops being operative. Production data services and every approved domain, schema, authorization and privacy decision are unchanged.
 
-| Topic | Historical policy (template blob `517a166`; P-D5, P-D8) | Current policy (D49) | Elaborated in |
+| Topic | Historical policy (template blob `517a166`; P-D5, P-D8) | Current policy (P-D49) | Elaborated in |
 | --- | --- | --- | --- |
 | PHP | PHP 8.4 target ([SPEC][spec] L29, L380) | PHP 8.3: minimum supported version and the only agent test version; no PHP 8.4+ syntax or functions. SPEC is preserved verbatim; this decision supersedes its PHP version | [local-environment.md §3](../development/local-environment.md#3-runtime-targets), [dependencies-and-compatibility.md §6](../development/dependencies-and-compatibility.md#6-acceptance-procedure) |
 | Production database and runtime services | PostgreSQL only; Redis for cache, queues, sessions, permission cache | **Unchanged** | [overview.md §3.2](../architecture/overview.md#32-runtime-stack-expected-not-verified) |
@@ -340,18 +397,19 @@ The operator adopted updated Decision Gate guidelines (gate decision D49; its ca
 | Boost tools | Schema inspection and database-query tools allowed only against verified isolated environments | Schema read from migrations; tinker, database-query and database-schema tools forbidden | S0-T07 |
 | Decisions in prompts | Repository facts through discovery prompts | Numbered assumptions (adapt if false / stop if false); discovery only when an operator decision depends on facts; ordinary choices made by the agent and reported; hard stops limited to C1 | [issue-driven-development.md §7](../development/issue-driven-development.md) |
 
-The PRE-003 task itself keeps its pre-existing worktree and branch by an explicit transitional exception (D51); that exception is not the general convention.
+The PRE-003 task itself keeps its pre-existing worktree and branch by an explicit transitional exception (P-D51); that exception is not the general convention.
 
 ## 10. Coverage and limitations
 
 | Coverage level | Decisions |
 | --- | --- |
-| **Complete traceability** (source text, architecture, issues, verification) | AD28, AD29/AD34/AD50, AD40, AD41, AD43, AD49; every v1.2 resolution; P-D12…P-D27; A-01…A-08; B1-F01…B1-F12; P-D31 |
+| **Complete traceability** (source text, architecture, issues, verification) | AD28, AD29/AD34/AD50, AD40, AD41, AD43, AD49; every v1.2 resolution; P-D12…P-D27; A-01…A-08; B1-F01…B1-F12; P-D31; P-D34; P-D42…P-D44; P-D46; P-D49 |
 | **Group-level traceability only** | The 51 original decisions, through AG 1–4 … AG 48–51; individual meanings are not separated |
 | **Recorded outcome only** | GATE-02, GATE-03, GATE-04, GATE-05, GATE-08 |
 | **Deferred implementation evidence** | Every decision: no issue is implemented, accepted or verified |
 | **Open implementation choices** | Listed per decision above and owned by [open-questions-and-risks.md](open-questions-and-risks.md) |
-| **Process decisions** (no architecture landing) | P-D1…P-D11, P-D28…P-D30, P-D32 |
+| **Process decisions** (no architecture landing) | P-D1…P-D11, P-D28…P-D30, P-D32, P-D33, P-D35…P-D41, P-D45, P-D47, P-D48, P-D50, P-D51, P-D54, P-D55 |
+| **Pending — not approved** | P-D52, P-D53 (§7.3) |
 
 To trace a requirement into a future issue specification: find the AG group or amendment, follow its architecture document for the contract, use the issue ID for ownership, and take the open questions and VER items that the issue must resolve or satisfy from the register.
 

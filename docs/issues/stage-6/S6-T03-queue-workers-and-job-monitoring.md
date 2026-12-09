@@ -24,23 +24,23 @@
 - **Desired outcome:** queued work runs under supervised workers whose timeouts stay below `retry_after`; failed jobs are visible to permitted administrators with safe metadata; job-monitor persistence follows OQ-31 and never makes Redis a system of record. Restart, pause and recovery procedures are documented for the operator.
 - **Relevant existing architecture:** [infrastructure-and-integrations.md §5.1](../../architecture/infrastructure-and-integrations.md#51-queues-and-workers), [§13](../../architecture/infrastructure-and-integrations.md#13-health-jobs-and-environment-indicator); [queues-scheduler-and-monitoring.md §3](../../operations/queues-scheduler-and-monitoring.md#3-redis-queues-and-workers).
 - **Source authority:** [SPEC][spec] L293 (queues and worker timeouts), L310 (jobs monitor admin-only).
-- **Behaviour that must be preserved:** Redis is not a system of record; failures are visible; agents never run real worker or queue commands (D49).
-- **Applicable approved decisions:** D49.
+- **Behaviour that must be preserved:** Redis is not a system of record; failures are visible; agents never run real worker or queue commands (P-D49).
+- **Applicable approved decisions:** P-D49.
 
 ## Dependencies and readiness
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S0-T04, S1-T05 |
+| Explicit prerequisites | [S0-T04](../stage-0/S0-T04-redis-separation-and-queue-topology.md), [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md) |
 | Own stage entry | STAGE-6-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S6-T04, S6-T05, S6-T06, S6-T07, S6-T08, S6-T16 |
+| Directly blocked issues | [S6-T04](S6-T04-scheduler-and-outbox-operations.md), [S6-T05](S6-T05-outgoing-webhooks.md), [S6-T06](S6-T06-notifications-and-mail-log.md), [S6-T07](S6-T07-backups-and-restore.md), [S6-T08](S6-T08-health-checks-and-environment-indicator.md), [S6-T16](S6-T16-deployment-and-recovery-rehearsal.md) |
 | Direct Class B decisions | OQ-27, OQ-31 |
 | Resolution points | OQ-27: "Ready: S6-T03 (first affected)"; OQ-31: "Ready: S0-T04 (first affected)" |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | None |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | [S0-T04](../stage-0/S0-T04-redis-separation-and-queue-topology.md), [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md) accepted and integrated in the authorized base; to be confirmed at intake, never assumed |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -230,7 +230,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [queues-scheduler-and-monitoring.md §3](../../operations/queues-scheduler-and-monitoring.md#3-redis-queues-and-workers) |
 | Stage plan | [stage-6-operations-and-pwa.md](../../plans/stage-6-operations-and-pwa.md) |
-| Related issues | S0-T04, S6-T04, S6-T08, S6-T16 |
+| Related issues | [S0-T04](../stage-0/S0-T04-redis-separation-and-queue-topology.md), [S6-T04](S6-T04-scheduler-and-outbox-operations.md), [S6-T08](S6-T08-health-checks-and-environment-indicator.md), [S6-T16](S6-T16-deployment-and-recovery-rehearsal.md) |
 | Related specifications | [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None pre-authorized |

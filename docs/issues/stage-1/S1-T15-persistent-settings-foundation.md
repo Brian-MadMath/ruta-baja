@@ -31,16 +31,16 @@
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S0-T03, S0-T06 |
+| Explicit prerequisites | [S0-T03](../stage-0/S0-T03-postgresql-baseline-and-extensions.md), [S0-T06](../stage-0/S0-T06-quality-tooling-and-test-harness.md) |
 | Own stage entry | STAGE-1-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue (the OQ-44a optional edge is S6-T01 → S3-T02) |
-| Directly blocked issues | S1-T11, S1-T12, S3-T03, S3-T08, S4-T01, S4-T04, S4-T05, S4-T06, S4-T10, S4-T12, S5-T02, S6-T01, S6-T10 |
+| Directly blocked issues | [S1-T11](S1-T11-business-registration-and-pending-admission.md), [S1-T12](S1-T12-locale-resolution.md), [S3-T03](../stage-3/S3-T03-approval-request-lifecycle.md), [S3-T08](../stage-3/S3-T08-media-library-and-image-processing.md), [S4-T01](../stage-4/S4-T01-visitor-identity-and-owner-context.md), [S4-T04](../stage-4/S4-T04-trip-sharing.md), [S4-T05](../stage-4/S4-T05-conversations-storage.md), [S4-T06](../stage-4/S4-T06-consent-ledger.md), [S4-T10](../stage-4/S4-T10-privacy-requests-and-export.md), [S4-T12](../stage-4/S4-T12-retention-policy-and-purge-jobs.md), [S5-T02](../stage-5/S5-T02-ai-provider-configuration.md), [S6-T01](../stage-6/S6-T01-settings-cluster.md), [S6-T10](../stage-6/S6-T10-consent-gated-analytics.md) |
 | Direct Class B decisions | None in the register. This issue consumes no field decision; the OQ-44a audit mechanism and every OQ-44b settings-field component belong to the first consumers and S6-T01 |
 | Resolution points | Not applicable — no direct decision |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-14 (settings package compatibility), VER-02 (upstream storage migration), VER-01 (resolution and audit at acceptance) |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | S0-T03 and S0-T06 accepted and integrated in the authorized base; to be confirmed at intake |
 | Inherited blockers | Blocked by inheritance while S0-T03 or S0-T06 is not accepted and integrated |
 
@@ -230,8 +230,8 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [infrastructure-and-integrations.md §6](../../architecture/infrastructure-and-integrations.md#6-persistent-settings); [data-model.md §7.4](../../architecture/data-model.md#74-settings) |
 | Stage plan | [stage-1-identity.md](../../plans/stage-1-identity.md) |
-| Related issues | S1-T12 and S1-T11 (Localization), S3-T03 (Moderation), S3-T08 (Media), S4-T01/S4-T04/S4-T05/S4-T06/S4-T10 (Privacy), S5-T02 (AI), S6-T10 (Analytics), S6-T01 (Settings cluster) |
-| Related specifications | `docs/issues/stage-1/S1-T12-locale-resolution.md`, `docs/issues/stage-6/S6-T01-settings-cluster.md`; [issue index](../README.md) |
+| Related issues | [S1-T12](S1-T12-locale-resolution.md) and [S1-T11](S1-T11-business-registration-and-pending-admission.md) (Localization), [S3-T03](../stage-3/S3-T03-approval-request-lifecycle.md) (Moderation), [S3-T08](../stage-3/S3-T08-media-library-and-image-processing.md) (Media), [S4-T01](../stage-4/S4-T01-visitor-identity-and-owner-context.md)/S4-T04/S4-T05/S4-T06/S4-T10 (Privacy), [S5-T02](../stage-5/S5-T02-ai-provider-configuration.md) (AI), [S6-T10](../stage-6/S6-T10-consent-gated-analytics.md) (Analytics), [S6-T01](../stage-6/S6-T01-settings-cluster.md) (Settings cluster) |
+| Related specifications | [`docs/issues/stage-1/S1-T12-locale-resolution.md`](S1-T12-locale-resolution.md), [`docs/issues/stage-6/S6-T01-settings-cluster.md`](../stage-6/S6-T01-settings-cluster.md); [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | Settings conventions and register entry, as fixed by the scope freeze |
 

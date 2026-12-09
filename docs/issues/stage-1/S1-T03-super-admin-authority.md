@@ -31,16 +31,16 @@
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S1-T01, S1-T02, S1-T14 |
+| Explicit prerequisites | [S1-T01](S1-T01-user-identity.md), [S1-T02](S1-T02-roles-permissions-and-shield.md), [S1-T14](S1-T14-activity-logging-foundation.md) |
 | Own stage entry | STAGE-1-ENTRY (see [roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S1-T13, S5-T08 |
+| Directly blocked issues | [S1-T13](S1-T13-admin-user-and-role-management.md), [S5-T08](../stage-5/S5-T08-admin-mcp-server.md) |
 | Direct Class B decisions | OQ-45 (component: the activity events for super-admin grant and revoke) |
 | Resolution points | OQ-45: "Ready: S1-T14 (first affected). If registration requires an activity event, the optional edge S1-T11 → S1-T14 applies" — this issue consumes the catalog entries for its own events and needs them at its own Ready |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-15 is owned by S1-T14 (activity-log privacy); this issue's entries must satisfy it |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | S1-T01, S1-T02 and S1-T14 accepted and integrated; confirmed at intake |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated (including S1-T14's OQ-51 and OQ-20a own-log retention) |
 
@@ -180,7 +180,7 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | Accessibility | no | No user interface |
 | Dependency acceptance | no | No package is added |
 | Filament Blueprint | not required | No Filament resource, page, schema, table or action |
-| Security audit | required | High-risk authorization change: audit the `Gate::before` hook, the command and the absence of any UI/API/MCP write path across the three panels after implementation; P-D25 applies if the audit cannot run. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
+| Security audit | required | High-risk authorization change: audit the `Gate::before` hook, the command and the absence of any UI/API/MCP write path across the three panels after implementation; P-D25 applies if the audit cannot run. Run as the last step of the implementation run (P-D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
 Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
@@ -234,8 +234,8 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [identity-and-authorization.md §4.4](../../architecture/identity-and-authorization.md#44-super-admin-authority); [ai-search-and-mcp.md](../../architecture/ai-search-and-mcp.md) (MCP never exposes the flag) |
 | Stage plan | [stage-1-identity.md](../../plans/stage-1-identity.md) |
-| Related issues | S1-T01, S1-T02, S1-T14 (prerequisites); S1-T13, S5-T08 (dependents); S1-T06 (default admin, no super admin); S7-T05 (release grant) |
-| Related specifications | `docs/issues/stage-1/S1-T14-activity-logging-foundation.md`; `docs/issues/stage-1/S1-T13-admin-user-and-role-management.md`; [issue index](../README.md) |
+| Related issues | [S1-T01](S1-T01-user-identity.md), [S1-T02](S1-T02-roles-permissions-and-shield.md), [S1-T14](S1-T14-activity-logging-foundation.md) (prerequisites); [S1-T13](S1-T13-admin-user-and-role-management.md), [S5-T08](../stage-5/S5-T08-admin-mcp-server.md) (dependents); [S1-T06](S1-T06-core-authentication-and-abuse-protection.md) (default admin, no super admin); [S7-T05](../stage-7/S7-T05-release-bootstrap-and-runbook-finalization.md) (release grant) |
+| Related specifications | [`docs/issues/stage-1/S1-T14-activity-logging-foundation.md`](S1-T14-activity-logging-foundation.md); [`docs/issues/stage-1/S1-T13-admin-user-and-role-management.md`](S1-T13-admin-user-and-role-management.md); [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | Operator procedure location fixed by the scope freeze |
 

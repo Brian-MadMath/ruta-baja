@@ -31,16 +31,16 @@
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S1-T16, S1-T05, S0-T05 |
+| Explicit prerequisites | [S1-T16](../stage-1/S1-T16-domain-value-types-and-model-conventions.md), [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md), [S0-T05](../stage-0/S0-T05-filament-and-frontend-toolchain.md) |
 | Own stage entry | STAGE-2-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S2-T03, S2-T04, S2-T05, S2-T06, S2-T07 |
+| Directly blocked issues | [S2-T03](S2-T03-category-taxonomies.md), [S2-T04](S2-T04-tag-dictionary.md), [S2-T05](S2-T05-accessibility-feature-catalog.md), [S2-T06](S2-T06-catalog-content-foundation.md), [S2-T07](S2-T07-business-profiles.md) |
 | Direct Class B decisions | None in the register |
 | Resolution points | Not applicable — no direct decision |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-18 (translatable tabs on Filament 5); VER-11 (manual accessibility of the three fields); VER-01 and VER-02 (acceptance and upstream migration review of `abdulmajeed-jamaan/filament-translatable-tabs` and `eduardoribeirodev/filament-leaflet`) |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | S0-T05 (Filament and frontend build), S1-T05 (shared builders and base resources) and S1-T16 (translatable foundation, point type, coordinate validation) must be accepted and integrated in the authorized base; to be confirmed at intake |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -190,7 +190,7 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | Other manual verification | yes | VER-11 keyboard, screen-reader, reflow and typed-coordinate checks (AC-03, AC-07) |
 | Accessibility | yes | VER-11 on the three fields; package defaults are not relied on |
 | Dependency acceptance | yes | Both field packages; VER-18 (AC-01) |
-| Filament Blueprint | not required | The issue creates reusable Filament schema components that every catalog resource composes; read-only Blueprint planning after the scope freeze, or an explicitly approved alternative under P-D25 if Blueprint cannot run. Under D49 this is not large UI work: the Blueprint guidelines apply during implementation and no separate Blueprint prompt runs |
+| Filament Blueprint | not required | The issue creates reusable Filament schema components that every catalog resource composes; read-only Blueprint planning after the scope freeze, or an explicitly approved alternative under P-D25 if Blueprint cannot run. Under P-D49 this is not large UI work: the Blueprint guidelines apply during implementation and no separate Blueprint prompt runs |
 | Security audit | not required | Standard tier; no authorization, panel access or tenancy surface. XSS protection is proved by AC-05 and AC-06, not by an audit label |
 
 Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
@@ -247,7 +247,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [localization-geography-and-accessibility.md §3](../../architecture/localization-geography-and-accessibility.md#3-localization), [§4.2](../../architecture/localization-geography-and-accessibility.md#42-geographic-storage-and-validation), [§7](../../architecture/localization-geography-and-accessibility.md#7-accessible-interfaces-wcag-22-aa-target); [filament-panels-and-resources.md](../../architecture/filament-panels-and-resources.md#5-shared-builders) |
 | Stage plan | [stage-2-catalog.md](../../plans/stage-2-catalog.md) |
-| Related issues | S0-T05, S1-T05, S1-T16 (prerequisites); S2-T03, S2-T04, S2-T05, S2-T06, S2-T07 (dependents); S2-T08…S2-T11 (later field consumers); S3-T05, S3-T06 (Spanish-at-publication) |
+| Related issues | [S0-T05](../stage-0/S0-T05-filament-and-frontend-toolchain.md), [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md), [S1-T16](../stage-1/S1-T16-domain-value-types-and-model-conventions.md) (prerequisites); [S2-T03](S2-T03-category-taxonomies.md), [S2-T04](S2-T04-tag-dictionary.md), [S2-T05](S2-T05-accessibility-feature-catalog.md), [S2-T06](S2-T06-catalog-content-foundation.md), [S2-T07](S2-T07-business-profiles.md) (dependents); [S2-T08](S2-T08-places.md)…[S2-T11](S2-T11-offers.md) (later field consumers); [S3-T05](../stage-3/S3-T05-content-submission-and-first-publication.md), [S3-T06](../stage-3/S3-T06-published-content-updates-and-instant-edits.md) (Spanish-at-publication) |
 | Related specifications | [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md); [S1-T16](../stage-1/S1-T16-domain-value-types-and-model-conventions.md); [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | Compatibility register entries; recorded link protocols and tile source, as fixed by the scope freeze |

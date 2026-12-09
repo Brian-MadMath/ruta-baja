@@ -31,16 +31,16 @@
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S2-T03, S2-T04, S2-T05, S2-T06, S2-T07 |
+| Explicit prerequisites | [S2-T03](S2-T03-category-taxonomies.md), [S2-T04](S2-T04-tag-dictionary.md), [S2-T05](S2-T05-accessibility-feature-catalog.md), [S2-T06](S2-T06-catalog-content-foundation.md), [S2-T07](S2-T07-business-profiles.md) |
 | Own stage entry | STAGE-2-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S2-T09, S2-T10, S2-T11, S3-T05, S3-T07, S3-T08, S3-T12, S4-T02, S4-T03, S5-T08 |
-| Direct Class B decisions | OQ-11a, OQ-40, OQ-55a, OQ-55d, OQ-55h (approved pending Batch 6 register integration) |
-| Resolution points | OQ-11a: "Ready: S2-T06 (first affected)". OQ-40: "Ready: S1-T11 for business categories; each other taxonomy by its first consumer" — this issue is the first consumer of place categories. OQ-55a: "Before **any** affected table-owning issue becomes Ready". OQ-55d: "Ready: S1-T17" OQ-55h: "Before the first affected schema-owning issue becomes Ready" (approved pending Batch 6 register integration); this issue consumes the answer decided before the first affected owner and never selects its own strategy |
+| Directly blocked issues | [S2-T09](S2-T09-experiences.md), [S2-T10](S2-T10-events-and-occurrences.md), [S2-T11](S2-T11-offers.md), [S3-T05](../stage-3/S3-T05-content-submission-and-first-publication.md), [S3-T07](../stage-3/S3-T07-published-catalog-eligibility.md), [S3-T08](../stage-3/S3-T08-media-library-and-image-processing.md), [S3-T12](../stage-3/S3-T12-internal-admin-notes.md), [S4-T02](../stage-4/S4-T02-trips-days-and-items.md), [S4-T03](../stage-4/S4-T03-saved-items.md), [S5-T08](../stage-5/S5-T08-admin-mcp-server.md) |
+| Direct Class B decisions | OQ-11a, OQ-40, OQ-55a, OQ-55d, OQ-55h |
+| Resolution points | OQ-11a: "Ready: S2-T06 (first affected)". OQ-40: "Ready: S1-T11 for business categories; each other taxonomy by its first consumer" — this issue is the first consumer of place categories. OQ-55a: "Before **any** affected table-owning issue becomes Ready". OQ-55d: "Ready: S1-T17" OQ-55h: "Before the first affected schema-owning issue becomes Ready"; this issue consumes the answer decided before the first affected owner and never selects its own strategy |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-11 (manual accessibility of both Places resources, including typed coordinate entry) |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | S2-T03 (place categories), S2-T04 (tag dictionary), S2-T05 (accessibility catalog and featurables), S2-T06 (shared content conventions and `content_version` behaviour) and S2-T07 (business profiles) accepted and integrated, together with their own prerequisites (S1-T05 base resources, S1-T17 businesses, S2-T01 geography and schedule contracts, S2-T02 map and translatable fields); to be confirmed at intake |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -51,7 +51,7 @@
 | OQ-11a | Availability is on the instant-edit allowlist (L186) | The `availability_status` value set decided at S2-T06, consumed for `places.availability_status` (NOT NULL) | The S2-T06 decision reference; the `places` CHECK matching it | No value set is invented; the column is not created with guessed values |
 | OQ-40 | No invented seed values; factories support isolated tests but do not establish production data | The data source for initial **place categories** is decided for S2-T03, a prerequisite of this issue; this issue consumes that decision for readiness | Recorded decision; for real activation, approved active place-category data loaded by the approved route | Tests use factories only; no production place category is invented or seeded |
 | OQ-55a | Unique, immutable public ULID | Physical representation of `places.public_id` | Recorded decision; migration and uniqueness test | No storage type chosen here |
-| OQ-55h (approved pending Batch 6 register integration) | Source-defined `bigint` identifiers preserved; internal `id` distinct from the public ULID (OQ-55a); no rule imposed on upstream package migrations without package verification | The application-owned `bigint` identity-generation strategy (`GENERATED ALWAYS` versus `GENERATED BY DEFAULT`) for the `id` columns of the tables this issue creates | The recorded decision; migrations and tests showing the decided strategy on each created table | The issue cannot become Ready before the decision; no strategy is chosen here |
+| OQ-55h | Source-defined `bigint` identifiers preserved; internal `id` distinct from the public ULID (OQ-55a); no rule imposed on upstream package migrations without package verification | The application-owned `bigint` identity-generation strategy (`GENERATED ALWAYS` versus `GENERATED BY DEFAULT`) for the `id` columns of the tables this issue creates | The recorded decision; migrations and tests showing the decided strategy on each created table | The issue cannot become Ready before the decision; no strategy is chosen here |
 | OQ-55d | Optional altitude | Representation of `places.elevation_m`, decided at S1-T17 and consumed here | The S1-T17 decision reference; column matching it | Column stays nullable; no representation chosen here |
 
 A documented dependency is not a satisfied dependency.
@@ -214,8 +214,8 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | Other manual verification | yes | Accessibility checks (AC-15) |
 | Accessibility | yes | VER-11 on both resources (AC-15) |
 | Dependency acceptance | no | No new package; opening-hours and map packages are accepted by S2-T01 and S2-T02 |
-| Filament Blueprint | required | Two substantive resources with forms, tables, stats and relation surfaces; read-only Blueprint planning after the scope freeze, or the P-D25 explicitly approved alternative if Blueprint cannot run. Large UI work under D49: a separate read-only Blueprint prompt |
-| Security audit | required | High-risk ownership boundary: Admin and Business Places resources, the `Place` policy, `BusinessContext` scoping, public-place protection and every direct-route and Livewire path. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
+| Filament Blueprint | required | Two substantive resources with forms, tables, stats and relation surfaces; read-only Blueprint planning after the scope freeze, or the P-D25 explicitly approved alternative if Blueprint cannot run. Large UI work under P-D49: a separate read-only Blueprint prompt |
+| Security audit | required | High-risk ownership boundary: Admin and Business Places resources, the `Place` policy, `BusinessContext` scoping, public-place protection and every direct-route and Livewire path. Run as the last step of the implementation run (P-D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
 Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
@@ -230,7 +230,7 @@ Not applicable — not an evaluation.
 | OQ-11a | B | Ready: S2-T06 (first affected) | Consumed; no availability values invented |
 | OQ-40 | B | Ready: S1-T11 for business categories; each other taxonomy by its first consumer | Factories only in tests; real activation needs approved place-category data |
 | OQ-55a | B | Before **any** affected table-owning issue becomes Ready | No ULID storage choice here |
-| OQ-55h (approved pending Batch 6 register integration) | B | Before the first affected schema-owning issue becomes Ready | No identity-generation strategy chosen here; the earlier approved answer is applied |
+| OQ-55h | B | Before the first affected schema-owning issue becomes Ready | No identity-generation strategy chosen here; the earlier approved answer is applied |
 | OQ-55d | B | Ready: S1-T17 | Consumed for `elevation_m` |
 | OQ-09 (related; not a blocker of this issue) | B | Ready: S3-T03 (first affected) | Admin-authored and public-place publication workflow is not built here |
 | OQ-17 (related; not a blocker of this issue) | B | Ready: S3-T07 (first affected) | Availability does not affect eligibility in this issue |
@@ -280,8 +280,8 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [data-model.md — places](../../architecture/data-model.md#places); [catalog-and-taxonomy.md](../../architecture/catalog-and-taxonomy.md); [localization-geography-and-accessibility.md](../../architecture/localization-geography-and-accessibility.md); [filament-panels-and-resources.md](../../architecture/filament-panels-and-resources.md) |
 | Stage plan | [stage-2-catalog.md](../../plans/stage-2-catalog.md) |
-| Related issues | S2-T03, S2-T04, S2-T05, S2-T06, S2-T07 (prerequisites); S2-T09, S2-T10, S2-T11 (reference places); S3-T05, S3-T07, S3-T08 (publication, eligibility, media) |
-| Related specifications | [S1-T17](../stage-1/S1-T17-business-and-category-foundation.md); [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md); `docs/issues/stage-2/S2-T06-catalog-content-foundation.md`; [issue index](../README.md) |
+| Related issues | [S2-T03](S2-T03-category-taxonomies.md), [S2-T04](S2-T04-tag-dictionary.md), [S2-T05](S2-T05-accessibility-feature-catalog.md), [S2-T06](S2-T06-catalog-content-foundation.md), [S2-T07](S2-T07-business-profiles.md) (prerequisites); [S2-T09](S2-T09-experiences.md), [S2-T10](S2-T10-events-and-occurrences.md), [S2-T11](S2-T11-offers.md) (reference places); [S3-T05](../stage-3/S3-T05-content-submission-and-first-publication.md), [S3-T07](../stage-3/S3-T07-published-catalog-eligibility.md), [S3-T08](../stage-3/S3-T08-media-library-and-image-processing.md) (publication, eligibility, media) |
+| Related specifications | [S1-T17](../stage-1/S1-T17-business-and-category-foundation.md); [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md); [`docs/issues/stage-2/S2-T06-catalog-content-foundation.md`](S2-T06-catalog-content-foundation.md); [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None expected; as fixed by the scope freeze |
 

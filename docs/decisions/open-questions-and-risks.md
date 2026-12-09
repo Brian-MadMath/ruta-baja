@@ -14,7 +14,7 @@ For each open question it records the source evidence, the approved invariant th
 
 ## 2. Source authority and conventions
 
-Authority: [SPEC][spec] v1.2; approved PRE-003 decisions P-D1…P-D32 and amendments A-01…A-08, including the approved register entries (P-D30); the accepted architecture documents; [TPL][tpl] §6 and §7.1 for readiness semantics.
+Authority: [SPEC][spec] v1.2; approved PRE-003 decisions (P-D1…P-D55 except the pending P-D52 and P-D53) and amendments A-01…A-08, including the approved register entries (P-D30), the OQ-60 scope (P-D34) and the P-D43 additions and refinements; the accepted architecture documents; [TPL][tpl] §6 and §7.1 for readiness semantics.
 
 ### 2.1 Classes
 
@@ -36,7 +36,7 @@ The approved graph (94 issues, 388 explicit edges) is the reference for inherita
 
 ### 2.3 Parent identifiers
 
-**OQ-44b** and **OQ-55** are parent references. They group the actionable entries OQ-44b-LOC…OQ-44b-GEN and OQ-55a…OQ-55g and are not additional independent decisions or readiness blockers.
+**OQ-44b** and **OQ-55** are parent references. They group the actionable entries OQ-44b-LOC…OQ-44b-GEN and OQ-55a…OQ-55h and are not additional independent decisions or readiness blockers.
 
 ### 2.4 Document keys
 
@@ -74,7 +74,7 @@ Every entry below has status **Open — unresolved**. Proposals previously discu
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | OQ-01 | PostgreSQL version and confirmation of required features (PostGIS, pgvector, unaccent, `NULLS NOT DISTINCT`) | SPEC L30, L216, L266, L386 | PostgreSQL only; required extensions; NULLS NOT DISTINCT buckets | OVR, INF, ENV, DEP | S0-T03 | B | Ready: S0-T03 | VER-03, VER-13 | Open |
 | OQ-02 | Redis version and PHP client | SPEC L30, L293 | Redis for cache, queues, sessions, permission cache with separated databases and prefixes | INF, ENV, DEP | S0-T04 | B | Ready: S0-T04 | VER-04, VER-16 | Open |
-| OQ-03 | CI platform | SPEC L386; TPL C7 | Automated CI runs on PHP 8.3 with SQLite in-memory and in-process drivers and never contacts PostgreSQL or Redis; PostgreSQL and Redis behaviour stays an operator manual check (D49, which supersedes the historical "isolated PostgreSQL and Redis; never SQLite" invariant). The platform and workflow remain unresolved | OVR, TST | S0-T08 | B | Ready: S0-T08 | VER-04 | Open |
+| OQ-03 | CI platform | SPEC L386; TPL C7 | Automated CI runs on PHP 8.3 with SQLite in-memory and in-process drivers and never contacts PostgreSQL or Redis; PostgreSQL and Redis behaviour stays an operator manual check (P-D49, which supersedes the historical "isolated PostgreSQL and Redis; never SQLite" invariant). The platform and workflow remain unresolved | OVR, TST | S0-T08 | B | Ready: S0-T08 | VER-04 | Open |
 | OQ-04 | Blueprint licensing and the installed Boost guideline/contract strategy | TPL PROJECT SETTINGS, C5, C14; P-D25 | Blueprint is expected tooling; licensing never blocks unrelated resolution or CI; mandatory verification is never silently waived; an alternative needs an explicit gate decision before affected acceptance | INF, DEP, TST | S0-T07 | B | Ready: S0-T07. Alternative verification: decided before acceptance of any issue whose scope freeze requires Blueprint | RISK-02 | Open |
 | OQ-05a | Mail-log package | SPEC L376, L297 | Mail logs keep metadata, not sensitive bodies | INF, DM, QSM | S6-T06 | B | Ready: S6-T06 | OQ-42 | Open |
 | OQ-05b | Magic-link / passwordless package | SPEC L376, L111 | Tokens hashed, short-lived, single-use, purpose-bound; none in outbox payloads | IDN, DM | S1-T09 | B | Ready: S1-T09 | OQ-42 | Open |
@@ -120,6 +120,7 @@ Every entry below has status **Open — unresolved**. Proposals previously discu
 | OQ-40 | Initial taxonomy and accessibility-feature data source | A-08; CAT §4.9 | S1-T11 is the first real business-category consumer; factories support isolated tests but do not establish production data; no invented seed values; not all deferred to Stage 7 | CAT, DM, DPL | S1-T11, S2-T03, S2-T05, S2-T08, S2-T09, S2-T10, S2-T11, S7-T05 | B | Ready: S1-T11 for business categories; each other taxonomy by its first consumer | — | Open |
 | OQ-47 | What a pending business may edit before approval | SPEC L77, L109 | Pending businesses reach only application, profile and submission screens | IDN, MOD, FIL | S1-T11, S2-T07, S3-T04 | B | Ready: S1-T11 (first affected) | OQ-39 | Open |
 | OQ-54 | Exact representation and normalization of non-user locale columns | SPEC L42, L105, L272, L279 | Content languages es/en/fr; embeddings per published content locale; no single storage domain preselected | DM, LOC, AI | S4-T02, S4-T05, S5-T01, S5-T05, S5-T07 | B | Ready: S4-T02 (first affected schema owner) | OQ-60 | Open |
+| OQ-63 | Tag active-state representation and in-use deletion (P-D43): whether and how the selected package represents active and inactive tags; how permitted selection excludes disallowed or inactive tags; what happens when an administrator deletes an in-use tag; whether package extensions or schema changes are needed | SPEC L156; S2-T04 intake findings | Authorized administrator tag management; businesses select only existing permitted tags; server-side validation of forged identifiers and invalid types; source tag-type boundaries; sensitive preferences never stored as lifestyle tags; no accidental deletion of catalog content; no unapproved tag column, pivot or competing dictionary, and no unapproved seeding; package discovery and upstream migration inspection at intake | CAT, DM | S2-T04 | B | Before S2-T04 becomes Ready for the affected implementation | VER-02 | Open |
 
 ### 3.4 Moderation, media and eligibility
 
@@ -130,14 +131,16 @@ Every entry below has status **Open — unresolved**. Proposals previously discu
 | OQ-13 | Avatar storage and moderation; generated-avatar precedence | SPEC L120, L197, L310 | Own avatar only; generated avatars from a non-identifying seed, never the email | MED, DM | S3-T08, S4-T07, S6-T19 | B | Storage and moderation: Ready: S3-T08 (first affected). Generated-avatar precedence is an **outcome** of the S6-T12 evaluation (which it does not block) and gates only S6-T19, if activated | OQ-29 | Open |
 | OQ-14a | Bunny private-zone and region availability; conditional additional S3 disk | SPEC L34, L358–359; P-D19 | The S3-compatible adapter is not an approved Bunny replacement; a material storage substitution needs separate approval | MED, INF, DEP | S3-T09 | B | Ready: S3-T09; may require a separately approved scope change (no graph edge) | VER-12 | Open |
 | OQ-14b | Secure media-promotion protocol and concurrency protection | SPEC L73, L202; A-04; B1-F05 | Private staging; shared subject/media concurrency protection; atomic approved references; external processing outside DB transactions; compensation; no direct-URL exposure; no eligibility before media safety | MED, MOD | S3-T05, S3-T06, S3-T09, S3-T13 | B | Ready: S3-T09 (first affected) | VER-12, OQ-52 | Open |
-| OQ-17 | `PublishedCatalog` date and availability eligibility rules | SPEC L79 | One eligibility projection for every public reader | MOD, OVR | S3-T05, S3-T07 | B | Ready: S3-T07 (first affected) | OQ-11a | Open |
+| OQ-17 | `PublishedCatalog` date and availability eligibility rules, and (refinement P-D43) related-record eligibility: a related catalog record that was valid when referenced and later becomes ineligible, as distinct from an invalid cross-owner reference at creation or update, from the parent record's own eligibility and from exposure of the now-ineligible related record | SPEC L79, L144 | One eligibility projection for every public reader; invalid cross-owner references refused at creation or update; no data of an ineligible related record is exposed; no temporary ownership or public-eligibility bypass; the parent record's behaviour stays unresolved until decided | MOD, OVR, CAT | S3-T05, S3-T07 | B | Ready: S3-T07 (first affected) | OQ-11a | Open |
 | OQ-21 | Business-account closure lifecycle | A-07 | Not invented under traveler erasure; distinct from admission, rejection and suspension | MOD, PRV | S3-T04, S4-T11 | B | Resolved or explicitly deferred before S3-T04 becomes Ready | — | Open |
 | OQ-25b | Eligibility-safe caching and invalidation mechanism | SPEC L184, L272, L295; B1-F08 | Stale cached results never bypass suspension, unpublication or access restrictions | MOD, AI, INF | S3-T04, S3-T07, S3-T13, S6-T02, S7-T01, S7-T02, S7-T04 | B | Before the affected eligibility or caching contract is implemented: Ready: S3-T07 (first affected); S7 issues verify | OQ-25, OQ-43 | Open |
 | OQ-37 | When the `business_signup` request is created (registration or application submission) | SPEC L170 | No temporary admission table or competing mechanism | MOD, IDN, DM | S1-T11, S1-T18, S3-T04 | B | Ready: S1-T18 (first affected) | — | Open |
 | OQ-43 | Outbox status lifecycle, unregistered and late consumers, retention, deduplication, and mapping of reinstatement, profile, taxonomy, accessibility and AI-approved-note changes onto source events | SPEC L297; A-01; A-07; B1-F08 | Only the five source event names; events never silently discarded; at-least-once processing, never exactly-once external delivery | INF, AI, MOD, QSM | S1-T19, S3-T04, S3-T05, S3-T06, S3-T12, S3-T13, S5-T03, S5-T05, S6-T02, S6-T04, S6-T05, S6-T06 | B | Lifecycle: Ready: S1-T19. Each mapping: Ready of its producer or consumer | OQ-11h, OQ-42 | Open |
-| OQ-52 | Approval payload schemas, field allowlists, and media association for payload-less requests | SPEC L170, L190; B1-F05 | Payload is update-only; no payload use invented for sign-up or first publication | MOD, MED, DM | S1-T18, S3-T03, S3-T05, S3-T06, S3-T09, S3-T10 | B | Ready: S1-T18 where schema-dependent; otherwise S3-T03 (first affected) | OQ-14b | Open |
+| OQ-52 | Approval payload and association decisions, in five independently timed components (refinement P-D43): (1) initial `approval_requests` schema and permitted `schema_version` representation; (2) update payload schema, allowlists and validation; (3) staged relation changes for update requests; (4) permitted media associations for payload-less sign-up and first-publication requests; (5) validation and application of approved media references | SPEC L170, L190; B1-F05 | Payload is update-only; no payload use invented for sign-up or first publication; S1-T18 selects no later association algorithm; S3-T10 owns staged relation changes; no added issue or dependency edge | MOD, MED, DM | S1-T18, S3-T03, S3-T05, S3-T06, S3-T09, S3-T10 | B | Each component before its own first affected implementation: component 1 Ready: S1-T18; component 2 Ready: S3-T03; component 3 Ready: S3-T10; components 4 and 5 Ready of their first consumer (S3-T09 may consume them before S3-T03 executes) | OQ-14b | Open |
 | OQ-56 | Moderated-update concurrency versus concurrent availability-only instant edits | SPEC L168, L180, L186, L398; B1-F01 | Stale versions rejected; newer edits never silently overwritten; approval never overwrites instant-edited availability; no stale-version merge or extra version field authorized | MOD, DM, OVR | S2-T06, S3-T03, S3-T05, S3-T06, S3-T13 | B | Before the first affected issue establishes versioning behaviour: Ready: S2-T06. Stage 7 release verification consumes the approved decision; it does not reopen it | Stage 7 functional verification | Open |
 | OQ-59 | Reapplication and resubmission after rejection | SPEC L168, L95; B1-F02 | Rejection-by-kind contract; no direct rejected-to-approved transition | MOD | S3-T04, S3-T05 | B | Ready: S3-T04 (first affected) | — | Open |
+| OQ-61 | Restore and republication workflow (P-D42, P-D43): whether republication reuses `publish` (a candidate only); how a restore action relates to an approval request; the action sequence; state and authorization guards; rejection semantics for previously published archived content; concurrency and open-request handling; request and payload constraints | SPEC L168, L170, L206; MOD §5.6 | The three request kinds (`business_signup`, `publish`, `update`) and every approval safeguard preserved; no fourth kind or additional approval mechanism; self-review absolute; auditing and outbox behaviour; immediate database-backed eligibility; media and related-record safeguards; restoration alone never bypasses publication approval; first-publication rejection semantics not assumed. A schema amendment, if the decision needs one, is assessed before the affected schema owner (S1-T18 where applicable) | MOD | S3-T03, S3-T13 | B | Before S3-T03's affected lifecycle and handler decisions and before S3-T13 implementation; unrelated S3-T03 behaviour does not wait on it | OQ-56, OQ-20b | Open |
+| OQ-62 | Approval-request supersession (P-D43): when a newer request supersedes an existing one; which actor or system process may trigger it; which states are affected; atomicity and concurrency; interaction with the one-open-request uniqueness constraint; required audit evidence | MOD state table (supersession assigned to S3-T03) | Source states and the one-open-request-per-(approvable, kind) constraint preserved; supersession is distinct from stale `base_version` rejection, explicit withdrawal, rejection, resubmission after withdrawal, and reapplication or resubmission after rejection; not every newer request supersedes; OQ-56 stale handling is not a complete answer | MOD | S3-T03 | B | Before S3-T03 becomes Ready for the affected lifecycle behaviour | OQ-56 | Open |
 
 ### 3.5 Travel, privacy and lifecycle
 
@@ -192,7 +195,7 @@ OQ-44b is the parent of the seven class entries; settings keys are introduced by
 
 ### 3.8 Physical database representations
 
-OQ-55 is the parent of these entries ([DM §3.6](../architecture/data-model.md#36-unresolved-physical-representations-oq-55)). Explicit source types are not reopened.
+OQ-55 is the parent of these entries (OQ-55a…OQ-55h) ([DM §3.6](../architecture/data-model.md#36-unresolved-physical-representations-oq-55)). Explicit source types are not reopened.
 
 | ID | Subject — exact unresolved choice | Source evidence | Invariant to preserve | Docs | Direct issues | Class | Resolution point / blocking condition | Related | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -203,21 +206,31 @@ OQ-55 is the parent of these entries ([DM §3.6](../architecture/data-model.md#3
 | OQ-55e | Discount-value representation | SPEC L146 | Discount and amount agree | DM | S2-T11 | B | Ready: S2-T11 (with OQ-11c) | OQ-11c | Open |
 | OQ-55f | Policy-version representation | SPEC L238 | Recorded with each consent decision | DM, PRV | S4-T06 | B | Ready: S4-T06 | — | Open |
 | OQ-55g | Trip-item civil-time representation | SPEC L224 | Local times interpreted with an IANA timezone | DM, TRV | S4-T02 | B | Ready: S4-T02 | — | Open |
+| OQ-55h | Application-owned `bigint` identity generation: `GENERATED ALWAYS` versus `GENERATED BY DEFAULT` (P-D43) | SPEC L105 (`bigint` identity `id`); DM §4.1 (all 31 application-owned tables) | Source-defined `bigint` identifiers preserved; internal `id` distinct from the public ULID (OQ-55a, decided separately); explicit source types not reopened; package-owned migrations not changed without package verification; coordinated with OQ-53 for any kept skeleton migration; later owners apply the recorded answer; each owner verifies its identity columns manually on PostgreSQL; no dependency on S1-T16 | DM | S1-T01, S1-T17, S1-T18, S1-T19, S2-T03, S2-T05, S2-T08, S2-T09, S2-T10, S2-T11, S4-T01, S4-T02, S4-T03, S4-T05, S4-T06, S4-T07, S4-T08, S4-T10, S5-T01, S5-T05, S5-T07 | B | Before the first affected schema-owning issue becomes Ready | OQ-53, OQ-55a | Open |
 
 ### 3.9 Inventory
 
 | Count | Value |
 | --- | --- |
-| Actionable open questions | 92 |
+| Actionable open questions | 96 |
 | Parent references | 2 (OQ-44b, OQ-55) |
 | Class A | 0 |
-| Class B | 90 |
+| Class B | 94 |
 | Class C | 2 (OQ-25, OQ-32) |
 | Class D | 0 open questions (risks are tracked in §6) |
 
 Identifiers OQ-11d and OQ-11i do not exist and are not created.
 
-No new open question was found to be necessary beyond the approved entries.
+OQ-55h, OQ-61, OQ-62 and OQ-63 were added and OQ-17 and OQ-52 refined under P-D43 ([decision-traceability.md §8.13](decision-traceability.md#813-p-d43-and-p-d44--register-additions-refinements-and-ownership-clarifications)); OQ-60's scope follows P-D34. No other open question was added.
+
+### 3.10 Pending operator decisions (not numbered questions)
+
+These gate-intake decisions are recorded in [decision-traceability.md §7.3](decision-traceability.md#73-pending-operator-decisions). They are **not** numbered open questions, are not counted above, and are not approved. Each blocks readiness only of the behaviour named.
+
+| ID | Pending decision | Readiness boundary | Status |
+| --- | --- | --- | --- |
+| P-D52 | Credential lifecycle during reversible voluntary account closure (passkey and OAuth identity retention or removal, and what cancellation restores) | S4-T11 FR-04 behaviour | Pending |
+| P-D53 | Ownership of the Widgets aggregate-usage relation | The issue that implements the relation (S5-T07 FR-08 until assigned) | Pending |
 
 ## 4. Issue-to-question index (direct blockers)
 
@@ -231,7 +244,7 @@ Generated from the register tables above; it lists only **direct** dependence. A
 | S0-T04 | OQ-02, OQ-31, OQ-53 |
 | S0-T07 | OQ-04 |
 | S0-T08 | OQ-03 |
-| S1-T01 | OQ-53, OQ-55a |
+| S1-T01 | OQ-53, OQ-55a, OQ-55h |
 | S1-T03 | OQ-45 |
 | S1-T06 | OQ-32 *(C, acceptance only)*, OQ-38, OQ-53, OQ-36, OQ-46, OQ-42 |
 | S1-T07 | OQ-38, OQ-07 |
@@ -243,20 +256,21 @@ Generated from the register tables above; it lists only **direct** dependence. A
 | S1-T13 | OQ-36, OQ-45, OQ-46, OQ-50 |
 | S1-T14 | OQ-45, OQ-51, OQ-20a |
 | S1-T16 | OQ-06 |
-| S1-T17 | OQ-08, OQ-11j, OQ-39, OQ-55a, OQ-55c, OQ-55d |
-| S1-T18 | OQ-37, OQ-52, OQ-55a |
-| S1-T19 | OQ-43, OQ-11h, OQ-55a, OQ-55c |
+| S1-T17 | OQ-08, OQ-11j, OQ-39, OQ-55a, OQ-55c, OQ-55d, OQ-55h |
+| S1-T18 | OQ-37, OQ-52, OQ-55a, OQ-55h |
+| S1-T19 | OQ-43, OQ-11h, OQ-55a, OQ-55c, OQ-55h |
 | S2-T01 | OQ-55b |
-| S2-T03 | OQ-11j, OQ-40, OQ-55a, OQ-55c |
-| S2-T05 | OQ-40, OQ-55a, OQ-55c |
+| S2-T03 | OQ-11j, OQ-40, OQ-55a, OQ-55c, OQ-55h |
+| S2-T04 | OQ-63 |
+| S2-T05 | OQ-40, OQ-55a, OQ-55c, OQ-55h |
 | S2-T06 | OQ-11a, OQ-56, OQ-55a |
 | S2-T07 | OQ-08, OQ-47 |
-| S2-T08 | OQ-11a, OQ-40, OQ-55a, OQ-55d |
-| S2-T09 | OQ-11a, OQ-11b, OQ-40, OQ-55a, OQ-55b, OQ-55c, OQ-55d |
-| S2-T10 | OQ-11a, OQ-12, OQ-40, OQ-55a, OQ-55b, OQ-55d |
-| S2-T11 | OQ-11a, OQ-11c, OQ-40, OQ-55a, OQ-55b, OQ-55e |
+| S2-T08 | OQ-11a, OQ-40, OQ-55a, OQ-55d, OQ-55h |
+| S2-T09 | OQ-11a, OQ-11b, OQ-40, OQ-55a, OQ-55b, OQ-55c, OQ-55d, OQ-55h |
+| S2-T10 | OQ-11a, OQ-12, OQ-40, OQ-55a, OQ-55b, OQ-55d, OQ-55h |
+| S2-T11 | OQ-11a, OQ-11c, OQ-40, OQ-55a, OQ-55b, OQ-55e, OQ-55h |
 | S3-T02 | OQ-20a |
-| S3-T03 | OQ-09, OQ-52, OQ-56, OQ-44b-MOD |
+| S3-T03 | OQ-09, OQ-52, OQ-56, OQ-61, OQ-62, OQ-44b-MOD |
 | S3-T04 | OQ-45, OQ-46, OQ-08, OQ-47, OQ-21, OQ-25b, OQ-37, OQ-43, OQ-59 |
 | S3-T05 | OQ-09, OQ-14b, OQ-17, OQ-43, OQ-52, OQ-56, OQ-59 |
 | S3-T06 | OQ-11a, OQ-14b, OQ-43, OQ-52, OQ-56 |
@@ -265,25 +279,25 @@ Generated from the register tables above; it lists only **direct** dependence. A
 | S3-T09 | OQ-14a, OQ-14b, OQ-52 |
 | S3-T10 | OQ-52 |
 | S3-T12 | OQ-43 |
-| S3-T13 | OQ-10, OQ-14b, OQ-25b, OQ-43, OQ-56, OQ-20b |
-| S4-T01 | OQ-50, OQ-44b-PRV, OQ-55a |
-| S4-T02 | OQ-50, OQ-54, OQ-55a, OQ-55b, OQ-55c, OQ-55g |
-| S4-T03 | OQ-50, OQ-55a |
+| S3-T13 | OQ-10, OQ-14b, OQ-25b, OQ-43, OQ-56, OQ-61, OQ-20b |
+| S4-T01 | OQ-50, OQ-44b-PRV, OQ-55a, OQ-55h |
+| S4-T02 | OQ-50, OQ-54, OQ-55a, OQ-55b, OQ-55c, OQ-55g, OQ-55h |
+| S4-T03 | OQ-50, OQ-55a, OQ-55h |
 | S4-T04 | OQ-44b-PRV |
-| S4-T05 | OQ-50, OQ-54, OQ-57, OQ-44b-PRV, OQ-55a, OQ-55c |
-| S4-T06 | OQ-44b-PRV, OQ-55f |
-| S4-T07 | OQ-13, OQ-11e, OQ-11f, OQ-19, OQ-55b, OQ-55c |
-| S4-T08 | OQ-23 |
+| S4-T05 | OQ-50, OQ-54, OQ-57, OQ-44b-PRV, OQ-55a, OQ-55c, OQ-55h |
+| S4-T06 | OQ-44b-PRV, OQ-55f, OQ-55h |
+| S4-T07 | OQ-13, OQ-11e, OQ-11f, OQ-19, OQ-55b, OQ-55c, OQ-55h |
+| S4-T08 | OQ-23, OQ-55h |
 | S4-T09 | OQ-22, OQ-24, OQ-24b |
-| S4-T10 | OQ-11k, OQ-20c, OQ-22, OQ-58, OQ-57, OQ-44b-PRV, OQ-55a |
+| S4-T10 | OQ-11k, OQ-20c, OQ-22, OQ-58, OQ-57, OQ-44b-PRV, OQ-55a, OQ-55h |
 | S4-T11 | OQ-46, OQ-51, OQ-21, OQ-20d, OQ-41 |
 | S4-T12 | OQ-20b, OQ-41 |
-| S5-T01 | OQ-54, OQ-49, OQ-55a, OQ-55c |
+| S5-T01 | OQ-54, OQ-49, OQ-55a, OQ-55c, OQ-55h |
 | S5-T02 | OQ-33, OQ-57, OQ-44b-AI |
 | S5-T03 | OQ-43 |
 | S5-T04 | OQ-16 |
-| S5-T05 | OQ-54, OQ-43, OQ-15, OQ-33, OQ-57, OQ-55c |
-| S5-T07 | OQ-54, OQ-11g, OQ-60 |
+| S5-T05 | OQ-54, OQ-43, OQ-15, OQ-33, OQ-57, OQ-55c, OQ-55h |
+| S5-T07 | OQ-54, OQ-11g, OQ-60, OQ-55h |
 | S5-T08 | OQ-18 |
 | S6-T01 | OQ-57, OQ-44a, OQ-44b-GEN |
 | S6-T02 | OQ-25 *(C, acceptance only)*, OQ-25b, OQ-43 |
@@ -308,7 +322,7 @@ Generated from the register tables above; it lists only **direct** dependence. A
 | S7-T04 | OQ-28, OQ-25b |
 | S7-T05 | OQ-27, OQ-40 |
 
-Issues with no direct open question (13): S0-T01, S0-T05, S0-T06, S1-T02, S1-T04, S1-T05, S1-T15, S2-T02, S2-T04, S3-T11, S5-T06, S6-T18, S7-T03.
+Issues with no direct open question (12): S0-T01, S0-T05, S0-T06, S1-T02, S1-T04, S1-T05, S1-T15, S2-T02, S3-T11, S5-T06, S6-T18, S7-T03.
 <!-- issue-index:end -->
 
 ## 5. Deferred verification register
@@ -317,22 +331,22 @@ Every VER item is a deferred application or package verification. None has run. 
 
 | ID | Verification | Source requirement | Owning issues | Prerequisites | Method | Evidence required |
 | --- | --- | --- | --- | --- | --- | --- |
-| VER-01 | Composer resolution and audit | SPEC L340, L380 | S0-T01, each package-owning issue, S7-T04 | Approved target constraints; PHP 8.3 (D49; supersedes the PHP 8.4 of L380); a disposable project (L380) | `composer` resolution with stable versions; `composer why-not`; `composer audit` | Resolved versions, audit output, rejected or held packages |
+| VER-01 | Composer resolution and audit | SPEC L340, L380 | S0-T01, each package-owning issue, S7-T04 | Approved target constraints; PHP 8.3 (P-D49; supersedes the PHP 8.4 of L380); a disposable project (L380) | `composer` resolution with stable versions; `composer why-not`; `composer audit` | Resolved versions, audit output, rejected or held packages |
 | VER-02 | Actual package migration schemas | SPEC L105, L380; DM §6–§7 | Every package-owning issue | Package installed in an authorized worktree | Upstream migration review against the dictionary | Reviewed migration list and any conflicts |
-| VER-03 | PostgreSQL extension support (PostGIS, pgvector, unaccent) | SPEC L30 | S0-T03 | OQ-01 resolved; the operator's approved PostgreSQL verification environment | **manual (PostgreSQL)**: operator-run non-destructive extension and version checks after cherry-picking; agents never connect (D49) | Operator-recorded versions and extension availability |
-| VER-04 | Test and verification isolation for Redis | TPL C7; SPEC L293 | S0-T06, S0-T08, later Redis-dependent issues | OQ-02 resolved for the manual part | Automated: effective test configuration resolves cache, session and queue to in-process drivers, so no agent or CI test reaches Redis. **manual (Redis)**: the operator's verification environment is isolated from shared instances; a prefix alone is insufficient (D49) | Effective-configuration evidence; operator-recorded instance identity and isolation |
+| VER-03 | PostgreSQL extension support (PostGIS, pgvector, unaccent) | SPEC L30 | S0-T03 | OQ-01 resolved; the operator's approved PostgreSQL verification environment | **manual (PostgreSQL)**: operator-run non-destructive extension and version checks after cherry-picking; agents never connect (P-D49) | Operator-recorded versions and extension availability |
+| VER-04 | Test and verification isolation for Redis | TPL C7; SPEC L293 | S0-T06, S0-T08, later Redis-dependent issues | OQ-02 resolved for the manual part | Automated: effective test configuration resolves cache, session and queue to in-process drivers, so no agent or CI test reaches Redis. **manual (Redis)**: the operator's verification environment is isolated from shared instances; a prefix alone is insufficient (P-D49) | Effective-configuration evidence; operator-recorded instance identity and isolation |
 | VER-05 | Shield multi-panel permission keys | SPEC L124 | S1-T02 | Shield installed | Generated keys and policies across three panels | Key listing; no conflicting policies |
 | VER-06 | Livewire and Tailwind compatibility | TPL §2 Filament 5 | S0-T05 | Filament resolved | Installed versions and build | Lock versions; successful asset build |
 | VER-07 | Laravel AI SDK APIs and package migrations | SPEC L33, L234 | S5-T02, S5-T05 | Package installed; providers mocked | Installed-source API review | Confirmed APIs and migrations |
 | VER-08 | WebP output and EXIF/GPS stripping | SPEC L200 | S3-T08 | Image pipeline implemented | Automated tests on sample uploads | Output format, size and stripped metadata |
 | VER-09 | Comments package source review | SPEC L367 | S3-T12 | Package selected | Source and migration review | Review record and findings |
-| VER-10 | Backup restoration with deletion replay | SPEC L256, L310 | S4-T11 (approved OQ-41 design and erasure-design evidence); S6-T07, S6-T16 (actual restore and replay verification) | S4-T11: approved OQ-41 design only — no backup infrastructure required and no Stage 6 dependency. S6-T07, S6-T16: implemented backups | Erasure-design review (S4-T11); restore and replay rehearsal run by the operator in an approved isolated environment (S6-T07, S6-T16); agents never run real backup or restore commands (D49) | Erased data not re-exposed after restore |
+| VER-10 | Backup restoration with deletion replay | SPEC L256, L310 | S4-T11 (approved OQ-41 design and erasure-design evidence); S6-T07, S6-T16 (actual restore and replay verification) | S4-T11: approved OQ-41 design only — no backup infrastructure required and no Stage 6 dependency. S6-T07, S6-T16: implemented backups | Erasure-design review (S4-T11); restore and replay rehearsal run by the operator in an approved isolated environment (S6-T07, S6-T16); agents never run real backup or restore commands (P-D49) | Erased data not re-exposed after restore |
 | VER-11 | Manual accessibility | SPEC L312, L403 | UI-owning issues, S7-T03 | UI implemented | Manual keyboard, screen-reader, contrast, mobile checks | Per-surface results and failures |
 | VER-12 | Bunny adapter behaviour (private zone, promotion) | SPEC L358 | S3-T09 | OQ-14a resolved; authorized test zone | Integration verification | Private access denied; promotion behaviour |
-| VER-13 | `NULLS NOT DISTINCT` support | SPEC L216, L266 | S0-T03, S4-T08, S5-T07 | OQ-01 resolved | **manual (PostgreSQL)**: constraint tests that skip on SQLite, run by the operator on real PostgreSQL (D49) | Operator-recorded constraint behaviour on null buckets |
+| VER-13 | `NULLS NOT DISTINCT` support | SPEC L216, L266 | S0-T03, S4-T08, S5-T07 | OQ-01 resolved | **manual (PostgreSQL)**: constraint tests that skip on SQLite, run by the operator on real PostgreSQL (P-D49) | Operator-recorded constraint behaviour on null buckets |
 | VER-14 | Settings package compatibility | SPEC L348 | S1-T15, settings consumers | Package installed | Install and settings-class tests | Versions and test results |
 | VER-15 | Authentication, activity and audit log privacy | SPEC L111, L206 | S1-T10 (authentication log), S1-T14 (activity log), S3-T02 (field audits) | Packages installed | Configuration review and tests | No IP or user agent persisted; approved redaction boundaries |
-| VER-16 | Redis session revocation | SPEC L136 | S1-T06 and revocation consumers | OQ-46 resolved | Automated: fail-closed handling with in-process drivers and a failing fake. **manual (Redis)**: operator checks of real revocation, including failed invalidation (D49) | Automated test output; operator-recorded revocation and fail-closed results |
+| VER-16 | Redis session revocation | SPEC L136 | S1-T06 and revocation consumers | OQ-46 resolved | Automated: fail-closed handling with in-process drivers and a failing fake. **manual (Redis)**: operator checks of real revocation, including failed invalidation (P-D49) | Automated test output; operator-recorded revocation and fail-closed results |
 | VER-17 | Shield shortcut restrictions | SPEC L124 | S1-T02 | Shield installed | Configuration and authorization tests | Shortcuts disabled |
 | VER-18 | Translatable tabs on Filament 5 | SPEC L350 | S2-T02 | Package installed | Integration and accessibility checks | Working tabs; labels |
 | VER-19 | Service-worker exclusions | SPEC L304; P-D12 | S6-T15 | PWA implemented | Automated and manual cache inspection | No excluded route cached, including any share page |

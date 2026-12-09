@@ -125,13 +125,13 @@ GeoIP is transient and city-level from a local GeoLite2 database; browser locati
 | Statutory erasure | Follows legal deadlines (OQ-34) |
 | Final | Hard delete or irreversible anonymization |
 | Children | All child rows deleted |
-| Sessions and tokens | Sessions invalidated; share tokens and auth tokens revoked |
+| Sessions and tokens | Sessions invalidated; share tokens and transient authentication tokens (password-reset, magic-link, verification, remember-me) revoked and never restored. Retention or removal of passkey credentials and OAuth identity associations during the reversible grace is pending operator decision [P-D52](../decisions/decision-traceability.md#73-pending-operator-decisions); all are deleted at final erasure |
 | Caches | Invalidated |
 | Logs | Erased actors anonymized (mechanism **OQ-51**) |
 | Private media | Deleted (avatar and any traveler-owned media) |
 | Derived data | Removed from caches and any derived stores; aggregates remain anonymous |
 | Evidence | Only minimal legally required evidence remains, separate from account data (L240) |
-| Offline devices | Purge on next connection ([pwa-and-offline-storage.md](pwa-and-offline-storage.md)) |
+| Offline devices | Online access denied immediately; an offline copy is never displayed after its TTL and is removed at the next application execution (with a connection, for server-side deletion); physical deletion on a device that stays offline is not guaranteed ([pwa-and-offline-storage.md §4.5](pwa-and-offline-storage.md#45-disconnected-device-limitation)) |
 
 `DeleteTravelerAccount` (S4-T11) covers **traveler** accounts. **Amendment A-07:** it must not introduce an unapproved business deletion workflow. Business admission, rejection, suspension and account closure are distinct; the business closure lifecycle is **OQ-21**, to be resolved or explicitly deferred at its gate.
 
@@ -192,9 +192,11 @@ Privacy erasure deletes all child rows, invalidates sessions and caches, anonymi
 
 ## 13. Applicable unresolved decisions
 
-OQ-11f, OQ-11k, OQ-19, OQ-20a, OQ-20b, OQ-20c, OQ-20d, OQ-21, OQ-22, OQ-23, OQ-24, proposed OQ-24b, OQ-27, OQ-32, OQ-33, OQ-34, OQ-41 (Stage 4 blocker), OQ-44b-PRV, OQ-48, OQ-50, OQ-51, proposed OQ-57 (provider/model provenance visibility, export and backup boundaries), proposed OQ-58 (encrypted sensitive preferences in verified owner access and export requests).
+OQ-11f, OQ-11k, OQ-19, OQ-20a, OQ-20b, OQ-20c, OQ-20d, OQ-21, OQ-22, OQ-23, OQ-24, OQ-24b, OQ-27, OQ-32, OQ-33, OQ-34, OQ-41 (Stage 4 blocker), OQ-44b-PRV, OQ-48, OQ-50, OQ-51, OQ-57 (provider/model provenance visibility, export and backup boundaries), OQ-58 (encrypted sensitive preferences in verified owner access and export requests).
 
 ## 14. Related documents and sources
+
+Specifications citing this document (26): [S1-T06](../issues/stage-1/S1-T06-core-authentication-and-abuse-protection.md), [S1-T07](../issues/stage-1/S1-T07-google-sign-in.md), [S1-T10](../issues/stage-1/S1-T10-authentication-event-log.md), [S1-T13](../issues/stage-1/S1-T13-admin-user-and-role-management.md), [S1-T14](../issues/stage-1/S1-T14-activity-logging-foundation.md), [S2-T02](../issues/stage-2/S2-T02-translatable-markdown-and-map-fields.md), [S2-T04](../issues/stage-2/S2-T04-tag-dictionary.md), [S2-T05](../issues/stage-2/S2-T05-accessibility-feature-catalog.md), [S3-T02](../issues/stage-3/S3-T02-field-auditing-and-log-surfaces.md), [S3-T03](../issues/stage-3/S3-T03-approval-request-lifecycle.md), [S3-T10](../issues/stage-3/S3-T10-staged-relations-in-approvals.md), [S3-T12](../issues/stage-3/S3-T12-internal-admin-notes.md), [S3-T13](../issues/stage-3/S3-T13-unpublish-archive-restore-and-slug-redirects.md), [S4-T04](../issues/stage-4/S4-T04-trip-sharing.md), [S4-T05](../issues/stage-4/S4-T05-conversations-storage.md), [S4-T06](../issues/stage-4/S4-T06-consent-ledger.md), [S4-T07](../issues/stage-4/S4-T07-traveler-profiles-and-sensitive-preferences.md), [S4-T08](../issues/stage-4/S4-T08-anonymous-need-statistics.md), [S4-T10](../issues/stage-4/S4-T10-privacy-requests-and-export.md), [S4-T11](../issues/stage-4/S4-T11-account-deletion-and-erasure.md), [S4-T12](../issues/stage-4/S4-T12-retention-policy-and-purge-jobs.md), [S5-T01](../issues/stage-5/S5-T01-widgets-and-widget-associations.md), [S5-T02](../issues/stage-5/S5-T02-ai-provider-configuration.md), [S5-T07](../issues/stage-5/S5-T07-question-analytics.md), [S6-T10](../issues/stage-6/S6-T10-consent-gated-analytics.md), [S7-T02](../issues/stage-7/S7-T02-privacy-and-data-exposure-verification.md). All specifications: [issue index](../issues/README.md); documentation map: [docs/README.md](../README.md).
 
 Related: [overview.md](overview.md) · [data-model.md](data-model.md) · [travelers-trips-and-sharing.md](travelers-trips-and-sharing.md) · [identity-and-authorization.md](identity-and-authorization.md) · [ai-search-and-mcp.md](ai-search-and-mcp.md) · [infrastructure-and-integrations.md](infrastructure-and-integrations.md) · [pwa-and-offline-storage.md](pwa-and-offline-storage.md)
 

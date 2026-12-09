@@ -31,16 +31,16 @@
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S2-T04, S2-T05, S3-T03, S3-T09 |
+| Explicit prerequisites | [S2-T04](../stage-2/S2-T04-tag-dictionary.md), [S2-T05](../stage-2/S2-T05-accessibility-feature-catalog.md), [S3-T03](S3-T03-approval-request-lifecycle.md), [S3-T09](S3-T09-storage-staging-promotion-and-cdn-purge.md) |
 | Own stage entry | STAGE-3-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S3-T04, S3-T05, S3-T11 |
+| Directly blocked issues | [S3-T04](S3-T04-business-signup-approval-and-suspension.md), [S3-T05](S3-T05-content-submission-and-first-publication.md), [S3-T11](S3-T11-moderation-review-interfaces.md) |
 | Direct Class B decisions | OQ-52 |
-| Resolution points | OQ-52: "Ready: S1-T18 where schema-dependent; otherwise S3-T03 (first affected)", as refined by the gate (P-D43, pending Batch 6 register integration) into independently timed components, each resolved before its actual first affected implementation. This issue owns **component 3** (staged relation changes for update requests) |
+| Resolution points | OQ-52: "Ready: S1-T18 where schema-dependent; otherwise S3-T03 (first affected)", as refined by the gate (P-D43) into independently timed components, each resolved before its actual first affected implementation. This issue owns **component 3** (staged relation changes for update requests) |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-12 (consumed: private-zone and promotion behaviour verified by S3-T09; this issue relies on it for staged media) |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | S2-T04 (tag dictionary), S2-T05 (accessibility catalog), S3-T03 (lifecycle and approval framework), S3-T09 (private staging and promotion) accepted and integrated; to be confirmed at intake |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -207,7 +207,7 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | Accessibility | no | No user interface |
 | Dependency acceptance | no | No package is first accepted here |
 | Filament Blueprint | not required | No Filament resource, page, schema, table or action is created; UI planning belongs to S3-T06 and S3-T11 |
-| Security audit | required | High-risk tenancy boundary: audit server-side ownership validation of staged tags, accessibility assignments and media, and the review-time media access path. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
+| Security audit | required | High-risk tenancy boundary: audit server-side ownership validation of staged tags, accessibility assignments and media, and the review-time media access path. Run as the last step of the implementation run (P-D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
 Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
@@ -265,8 +265,8 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [moderation-and-publication.md](../../architecture/moderation-and-publication.md#41-approval-payload); [media-and-storage.md](../../architecture/media-and-storage.md#promotion-invariants); [data-model.md](../../architecture/data-model.md#approval_requests) |
 | Stage plan | [stage-3-moderation-and-media.md](../../plans/stage-3-moderation-and-media.md) |
-| Related issues | S2-T04, S2-T05, S3-T03, S3-T09 (prerequisites); S3-T04, S3-T05, S3-T11 (dependents); S3-T06 (update handler and form integration) |
-| Related specifications | [S2-T04](../stage-2/S2-T04-tag-dictionary.md); [S2-T05](../stage-2/S2-T05-accessibility-feature-catalog.md); `docs/issues/stage-3/S3-T03-approval-request-lifecycle.md`; `docs/issues/stage-3/S3-T09-storage-staging-promotion-and-cdn-purge.md`; [issue index](../README.md) |
+| Related issues | [S2-T04](../stage-2/S2-T04-tag-dictionary.md), [S2-T05](../stage-2/S2-T05-accessibility-feature-catalog.md), [S3-T03](S3-T03-approval-request-lifecycle.md), [S3-T09](S3-T09-storage-staging-promotion-and-cdn-purge.md) (prerequisites); [S3-T04](S3-T04-business-signup-approval-and-suspension.md), [S3-T05](S3-T05-content-submission-and-first-publication.md), [S3-T11](S3-T11-moderation-review-interfaces.md) (dependents); [S3-T06](S3-T06-published-content-updates-and-instant-edits.md) (update handler and form integration) |
+| Related specifications | [S2-T04](../stage-2/S2-T04-tag-dictionary.md); [S2-T05](../stage-2/S2-T05-accessibility-feature-catalog.md); [`docs/issues/stage-3/S3-T03-approval-request-lifecycle.md`](S3-T03-approval-request-lifecycle.md); [`docs/issues/stage-3/S3-T09-storage-staging-promotion-and-cdn-purge.md`](S3-T09-storage-staging-promotion-and-cdn-purge.md); [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None expected beyond the OQ-52 record named by the scope freeze |
 

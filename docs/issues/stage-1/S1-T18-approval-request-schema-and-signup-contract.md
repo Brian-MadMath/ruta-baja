@@ -31,16 +31,16 @@
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S1-T17, S1-T16 |
+| Explicit prerequisites | [S1-T17](S1-T17-business-and-category-foundation.md), [S1-T16](S1-T16-domain-value-types-and-model-conventions.md) |
 | Own stage entry | STAGE-1-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S1-T11, S3-T03, S3-T08 |
-| Direct Class B decisions | OQ-55h (application-owned `bigint` identity generation — approved pending Batch 6 register integration); OQ-37, OQ-52, OQ-55a |
-| Resolution points | OQ-37: "Ready: S1-T18 (first affected)". OQ-52: "Ready: S1-T18 where schema-dependent; otherwise S3-T03 (first affected)". OQ-55a: "Before **any** affected table-owning issue becomes Ready". OQ-55h: "Before the first affected schema-owning issue becomes Ready" (approved pending Batch 6 integration; this issue is one of several Stage 1 schema owners with no edge between them, so none is assumed to come first and none waits on S1-T16). |
+| Directly blocked issues | [S1-T11](S1-T11-business-registration-and-pending-admission.md), [S3-T03](../stage-3/S3-T03-approval-request-lifecycle.md), [S3-T08](../stage-3/S3-T08-media-library-and-image-processing.md) |
+| Direct Class B decisions | OQ-55h (application-owned `bigint` identity generation); OQ-37, OQ-52, OQ-55a |
+| Resolution points | OQ-37: "Ready: S1-T18 (first affected)". OQ-52: "Ready: S1-T18 where schema-dependent; otherwise S3-T03 (first affected)". OQ-55a: "Before **any** affected table-owning issue becomes Ready". OQ-55h: "Before the first affected schema-owning issue becomes Ready" (this issue is one of several Stage 1 schema owners with no edge between them, so none is assumed to come first and none waits on S1-T16). |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | None directly; the state foundation package is accepted by S1-T16 |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | S1-T17 (`businesses`, `BusinessContext`) and S1-T16 (morph aliases, state foundation, model conventions) accepted and integrated in the authorized base; to be confirmed at intake |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -49,14 +49,14 @@
 | OQ | Invariant | Component this issue needs | Required future evidence | Boundary pending the decision |
 | --- | --- | --- | --- | --- |
 | OQ-37 | No temporary admission table or competing mechanism | Whether the `business_signup` request is created at registration or at application submission, and therefore in which transaction and in which initial state | Recorded decision; the creation contract and tests follow it | No creation point is chosen; the contract cannot be implemented until decided |
-| OQ-52 | Payload is update-only; no payload use invented for sign-up or first publication | Refined OQ-52 (refinement approved pending Batch 6 register integration), **component 1 only**: the initial approval-request schema and the permitted `schema_version` representation, including anything the decision requires of the `approval_requests` columns or constraints (for example, whether a database CHECK forbids a non-null payload on `business_signup`/`publish`). Components 2–5 — update payload schema, allowlists and validation (S3-T03); staged relation changes for update requests (S3-T10); permitted media associations for payload-less signup and first-publication requests and the validation/application of approved media references (their first affected consumer, for example S3-T09) — are each resolved before their own first implementation and are not selected here because this issue owns the foundational schema | Recorded schema-dependent answer; migration matching it | No payload schema or allowlist is defined; no association mechanism for payload-less requests is invented |
+| OQ-52 | Payload is update-only; no payload use invented for sign-up or first publication | Refined OQ-52 (refinement P-D43), **component 1 only**: the initial approval-request schema and the permitted `schema_version` representation, including anything the decision requires of the `approval_requests` columns or constraints (for example, whether a database CHECK forbids a non-null payload on `business_signup`/`publish`). Components 2–5 — update payload schema, allowlists and validation (S3-T03); staged relation changes for update requests (S3-T10); permitted media associations for payload-less signup and first-publication requests and the validation/application of approved media references (their first affected consumer, for example S3-T09) — are each resolved before their own first implementation and are not selected here because this issue owns the foundational schema | Recorded schema-dependent answer; migration matching it | No payload schema or allowlist is defined; no association mechanism for payload-less requests is invented |
 | OQ-55a | Unique, immutable public ULID | Physical representation of `approval_requests.public_id` | Recorded decision | No storage choice here |
 
 Consumed, not direct: OQ-09 (self-review is absolute; admin-authored workflow at S3-T03), OQ-51 (actor anonymization of `requested_by`/`reviewed_by`), OQ-56 (`base_version` interaction with instant edits, decided before S2-T06).
 
 A documented dependency is not a satisfied dependency.
 
-**OQ-55h detail (approved pending Batch 6 register integration).** Invariant: source-defined `bigint` internal identifiers are preserved; internal `id` values stay distinct from public ULIDs (OQ-55a, a separate decision); no explicitly source-defined identifier type is reopened; upstream package migrations are not subjected to the application rule without package verification. Component for this issue: the identity-generation strategy (`GENERATED ALWAYS` versus `GENERATED BY DEFAULT`) applied to `approval_requests`. Evidence: [data-model.md §3.1](../../architecture/data-model.md#31-source-abbreviations-and-their-postgresql-meaning) (the `id` abbreviation). Required future evidence: the recorded operator decision before Ready, then migration and catalog evidence that the created tables use it. Boundary: no strategy is chosen here; a later schema owner uses the already approved answer instead of choosing independently; no graph edge to S1-T16 exists or is added.
+**OQ-55h detail.** Invariant: source-defined `bigint` internal identifiers are preserved; internal `id` values stay distinct from public ULIDs (OQ-55a, a separate decision); no explicitly source-defined identifier type is reopened; upstream package migrations are not subjected to the application rule without package verification. Component for this issue: the identity-generation strategy (`GENERATED ALWAYS` versus `GENERATED BY DEFAULT`) applied to `approval_requests`. Evidence: [data-model.md §3.1](../../architecture/data-model.md#31-source-abbreviations-and-their-postgresql-meaning) (the `id` abbreviation). Required future evidence: the recorded operator decision before Ready, then migration and catalog evidence that the created tables use it. Boundary: no strategy is chosen here; a later schema owner uses the already approved answer instead of choosing independently; no graph edge to S1-T16 exists or is added.
 
 ## Scope
 
@@ -212,10 +212,10 @@ Not applicable — not an evaluation.
 
 | Reference | Class | Resolution point | Mitigation |
 | --- | --- | --- | --- |
-| OQ-55h (approved pending Batch 6 register integration) | B | Before the first affected schema-owning issue becomes Ready | No identity-generation strategy chosen; the approved answer is applied to `approval_requests` |
+| OQ-55h | B | Before the first affected schema-owning issue becomes Ready | No identity-generation strategy chosen; the approved answer is applied to `approval_requests` |
 | OQ-37 | B | Ready: S1-T18 (first affected) | No creation point chosen before the decision |
 | OQ-52 | B | Ready: S1-T18 where schema-dependent; otherwise S3-T03 (first affected) | Only the schema-dependent part is needed here; no payload schema invented |
-| OQ-61 (related; approved pending Batch 6 register integration; not a blocker of this issue) | B | Before S3-T03's affected lifecycle/handler decisions and before S3-T13 implementation | This issue implements only the three source-defined kinds (`business_signup`, `publish`, `update`); no fourth kind or extra approval mechanism. If the eventual OQ-61 decision requires a schema amendment, that amendment is assessed before this issue's implementation where it applies |
+| OQ-61 (related; not a blocker of this issue) | B | Before S3-T03's affected lifecycle/handler decisions and before S3-T13 implementation | This issue implements only the three source-defined kinds (`business_signup`, `publish`, `update`); no fourth kind or extra approval mechanism. If the eventual OQ-61 decision requires a schema amendment, that amendment is assessed before this issue's implementation where it applies |
 | OQ-55a | B | Before any affected table-owning issue becomes Ready | No storage choice here |
 | OQ-56 (consumed; not a blocker of this issue) | B | "Before the first affected issue establishes versioning behaviour: Ready: S2-T06" | No extra version field added |
 | RISK-01 | — | — | Early decisions resolved before Ready; no temporary mechanism |
@@ -260,8 +260,8 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [data-model.md](../../architecture/data-model.md#approval_requests); [moderation-and-publication.md](../../architecture/moderation-and-publication.md#approval-request-states) |
 | Stage plan | [stage-1-identity.md](../../plans/stage-1-identity.md) |
-| Related issues | S1-T17, S1-T16 (prerequisites); S1-T11, S3-T03, S3-T08 (dependents); S3-T04, S3-T05, S3-T06, S3-T10, S3-T11, S3-T13 (later lifecycle and action owners) |
-| Related specifications | `docs/issues/stage-1/S1-T11-business-registration-and-pending-admission.md`; `docs/issues/stage-3/S3-T03-approval-request-lifecycle.md`; [issue index](../README.md) |
+| Related issues | [S1-T17](S1-T17-business-and-category-foundation.md), [S1-T16](S1-T16-domain-value-types-and-model-conventions.md) (prerequisites); [S1-T11](S1-T11-business-registration-and-pending-admission.md), [S3-T03](../stage-3/S3-T03-approval-request-lifecycle.md), [S3-T08](../stage-3/S3-T08-media-library-and-image-processing.md) (dependents); [S3-T04](../stage-3/S3-T04-business-signup-approval-and-suspension.md), [S3-T05](../stage-3/S3-T05-content-submission-and-first-publication.md), [S3-T06](../stage-3/S3-T06-published-content-updates-and-instant-edits.md), [S3-T10](../stage-3/S3-T10-staged-relations-in-approvals.md), [S3-T11](../stage-3/S3-T11-moderation-review-interfaces.md), [S3-T13](../stage-3/S3-T13-unpublish-archive-restore-and-slug-redirects.md) (later lifecycle and action owners) |
+| Related specifications | [`docs/issues/stage-1/S1-T11-business-registration-and-pending-admission.md`](S1-T11-business-registration-and-pending-admission.md); [`docs/issues/stage-3/S3-T03-approval-request-lifecycle.md`](../stage-3/S3-T03-approval-request-lifecycle.md); [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None expected, unless the scope freeze names a location for the OQ-37 and OQ-52 answers |
 

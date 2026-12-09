@@ -22,7 +22,7 @@ Owns the runtime stack contract, PostgreSQL and Redis responsibilities, queues a
 
 | Item | Expected | Decision / verification |
 | --- | --- | --- |
-| PHP | 8.3 — minimum supported and only agent test version (D49; SPEC L29 states 8.4) | S0-T01, S0-T02 |
+| PHP | 8.3 — minimum supported and only agent test version (P-D49; SPEC L29 states 8.4) | S0-T01, S0-T02 |
 | Laravel | 13.x | VER-01 |
 | Filament | 5.x | VER-01 |
 | Livewire, Tailwind | as resolved by Filament (expected 4.x) | VER-06 |
@@ -31,13 +31,13 @@ Owns the runtime stack contract, PostgreSQL and Redis responsibilities, queues a
 | CI | — | OQ-03 |
 | Boost / Blueprint | expected dev tools | OQ-04 |
 
-Dependency status codes from [SPEC][spec] §17 (V/T/H) are **documentation findings, not resolution results** (L340). No Composer resolution, `composer audit` or install has occurred (L423). Acceptance gates (L380): disposable-project resolution with PHP 8.3 (D49), `composer why-not`, `composer audit`, maintainer/licence/transitive/migration/sensitive-action review, verification on real PostgreSQL and Redis — performed by the operator's manual checks after cherry-picking, while agent tests run on SQLite in-memory and never count as PostgreSQL or Redis evidence (D49), no blind installer scripts, reject abandoned/unsafe packages, a native replacement that changes a decision needs approval, enable analytics/auth/security plugins one at a time behind feature flags. `parallax/filament-comments` must not be installed alongside `happenv-com/filament-comments` (L378).
+Dependency status codes from [SPEC][spec] §17 (V/T/H) are **documentation findings, not resolution results** (L340). No Composer resolution, `composer audit` or install has occurred (L423). Acceptance gates (L380): disposable-project resolution with PHP 8.3 (P-D49), `composer why-not`, `composer audit`, maintainer/licence/transitive/migration/sensitive-action review, verification on real PostgreSQL and Redis — performed by the operator's manual checks after cherry-picking, while agent tests run on SQLite in-memory and never count as PostgreSQL or Redis evidence (P-D49), no blind installer scripts, reject abandoned/unsafe packages, a native replacement that changes a decision needs approval, enable analytics/auth/security plugins one at a time behind feature flags. `parallax/filament-comments` must not be installed alongside `happenv-com/filament-comments` (L378).
 
 **Blueprint (A-06):** Filament Blueprint remains an expected development tool. Licensing or credential limits do not prevent unrelated dependency verification or CI setup. A mandatory tooling requirement is never waived silently; if Blueprint is unavailable, any alternative verification workflow needs an explicit operator decision before affected work is accepted (OQ-04). PRE-003 requires no Blueprint.
 
 ## 4. PostgreSQL
 
-System of record for all application and package tables, PostGIS geography, pgvector, tsvector/GIN full-text and the outbox. PostgreSQL is the only production database (P-D5). Agent tests run on SQLite in-memory with PostgreSQL-only DDL driver-guarded; PostgreSQL behaviour is verified manually by the operator on real PostgreSQL after cherry-picking ([SPEC][spec] L35; TPL C7; D49).
+System of record for all application and package tables, PostGIS geography, pgvector, tsvector/GIN full-text and the outbox. PostgreSQL is the only production database (P-D5). Agent tests run on SQLite in-memory with PostgreSQL-only DDL driver-guarded; PostgreSQL behaviour is verified manually by the operator on real PostgreSQL after cherry-picking ([SPEC][spec] L35; TPL C7; P-D49).
 
 ## 5. Redis
 
@@ -92,7 +92,7 @@ Source-listed environment variables ([SPEC][spec] L282–290): `AI_PROVIDER`, `O
 - Permission cache resets after role changes.
 - **Response cache** (spatie/laravel-responsecache) only on explicitly cacheable anonymous public routes, varied by locale, filters, widget and safe parameters; **never** authenticated, session, personal, consent, share, mutation or panel routes.
 - **No personal data in shared caches** (L258). The owner-isolated minimal offline itinerary cache on the owner's device is a separate, narrowly bounded PWA exception ([pwa-and-offline-storage.md](pwa-and-offline-storage.md#42-cache-eligibility-and-exclusions)); it is not a server-side cache and never holds share pages (P-D12).
-- **Eligibility immediacy.** Caching must never extend public visibility past the loss of eligibility: suspension hides all of a business's content immediately (L184), and unpublished content must not be served. Asynchronous invalidation lag is therefore not an acceptable window for eligibility-sensitive cached content. The precise mechanism is unresolved: proposed **OQ-25b** (related to OQ-25 compatibility verification and OQ-43 event mapping). No mechanism is selected here.
+- **Eligibility immediacy.** Caching must never extend public visibility past the loss of eligibility: suspension hides all of a business's content immediately (L184), and unpublished content must not be served. Asynchronous invalidation lag is therefore not an acceptable window for eligibility-sensitive cached content. The precise mechanism is unresolved: **OQ-25b** (related to OQ-25 compatibility verification and OQ-43 event mapping). No mechanism is selected here.
 - Issue S6-T02 (consumes outbox for invalidation).
 
 ## Transactional outbox
@@ -203,13 +203,15 @@ Cache isolation; worker restart; failover; backup restore; dependency audit (L40
 
 ## 20. Applicable unresolved decisions
 
-OQ-01, OQ-02, OQ-03, OQ-04, OQ-05a, OQ-05d, OQ-05e, OQ-11h, OQ-13, OQ-14a, OQ-20a, OQ-25, proposed OQ-25b (eligibility-safe cache invalidation), OQ-26, OQ-27, OQ-29, OQ-30, OQ-31, OQ-35, OQ-38, OQ-41, OQ-42, OQ-43 (including event mapping for reinstatement and dependent refreshes), OQ-44a, OQ-44b-*, OQ-53, proposed OQ-57 (provider/model provenance boundaries).
+OQ-01, OQ-02, OQ-03, OQ-04, OQ-05a, OQ-05d, OQ-05e, OQ-11h, OQ-13, OQ-14a, OQ-20a, OQ-25, OQ-25b (eligibility-safe cache invalidation), OQ-26, OQ-27, OQ-29, OQ-30, OQ-31, OQ-35, OQ-38, OQ-41, OQ-42, OQ-43 (including event mapping for reinstatement and dependent refreshes), OQ-44a, OQ-44b-*, OQ-53, OQ-57 (provider/model provenance boundaries).
 
 ## 21. Related documents and sources
 
+Specifications citing this document (41): [S0-T01](../issues/stage-0/S0-T01-dependency-compatibility-register.md), [S0-T02](../issues/stage-0/S0-T02-laravel-application-skeleton.md), [S0-T03](../issues/stage-0/S0-T03-postgresql-baseline-and-extensions.md), [S0-T04](../issues/stage-0/S0-T04-redis-separation-and-queue-topology.md), [S0-T05](../issues/stage-0/S0-T05-filament-and-frontend-toolchain.md), [S0-T06](../issues/stage-0/S0-T06-quality-tooling-and-test-harness.md), [S0-T07](../issues/stage-0/S0-T07-boost-and-blueprint-tooling.md), [S0-T08](../issues/stage-0/S0-T08-continuous-integration.md), [S1-T06](../issues/stage-1/S1-T06-core-authentication-and-abuse-protection.md), [S1-T09](../issues/stage-1/S1-T09-magic-link-sign-in.md), [S1-T11](../issues/stage-1/S1-T11-business-registration-and-pending-admission.md), [S1-T12](../issues/stage-1/S1-T12-locale-resolution.md), [S1-T15](../issues/stage-1/S1-T15-persistent-settings-foundation.md), [S1-T19](../issues/stage-1/S1-T19-transactional-outbox.md), [S3-T03](../issues/stage-3/S3-T03-approval-request-lifecycle.md), [S3-T04](../issues/stage-3/S3-T04-business-signup-approval-and-suspension.md), [S3-T05](../issues/stage-3/S3-T05-content-submission-and-first-publication.md), [S3-T06](../issues/stage-3/S3-T06-published-content-updates-and-instant-edits.md), [S3-T07](../issues/stage-3/S3-T07-published-catalog-eligibility.md), [S3-T08](../issues/stage-3/S3-T08-media-library-and-image-processing.md), [S3-T09](../issues/stage-3/S3-T09-storage-staging-promotion-and-cdn-purge.md), [S4-T01](../issues/stage-4/S4-T01-visitor-identity-and-owner-context.md), [S5-T02](../issues/stage-5/S5-T02-ai-provider-configuration.md), [S5-T04](../issues/stage-5/S5-T04-full-text-search.md), [S6-T01](../issues/stage-6/S6-T01-settings-cluster.md), [S6-T02](../issues/stage-6/S6-T02-caching-and-invalidation.md), [S6-T03](../issues/stage-6/S6-T03-queue-workers-and-job-monitoring.md), [S6-T04](../issues/stage-6/S6-T04-scheduler-and-outbox-operations.md), [S6-T05](../issues/stage-6/S6-T05-outgoing-webhooks.md), [S6-T06](../issues/stage-6/S6-T06-notifications-and-mail-log.md), [S6-T07](../issues/stage-6/S6-T07-backups-and-restore.md), [S6-T08](../issues/stage-6/S6-T08-health-checks-and-environment-indicator.md), [S6-T09](../issues/stage-6/S6-T09-geoip-city-detection.md), [S6-T10](../issues/stage-6/S6-T10-consent-gated-analytics.md), [S6-T11](../issues/stage-6/S6-T11-watchdog-security-review.md), [S6-T12](../issues/stage-6/S6-T12-facehash-avatar-review.md), [S6-T13](../issues/stage-6/S6-T13-administrative-impersonation-decision.md), [S6-T16](../issues/stage-6/S6-T16-deployment-and-recovery-rehearsal.md), [S6-T17](../issues/stage-6/S6-T17-administrative-impersonation.md), [S6-T18](../issues/stage-6/S6-T18-watchdog-read-only-installation.md), [S6-T19](../issues/stage-6/S6-T19-generated-avatars.md). All specifications: [issue index](../issues/README.md); documentation map: [docs/README.md](../README.md).
+
 Related: [overview.md](overview.md) · [data-model.md](data-model.md) · [moderation-and-publication.md](moderation-and-publication.md) · [media-and-storage.md](media-and-storage.md) · [privacy-and-security.md](privacy-and-security.md) · [ai-search-and-mcp.md](ai-search-and-mcp.md) · [pwa-and-offline-storage.md](pwa-and-offline-storage.md)
 
-Sources: [SPEC][spec] Changes L12, L19; §1 L29–35; §12 L256–258; §14 L277–297; §15 L306–310; §17 L338–380; §18 L386, L392, L402–403; §19 L423; AG 9–12, AG 24–27, AG 40–43, AG 44–47; AD43. [TPL][tpl] C5, C7 (current guidelines, D49). P-D5, P-D15, P-D18–P-D20, P-D24, P-D25; A-01, A-05, A-06.
+Sources: [SPEC][spec] Changes L12, L19; §1 L29–35; §12 L256–258; §14 L277–297; §15 L306–310; §17 L338–380; §18 L386, L392, L402–403; §19 L423; AG 9–12, AG 24–27, AG 40–43, AG 44–47; AD43. [TPL][tpl] C5, C7 (current guidelines, P-D49). P-D5, P-D15, P-D18–P-D20, P-D24, P-D25; A-01, A-05, A-06.
 
 [spec]: <../BajaTravel — Phase 1 Architecture Specification.2.md>
 [tpl]: <../../decision-gate-template.md>

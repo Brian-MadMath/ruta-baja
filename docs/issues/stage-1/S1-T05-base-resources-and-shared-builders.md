@@ -31,16 +31,16 @@
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S1-T04, S1-T02, S1-T17 |
+| Explicit prerequisites | [S1-T04](S1-T04-panel-providers-and-admission.md), [S1-T02](S1-T02-roles-permissions-and-shield.md), [S1-T17](S1-T17-business-and-category-foundation.md) |
 | Own stage entry | STAGE-1-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S1-T11, S1-T13, S2-T02, S2-T03, S2-T04, S2-T05, S2-T06, S2-T07, S3-T02, S3-T11, S3-T12, S4-T02, S4-T03, S4-T05, S4-T07, S4-T10, S5-T01, S6-T01, S6-T03, S6-T05, S6-T08, S6-T11, S6-T18, S7-T01 |
+| Directly blocked issues | [S1-T11](S1-T11-business-registration-and-pending-admission.md), [S1-T13](S1-T13-admin-user-and-role-management.md), [S2-T02](../stage-2/S2-T02-translatable-markdown-and-map-fields.md), [S2-T03](../stage-2/S2-T03-category-taxonomies.md), [S2-T04](../stage-2/S2-T04-tag-dictionary.md), [S2-T05](../stage-2/S2-T05-accessibility-feature-catalog.md), [S2-T06](../stage-2/S2-T06-catalog-content-foundation.md), [S2-T07](../stage-2/S2-T07-business-profiles.md), [S3-T02](../stage-3/S3-T02-field-auditing-and-log-surfaces.md), [S3-T11](../stage-3/S3-T11-moderation-review-interfaces.md), [S3-T12](../stage-3/S3-T12-internal-admin-notes.md), [S4-T02](../stage-4/S4-T02-trips-days-and-items.md), [S4-T03](../stage-4/S4-T03-saved-items.md), [S4-T05](../stage-4/S4-T05-conversations-storage.md), [S4-T07](../stage-4/S4-T07-traveler-profiles-and-sensitive-preferences.md), [S4-T10](../stage-4/S4-T10-privacy-requests-and-export.md), [S5-T01](../stage-5/S5-T01-widgets-and-widget-associations.md), [S6-T01](../stage-6/S6-T01-settings-cluster.md), [S6-T03](../stage-6/S6-T03-queue-workers-and-job-monitoring.md), [S6-T05](../stage-6/S6-T05-outgoing-webhooks.md), [S6-T08](../stage-6/S6-T08-health-checks-and-environment-indicator.md), [S6-T11](../stage-6/S6-T11-watchdog-security-review.md), [S6-T18](../stage-6/S6-T18-watchdog-read-only-installation.md), [S7-T01](../stage-7/S7-T01-authorization-isolation-verification.md) |
 | Direct Class B decisions | None in the register |
 | Resolution points | Not applicable — no direct decision. Presentation choices the architecture leaves "Open" (default columns, search fields, sort keys, stat wording) belong to each resource issue, not here |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-11 (conventions for accessible slide-overs, labels and badges, verified manually on the fixture surfaces) |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | To be confirmed at intake: panels and admission (S1-T04), permissions and policies foundation (S1-T02), `businesses` and `BusinessContext` (S1-T17) integrated; never assumed |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated |
 
@@ -196,8 +196,8 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | Other manual verification | yes | Review of fixture surfaces for presentation-only `PanelContext` effects |
 | Accessibility | yes | VER-11 checks of base defaults (AC-11) |
 | Dependency acceptance | no | No new package |
-| Filament Blueprint | required | Substantive resource, table, schema and action conventions. Read-only planning after the scope freeze; P-D25 approved alternative if it cannot run. Large UI work under D49: a separate read-only Blueprint prompt |
-| Security audit | required | High-risk tenancy-like scoping for all three panel bases: audit query scopes, relation managers, global search, bulk actions and Livewire actions. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
+| Filament Blueprint | required | Substantive resource, table, schema and action conventions. Read-only planning after the scope freeze; P-D25 approved alternative if it cannot run. Large UI work under P-D49: a separate read-only Blueprint prompt |
+| Security audit | required | High-risk tenancy-like scoping for all three panel bases: audit query scopes, relation managers, global search, bulk actions and Livewire actions. Run as the last step of the implementation run (P-D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
 Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
@@ -254,8 +254,8 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [filament-panels-and-resources.md](../../architecture/filament-panels-and-resources.md); [repository-conventions.md §5](../../development/repository-conventions.md#5-models-policies-and-filament-resources) |
 | Stage plan | [stage-1-identity.md](../../plans/stage-1-identity.md) |
-| Related issues | S1-T04, S1-T02, S1-T17 (prerequisites); every resource-owning issue listed as a direct dependent; S7-T01 (release authorization verification) |
-| Related specifications | `docs/issues/stage-1/S1-T04-panel-providers-and-admission.md`; `docs/issues/stage-1/S1-T17-business-and-category-foundation.md`; [issue index](../README.md) |
+| Related issues | [S1-T04](S1-T04-panel-providers-and-admission.md), [S1-T02](S1-T02-roles-permissions-and-shield.md), [S1-T17](S1-T17-business-and-category-foundation.md) (prerequisites); every resource-owning issue listed as a direct dependent; [S7-T01](../stage-7/S7-T01-authorization-isolation-verification.md) (release authorization verification) |
+| Related specifications | [`docs/issues/stage-1/S1-T04-panel-providers-and-admission.md`](S1-T04-panel-providers-and-admission.md); [`docs/issues/stage-1/S1-T17-business-and-category-foundation.md`](S1-T17-business-and-category-foundation.md); [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None expected; any class-location note only as the scope freeze authorizes |
 

@@ -31,16 +31,16 @@
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S2-T03, S2-T04, S2-T05, S2-T06, S2-T08 |
+| Explicit prerequisites | [S2-T03](S2-T03-category-taxonomies.md), [S2-T04](S2-T04-tag-dictionary.md), [S2-T05](S2-T05-accessibility-feature-catalog.md), [S2-T06](S2-T06-catalog-content-foundation.md), [S2-T08](S2-T08-places.md) |
 | Own stage entry | STAGE-2-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue. The eligible-Place behaviour is **activated later** by S3-T05 and S3-T07 without any graph edge from this issue to Stage 3 |
-| Directly blocked issues | S2-T11, S3-T05, S3-T07, S3-T08, S3-T12, S4-T02, S4-T03, S5-T08 |
-| Direct Class B decisions | OQ-11a, OQ-11b, OQ-40, OQ-55a, OQ-55b, OQ-55c, OQ-55d, OQ-55h (approved pending Batch 6 register integration) |
-| Resolution points | OQ-11a: "Ready: S2-T06 (first affected)". OQ-11b: "Ready: S2-T09". OQ-40: "Ready: S1-T11 for business categories; each other taxonomy by its first consumer" — S2-T03, a prerequisite of this issue, takes the data-source decision for experience categories; this issue consumes it for readiness and additionally requires approved active experience-category data before real activation. OQ-55a: "Before **any** affected table-owning issue becomes Ready". OQ-55b: "Ready: S2-T01 (first affected value-type contract)". OQ-55c: "Ready: each field's table owner" (here `duration_minutes`, `min_group_size`, `max_group_size`). OQ-55d: "Ready: S1-T17" OQ-55h: "Before the first affected schema-owning issue becomes Ready" (approved pending Batch 6 register integration); this issue consumes the answer decided before the first affected owner and never selects its own strategy |
+| Directly blocked issues | [S2-T11](S2-T11-offers.md), [S3-T05](../stage-3/S3-T05-content-submission-and-first-publication.md), [S3-T07](../stage-3/S3-T07-published-catalog-eligibility.md), [S3-T08](../stage-3/S3-T08-media-library-and-image-processing.md), [S3-T12](../stage-3/S3-T12-internal-admin-notes.md), [S4-T02](../stage-4/S4-T02-trips-days-and-items.md), [S4-T03](../stage-4/S4-T03-saved-items.md), [S5-T08](../stage-5/S5-T08-admin-mcp-server.md) |
+| Direct Class B decisions | OQ-11a, OQ-11b, OQ-40, OQ-55a, OQ-55b, OQ-55c, OQ-55d, OQ-55h |
+| Resolution points | OQ-11a: "Ready: S2-T06 (first affected)". OQ-11b: "Ready: S2-T09". OQ-40: "Ready: S1-T11 for business categories; each other taxonomy by its first consumer" — S2-T03, a prerequisite of this issue, takes the data-source decision for experience categories; this issue consumes it for readiness and additionally requires approved active experience-category data before real activation. OQ-55a: "Before **any** affected table-owning issue becomes Ready". OQ-55b: "Ready: S2-T01 (first affected value-type contract)". OQ-55c: "Ready: each field's table owner" (here `duration_minutes`, `min_group_size`, `max_group_size`). OQ-55d: "Ready: S1-T17" OQ-55h: "Before the first affected schema-owning issue becomes Ready"; this issue consumes the answer decided before the first affected owner and never selects its own strategy |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-11 (manual accessibility of both Experiences resources) |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | S2-T03, S2-T04, S2-T05, S2-T06 and S2-T08 accepted and integrated, with S2-T01 (money, schedule, geography contracts) and S2-T02 (map and translatable fields) through them; to be confirmed at intake |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -52,7 +52,7 @@
 | OQ-11b | Integer minor units | The `price_basis` value set | Recorded decision; CHECK matching it | `price_basis` is not created with guessed values |
 | OQ-40 | No invented seed values; factories are not production data | Data source for initial **experience categories** | Recorded decision; approved data for real activation | Factories only in tests |
 | OQ-55a | Unique, immutable public ULID | Representation of `experiences.public_id` | Recorded decision; migration and uniqueness test | No storage type chosen |
-| OQ-55h (approved pending Batch 6 register integration) | Source-defined `bigint` identifiers preserved; internal `id` distinct from the public ULID (OQ-55a); no rule imposed on upstream package migrations without package verification | The application-owned `bigint` identity-generation strategy (`GENERATED ALWAYS` versus `GENERATED BY DEFAULT`) for the `id` columns of the tables this issue creates | The recorded decision; migrations and tests showing the decided strategy on each created table | The issue cannot become Ready before the decision; no strategy is chosen here |
+| OQ-55h | Source-defined `bigint` identifiers preserved; internal `id` distinct from the public ULID (OQ-55a); no rule imposed on upstream package migrations without package verification | The application-owned `bigint` identity-generation strategy (`GENERATED ALWAYS` versus `GENERATED BY DEFAULT`) for the `id` columns of the tables this issue creates | The recorded decision; migrations and tests showing the decided strategy on each created table | The issue cannot become Ready before the decision; no strategy is chosen here |
 | OQ-55b | Integer minor units; source types preserved | Width of `price_amount_minor`, decided at S2-T01 and consumed | S2-T01 decision reference; column matching it | No width chosen here |
 | OQ-55c | Source-defined fixed types not reopened | Width of `duration_minutes`, `min_group_size`, `max_group_size` | Recorded decision | No width chosen here |
 | OQ-55d | Optional altitude | Representation of `elevation_m`, decided at S1-T17 and consumed | S1-T17 decision reference | Column stays nullable |
@@ -203,8 +203,8 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | Other manual verification | yes | Accessibility (AC-11) and the bypass review in AC-04 |
 | Accessibility | yes | VER-11 (AC-11) |
 | Dependency acceptance | no | No new package |
-| Filament Blueprint | required | Two substantive resources and a relation manager; read-only planning after the scope freeze, or the P-D25 approved alternative. Large UI work under D49: a separate read-only Blueprint prompt |
-| Security audit | required | High-risk: Admin and Business Experiences resources, `Experience` policy, Place-reference ownership and eligibility boundary, direct routes and Livewire. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
+| Filament Blueprint | required | Two substantive resources and a relation manager; read-only planning after the scope freeze, or the P-D25 approved alternative. Large UI work under P-D49: a separate read-only Blueprint prompt |
+| Security audit | required | High-risk: Admin and Business Experiences resources, `Experience` policy, Place-reference ownership and eligibility boundary, direct routes and Livewire. Run as the last step of the implementation run (P-D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
 Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
@@ -220,11 +220,11 @@ Not applicable — not an evaluation.
 | OQ-11b | B | Ready: S2-T09 | `price_basis` values not invented |
 | OQ-40 | B | Ready: S1-T11 for business categories; each other taxonomy by its first consumer | Factories only in tests |
 | OQ-55a | B | Before **any** affected table-owning issue becomes Ready | No ULID storage choice |
-| OQ-55h (approved pending Batch 6 register integration) | B | Before the first affected schema-owning issue becomes Ready | No identity-generation strategy chosen here; the earlier approved answer is applied |
+| OQ-55h | B | Before the first affected schema-owning issue becomes Ready | No identity-generation strategy chosen here; the earlier approved answer is applied |
 | OQ-55b | B | Ready: S2-T01 (first affected value-type contract) | Consumed |
 | OQ-55c | B | Ready: each field's table owner | No widths chosen |
 | OQ-55d | B | Ready: S1-T17 | Consumed |
-| OQ-17 (related; refined scope approved pending Batch 6 register integration; not a blocker of this issue) | B | Ready: S3-T07 (first affected) | The behaviour when a validly linked Place later loses eligibility (exposure of the Place and the parent experience) is decided under the refined OQ-17 for S3-T07 and consumed by S3-T05; this issue stays draft-only with a nullable, unset `place_id`, no bypass and no Stage 3 edge |
+| OQ-17 (related; scope refined by P-D43; not a blocker of this issue) | B | Ready: S3-T07 (first affected) | The behaviour when a validly linked Place later loses eligibility (exposure of the Place and the parent experience) is decided under the refined OQ-17 for S3-T07 and consumed by S3-T05; this issue stays draft-only with a nullable, unset `place_id`, no bypass and no Stage 3 edge |
 | Eligible-reference sequencing | — | — | `place_id` stays null until S3-T07 and S3-T05 activate eligible linking; no bypass |
 
 Remaining assumptions: the min ≤ max group-size CHECK is a scope-freeze decision (the dictionary assigns it to this issue). An unresolved direct Class B decision component that the register assigns to this issue blocks its readiness until its resolution point; this specification settles no decision.
@@ -268,8 +268,8 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [data-model.md — experiences](../../architecture/data-model.md#experiences); [catalog-and-taxonomy.md §4.3](../../architecture/catalog-and-taxonomy.md#43-ownership-and-reference-rules); [moderation-and-publication.md — PublishedCatalog eligibility](../../architecture/moderation-and-publication.md#publishedcatalog-eligibility) |
 | Stage plan | [stage-2-catalog.md §8](../../plans/stage-2-catalog.md#8-approved-s2-t09-constraint) |
-| Related issues | S2-T08 (places); S2-T11 (offers targeting experiences); S3-T07 (eligibility authority); S3-T05 (activation and verification of eligible Place linking) |
-| Related specifications | `docs/issues/stage-2/S2-T08-places.md`; `docs/issues/stage-3/S3-T07-published-catalog-eligibility.md`; [issue index](../README.md) |
+| Related issues | [S2-T08](S2-T08-places.md) (places); [S2-T11](S2-T11-offers.md) (offers targeting experiences); [S3-T07](../stage-3/S3-T07-published-catalog-eligibility.md) (eligibility authority); [S3-T05](../stage-3/S3-T05-content-submission-and-first-publication.md) (activation and verification of eligible Place linking) |
+| Related specifications | [`docs/issues/stage-2/S2-T08-places.md`](S2-T08-places.md); [`docs/issues/stage-3/S3-T07-published-catalog-eligibility.md`](../stage-3/S3-T07-published-catalog-eligibility.md); [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None expected; as fixed by the scope freeze |
 

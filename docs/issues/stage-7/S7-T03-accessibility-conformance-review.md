@@ -25,22 +25,22 @@
 - **Relevant existing architecture:** [localization-geography-and-accessibility.md](../../architecture/localization-geography-and-accessibility.md#1-purpose-and-scope); [testing-and-quality-gates.md §5](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules).
 - **Source authority:** [SPEC][spec] L13 (WCAG 2.2 AA target), L403 (manual keyboard, screen-reader, contrast, mobile and localized-form checks); VER-11.
 - **Behaviour that must be preserved:** WCAG 2.2 AA is a target; no conformance claim without the review record.
-- **Applicable approved decisions:** D49.
+- **Applicable approved decisions:** P-D49.
 
 ## Dependencies and readiness
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S6-T14, S6-T16 |
+| Explicit prerequisites | [S6-T14](../stage-6/S6-T14-pwa-shell-and-trip-list.md), [S6-T16](../stage-6/S6-T16-deployment-and-recovery-rehearsal.md) |
 | Own stage entry | STAGE-7-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S7-T05 |
+| Directly blocked issues | [S7-T05](S7-T05-release-bootstrap-and-runbook-finalization.md) |
 | Direct Class B decisions | None |
 | Resolution points | Not applicable |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-11 |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | [S6-T14](../stage-6/S6-T14-pwa-shell-and-trip-list.md), [S6-T16](../stage-6/S6-T16-deployment-and-recovery-rehearsal.md) accepted and integrated in the authorized base; to be confirmed at intake, never assumed |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -221,7 +221,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [localization-geography-and-accessibility.md](../../architecture/localization-geography-and-accessibility.md#1-purpose-and-scope) |
 | Stage plan | [stage-7-release.md](../../plans/stage-7-release.md) |
-| Related issues | S6-T14, S6-T16, S7-T05 |
+| Related issues | [S6-T14](../stage-6/S6-T14-pwa-shell-and-trip-list.md), [S6-T16](../stage-6/S6-T16-deployment-and-recovery-rehearsal.md), [S7-T05](S7-T05-release-bootstrap-and-runbook-finalization.md) |
 | Related specifications | [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None pre-authorized |

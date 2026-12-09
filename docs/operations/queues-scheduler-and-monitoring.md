@@ -132,6 +132,8 @@ Worker restart and failover (L403); outbox atomicity and late-consumer handling;
 
 ## 9. Related documents
 
+Specifications citing this document (10): [S0-T04](../issues/stage-0/S0-T04-redis-separation-and-queue-topology.md), [S1-T14](../issues/stage-1/S1-T14-activity-logging-foundation.md), [S1-T19](../issues/stage-1/S1-T19-transactional-outbox.md), [S2-T10](../issues/stage-2/S2-T10-events-and-occurrences.md), [S3-T09](../issues/stage-3/S3-T09-storage-staging-promotion-and-cdn-purge.md), [S6-T03](../issues/stage-6/S6-T03-queue-workers-and-job-monitoring.md), [S6-T04](../issues/stage-6/S6-T04-scheduler-and-outbox-operations.md), [S6-T05](../issues/stage-6/S6-T05-outgoing-webhooks.md), [S6-T06](../issues/stage-6/S6-T06-notifications-and-mail-log.md), [S6-T08](../issues/stage-6/S6-T08-health-checks-and-environment-indicator.md). All specifications: [issue index](../issues/README.md); documentation map: [docs/README.md](../README.md).
+
 [deployment-and-configuration.md](deployment-and-configuration.md) · [backup-restore-and-data-lifecycle.md](backup-restore-and-data-lifecycle.md) · [infrastructure-and-integrations.md](../architecture/infrastructure-and-integrations.md) · [open-questions-and-risks.md](../decisions/open-questions-and-risks.md)
 
 [spec]: <../BajaTravel — Phase 1 Architecture Specification.2.md>

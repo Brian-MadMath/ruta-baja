@@ -31,16 +31,16 @@
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S2-T08, S2-T09, S2-T10, S2-T11, S1-T19, S3-T02, S3-T03, S3-T04, S3-T07, S3-T08, S3-T09, S3-T10, S3-T11 |
+| Explicit prerequisites | [S2-T08](../stage-2/S2-T08-places.md), [S2-T09](../stage-2/S2-T09-experiences.md), [S2-T10](../stage-2/S2-T10-events-and-occurrences.md), [S2-T11](../stage-2/S2-T11-offers.md), [S1-T19](../stage-1/S1-T19-transactional-outbox.md), [S3-T02](S3-T02-field-auditing-and-log-surfaces.md), [S3-T03](S3-T03-approval-request-lifecycle.md), [S3-T04](S3-T04-business-signup-approval-and-suspension.md), [S3-T07](S3-T07-published-catalog-eligibility.md), [S3-T08](S3-T08-media-library-and-image-processing.md), [S3-T09](S3-T09-storage-staging-promotion-and-cdn-purge.md), [S3-T10](S3-T10-staged-relations-in-approvals.md), [S3-T11](S3-T11-moderation-review-interfaces.md) |
 | Own stage entry | STAGE-3-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S3-T06, S3-T13, S5-T05 |
+| Directly blocked issues | [S3-T06](S3-T06-published-content-updates-and-instant-edits.md), [S3-T13](S3-T13-unpublish-archive-restore-and-slug-redirects.md), [S5-T05](../stage-5/S5-T05-dual-provider-embeddings.md) |
 | Direct Class B decisions | OQ-09, OQ-14b, OQ-17, OQ-43, OQ-52, OQ-56, OQ-59 |
 | Resolution points | See the table below; each is quoted from the register |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-11 (manual accessibility of submission and review actions); VER-12 is owned by S3-T09 and consumed |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks; storage behaviour through S3-T09's authorized test configuration |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks; storage behaviour through S3-T09's authorized test configuration |
 | Prerequisite changes present in the authorized base | All thirteen prerequisites accepted and integrated in the authorized base; to be confirmed at intake |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -50,7 +50,7 @@
 | --- | --- | --- | --- | --- | --- |
 | OQ-09 | Ready: S3-T03 (first affected) | An admin never reviews their own submission | The approved workflow for admin-authored content and public places at first publication | Tests for the decided workflow, including refusal of self-review | No self-review waiver; no admin publication path until decided |
 | OQ-14b | Ready: S3-T09 (first affected) | Promotion invariants 1–9 | The decided promotion protocol as invoked by first-publication approval (ordering relative to the eligibility-granting commit, shared-record locking, compensation) | Tests showing no eligibility before media safety and recovery from promotion failure | No promotion ordering or lock design chosen here |
-| OQ-17 | Ready: S3-T07 (first affected) | One eligibility projection | The decided date and availability rules applied when a newly published record is read; under the refined OQ-17 scope (approved pending Batch 6 register integration), the behaviour when a validly linked Place later loses eligibility is decided for S3-T07 and consumed here — this issue enforces only the write-time rule that a link targets an eligible same-owner or public Place (FR-11) | Eligibility tests on published records | Rules consumed from S3-T07, not redefined |
+| OQ-17 | Ready: S3-T07 (first affected) | One eligibility projection | The decided date and availability rules applied when a newly published record is read; under the refined OQ-17 scope (P-D43), the behaviour when a validly linked Place later loses eligibility is decided for S3-T07 and consumed here — this issue enforces only the write-time rule that a link targets an eligible same-owner or public Place (FR-11) | Eligibility tests on published records | Rules consumed from S3-T07, not redefined |
 | OQ-43 | Lifecycle: Ready: S1-T19. Each mapping: Ready of its producer or consumer | Only source events; late consumers do not lose events | `content.published` as producer, and the late-consumer contract for events committed before S5-T05 exists | Outbox rows and the decided retention/replay behaviour | No new event; no replay mechanism chosen here |
 | OQ-52 | Ready: S1-T18 where schema-dependent; otherwise S3-T03 (first affected) | Payload is update-only | How a payload-less `publish` request identifies its reviewed media set | Tests showing the reviewed media set is exactly what is promoted | No media association invented for `publish` requests |
 | OQ-56 | Before the first affected issue establishes versioning behaviour: Ready: S2-T06 … | Stale versions rejected | Consumed: the versioning decision made at S2-T06, applied to the `content_version` advance at first publication | Tests aligned with the decision | Not reopened here |
@@ -211,8 +211,8 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | Other manual verification | yes | Accessibility (AC-15) |
 | Accessibility | yes | VER-11 (AC-15) |
 | Dependency acceptance | no | No new package |
-| Filament Blueprint | not required | Substantive action integration on Business and Admin surfaces; P-D25 alternative if it cannot run. Under D49 this is not large UI work: the Blueprint guidelines apply during implementation and no separate Blueprint prompt runs |
-| Security audit | required | High-risk: audit Business submission and Admin approval actions, self-review, ownership, publication leakage and media direct-URL boundaries. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
+| Filament Blueprint | not required | Substantive action integration on Business and Admin surfaces; P-D25 alternative if it cannot run. Under P-D49 this is not large UI work: the Blueprint guidelines apply during implementation and no separate Blueprint prompt runs |
+| Security audit | required | High-risk: audit Business submission and Admin approval actions, self-review, ownership, publication leakage and media direct-URL boundaries. Run as the last step of the implementation run (P-D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
 Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
@@ -275,8 +275,8 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [moderation-and-publication.md](../../architecture/moderation-and-publication.md); [media-and-storage.md](../../architecture/media-and-storage.md#promotion-invariants); [infrastructure-and-integrations.md](../../architecture/infrastructure-and-integrations.md#event-catalog-and-ownership) |
 | Stage plan | [stage-3-moderation-and-media.md](../../plans/stage-3-moderation-and-media.md) |
-| Related issues | Prerequisites listed above; dependents S3-T06, S3-T13, S5-T05 |
-| Related specifications | [S2-T09](../stage-2/S2-T09-experiences.md); [S2-T06](../stage-2/S2-T06-catalog-content-foundation.md); [S1-T19](../stage-1/S1-T19-transactional-outbox.md); `docs/issues/stage-3/S3-T09-storage-staging-promotion-and-cdn-purge.md` |
+| Related issues | Prerequisites listed above; dependents [S3-T06](S3-T06-published-content-updates-and-instant-edits.md), [S3-T13](S3-T13-unpublish-archive-restore-and-slug-redirects.md), [S5-T05](../stage-5/S5-T05-dual-provider-embeddings.md) |
+| Related specifications | [S2-T09](../stage-2/S2-T09-experiences.md); [S2-T06](../stage-2/S2-T06-catalog-content-foundation.md); [S1-T19](../stage-1/S1-T19-transactional-outbox.md); [`docs/issues/stage-3/S3-T09-storage-staging-promotion-and-cdn-purge.md`](S3-T09-storage-staging-promotion-and-cdn-purge.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None expected |
 

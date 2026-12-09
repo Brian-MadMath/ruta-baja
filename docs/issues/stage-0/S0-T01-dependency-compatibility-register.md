@@ -34,7 +34,7 @@
 | Explicit prerequisites | None |
 | Own stage entry | STAGE-0-ENTRY (requires PRE-003-ACCEPTED and operator authorization; see [roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S0-T02 |
+| Directly blocked issues | [S0-T02](S0-T02-laravel-application-skeleton.md) |
 | Direct Class B decisions | None in the register |
 | Resolution points | Not applicable — no direct decision. The target constraints for the foundation are the source-defined `^13` (framework) and `^5` (Filament); no other target constraint is set here |
 | Acceptance-only Class C verification | None |
@@ -244,8 +244,8 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [infrastructure-and-integrations.md §3](../../architecture/infrastructure-and-integrations.md#3-runtime-stack-and-dependency-status); [dependencies-and-compatibility.md](../../development/dependencies-and-compatibility.md) |
 | Stage plan | [stage-0-foundation.md](../../plans/stage-0-foundation.md) |
-| Related issues | S0-T02 (consumes the resolved foundation); S0-T05, S0-T06, S0-T07 (foundation integration); every package first owner; S7-T04 (release audit) |
-| Related specifications | `docs/issues/stage-0/S0-T02-laravel-application-skeleton.md`; [issue index](../README.md) |
+| Related issues | [S0-T02](S0-T02-laravel-application-skeleton.md) (consumes the resolved foundation); [S0-T05](S0-T05-filament-and-frontend-toolchain.md), [S0-T06](S0-T06-quality-tooling-and-test-harness.md), [S0-T07](S0-T07-boost-and-blueprint-tooling.md) (foundation integration); every package first owner; [S7-T04](../stage-7/S7-T04-dependency-and-production-security-review.md) (release audit) |
+| Related specifications | [`docs/issues/stage-0/S0-T02-laravel-application-skeleton.md`](S0-T02-laravel-application-skeleton.md); [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | [dependencies-and-compatibility.md](../../development/dependencies-and-compatibility.md), as fixed by the scope freeze |
 

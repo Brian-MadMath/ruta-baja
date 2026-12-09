@@ -31,16 +31,16 @@
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S1-T05, S1-T14, S2-T06, S2-T07 |
+| Explicit prerequisites | [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md), [S1-T14](../stage-1/S1-T14-activity-logging-foundation.md), [S2-T06](../stage-2/S2-T06-catalog-content-foundation.md), [S2-T07](../stage-2/S2-T07-business-profiles.md) |
 | Own stage entry | STAGE-3-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Conditional reverse dependency: S6-T01 additionally requires this issue only if the OQ-44a decision establishes that settings mutations are audited through field auditing (optional edge, **inactive** by default) |
-| Directly blocked issues | S3-T04, S3-T05, S3-T12, S4-T11 |
+| Directly blocked issues | [S3-T04](S3-T04-business-signup-approval-and-suspension.md), [S3-T05](S3-T05-content-submission-and-first-publication.md), [S3-T12](S3-T12-internal-admin-notes.md), [S4-T11](../stage-4/S4-T11-account-deletion-and-erasure.md) |
 | Direct Class B decisions | OQ-20a |
 | Resolution points | OQ-20a: "**Log retention:** decided per log by its first owner — S1-T14 (activity log), S1-T10 (authentication log), S3-T02 (field audits), S6-T06 (mail log) — at that owner's Ready. **Backup retention:** Ready: S6-T07. Backup retention is never a prerequisite of the logging issues" |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-02 (upstream `audits` migration review), VER-15 (audit and activity log privacy: no IP/UA; approved redaction), VER-01 (package resolution and `composer audit` at acceptance), VER-11 (manual accessibility of the Admin log surfaces) |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | S1-T14 (activity foundation), S1-T05 (Admin resource base), S2-T06 (catalog conventions) and S2-T07 (business profiles) accepted and integrated; the Stage 2 content models exist through STAGE-3-ENTRY; to be confirmed at intake |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -79,7 +79,7 @@ A documented dependency is not a satisfied dependency.
 | ID | Requirement | Source |
 | --- | --- | --- |
 | FR-01 | The three log packages pass the acceptance procedure before use, and the upstream `audits` migration is reviewed against the dictionary; any conflict is a finding, not a silent change | [DEP §6](../../development/dependencies-and-compatibility.md#6-acceptance-procedure); VER-01, VER-02 |
-| FR-02 | Field changes to approved (live) content on businesses, places, experiences, offers and events produce audit records identifying the record, the changed fields, old and new values (after redaction), the actor and the time. Authorized instant edits to approved live content are approved content field changes and produce field-audit records (D46, approved pending Batch 6 canonical integration), with the same actor, record, changed-field, redaction, no-IP/user-agent and transactional rules; this auditing stays distinct from moderation approval, OQ-45 activity events, OQ-56 versioning and OQ-43 outbox behaviour | [SPEC][spec] L206; D46 |
+| FR-02 | Field changes to approved (live) content on businesses, places, experiences, offers and events produce audit records identifying the record, the changed fields, old and new values (after redaction), the actor and the time. Authorized instant edits to approved live content are approved content field changes and produce field-audit records ([P-D46](../../decisions/decision-traceability.md#812-p-d46--field-audits-of-authorized-instant-edits)), with the same actor, record, changed-field, redaction, no-IP/user-agent and transactional rules; this auditing stays distinct from moderation approval, OQ-45 activity events, OQ-56 versioning and OQ-43 outbox behaviour | [SPEC][spec] L186, L206; P-D46 |
 | FR-03 | Changes to records that are not approved content (drafts, records in review) do not produce audit records | [SPEC][spec] L206 |
 | FR-04 | Sensitive values in the scope-freeze redaction set are never stored in clear in audit records; encrypted traveler fields and traveler data are never audited | [SPEC][spec] L206, L258; [PRV §4.5](../../architecture/privacy-and-security.md#45-logging-redaction) |
 | FR-05 | No audit or activity record stores an IP address or user agent, including through package defaults | [SPEC][spec] L206; VER-15 |
@@ -170,7 +170,7 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | ID | Observable expected result | Verification method | Required evidence | References |
 | --- | --- | --- | --- | --- |
 | AC-01 | The three packages resolve to stable versions with recorded audit and review results; the upstream `audits` migration review lists every column and any conflict | Acceptance procedure; migration review | Resolution and `composer audit` output; review record | FR-01; VER-01, VER-02 |
-| AC-02 | A field change applied to a published place produces one audit record with changed fields, old/new values, actor and time; an authorized instant edit to an allowlisted live value (D46) produces one audit record with the same content, and an instant edit rolled back by a failure produces none | Automated (PHP 8.3, SQLite in-memory): feature test. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the action with the documented failure injection enabled, then without it; expected: with the injection every listed table is unchanged; without it every listed row commits together; evidence: before/after row counts per table | Test output; audit row; operator-recorded before/after row counts per table | FR-02 |
+| AC-02 | A field change applied to a published place produces one audit record with changed fields, old/new values, actor and time; an authorized instant edit to an allowlisted live value (P-D46) produces one audit record with the same content, and an instant edit rolled back by a failure produces none | Automated (PHP 8.3, SQLite in-memory): feature test. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the action with the documented failure injection enabled, then without it; expected: with the injection every listed table is unchanged; without it every listed row commits together; evidence: before/after row counts per table | Test output; audit row; operator-recorded before/after row counts per table | FR-02 |
 | AC-03 | Editing a draft or in-review record produces no audit record | Feature test | Audit row count | FR-03 |
 | AC-04 | A change to a field in the redaction set stores no clear value; no audit references an encrypted traveler field | Feature test; configuration review | Audit row excerpt; configuration excerpt | FR-04 |
 | AC-05 | After audited and activity-logged operations, no audit or activity row contains an IP address or user agent | Automated (PHP 8.3, SQLite in-memory): integration test inspecting stored rows; configuration review | Row inspection output | FR-05; VER-15 |
@@ -202,8 +202,8 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | Other manual verification | yes | Accessibility of the log surfaces (AC-11) |
 | Accessibility | yes | VER-11 manual checks (AC-11) |
 | Dependency acceptance | yes | Three packages and the upstream migration (AC-01; VER-01, VER-02) |
-| Filament Blueprint | not required | Admin log resources/pages are planned; Blueprint read-only planning after the scope freeze, or an explicitly approved alternative under P-D25 if it cannot run. Under D49 this is not large UI work: the Blueprint guidelines apply during implementation and no separate Blueprint prompt runs |
-| Security audit | required | High-risk restricted-access surface: audit Admin / System activity-log and audit views, their permission keys and policies, and the absence of write/restore actions. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
+| Filament Blueprint | not required | Admin log resources/pages are planned; Blueprint read-only planning after the scope freeze, or an explicitly approved alternative under P-D25 if it cannot run. Under P-D49 this is not large UI work: the Blueprint guidelines apply during implementation and no separate Blueprint prompt runs |
+| Security audit | required | High-risk restricted-access surface: audit Admin / System activity-log and audit views, their permission keys and policies, and the absence of write/restore actions. Run as the last step of the implementation run (P-D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
 Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
@@ -217,7 +217,7 @@ Not applicable — not an evaluation.
 | --- | --- | --- | --- |
 | OQ-20a | B | Log retention: decided per log by its first owner (S3-T02 for field audits) at that owner's Ready; backup retention: Ready: S6-T07 | Field-audit retention only; no duration invented |
 | OQ-44a (related; not a blocker of this issue) | B | Ready: the first issue that performs an audited settings mutation, and S6-T01 | Optional edge S6-T01 → S3-T02 stays inactive unless decided |
-| Instant-edit auditing scope (D46, approved pending Batch 6 canonical integration) | — | Intake | Instant edits to approved live content are audited as approved content field changes; the canonical architecture and SPEC-mapping reconciliation of D46 is a Batch 6 item |
+| Instant-edit auditing scope ([P-D46](../../decisions/decision-traceability.md#812-p-d46--field-audits-of-authorized-instant-edits), approved) | — | Applied | Instant edits to approved live content are audited as approved content field changes; contract in [moderation-and-publication.md](../../architecture/moderation-and-publication.md#instant-edit-allowlist) and [data-model.md](../../architecture/data-model.md#audits) |
 | RISK-07 | — | — | Redaction set recorded explicitly at scope freeze |
 
 Remaining assumptions: None. An unresolved direct Class B decision component that the register assigns to this issue blocks its readiness until its resolution point; this specification settles no decision.
@@ -261,7 +261,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [data-model.md](../../architecture/data-model.md#audits); [moderation-and-publication.md §4.6](../../architecture/moderation-and-publication.md#46-activity-audit-and-outbox); [privacy-and-security.md](../../architecture/privacy-and-security.md#45-logging-redaction) |
 | Stage plan | [stage-3-moderation-and-media.md](../../plans/stage-3-moderation-and-media.md) |
-| Related issues | S1-T05, S1-T14, S2-T06, S2-T07 (prerequisites); S3-T04, S3-T05, S3-T12, S4-T11 (dependents); S6-T01 (conditional, OQ-44a); S6-T04 (central scheduling) |
+| Related issues | [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md), [S1-T14](../stage-1/S1-T14-activity-logging-foundation.md), [S2-T06](../stage-2/S2-T06-catalog-content-foundation.md), [S2-T07](../stage-2/S2-T07-business-profiles.md) (prerequisites); [S3-T04](S3-T04-business-signup-approval-and-suspension.md), [S3-T05](S3-T05-content-submission-and-first-publication.md), [S3-T12](S3-T12-internal-admin-notes.md), [S4-T11](../stage-4/S4-T11-account-deletion-and-erasure.md) (dependents); [S6-T01](../stage-6/S6-T01-settings-cluster.md) (conditional, OQ-44a); [S6-T04](../stage-6/S6-T04-scheduler-and-outbox-operations.md) (central scheduling) |
 | Related specifications | [S1-T14](../stage-1/S1-T14-activity-logging-foundation.md); [S1-T10](../stage-1/S1-T10-authentication-event-log.md); [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | Compatibility register entries; recorded field-audit retention, as fixed by the scope freeze |

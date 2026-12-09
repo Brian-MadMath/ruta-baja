@@ -31,16 +31,16 @@
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S1-T05, S1-T11, S1-T17, S2-T02, S2-T03, S2-T05 |
+| Explicit prerequisites | [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md), [S1-T11](../stage-1/S1-T11-business-registration-and-pending-admission.md), [S1-T17](../stage-1/S1-T17-business-and-category-foundation.md), [S2-T02](S2-T02-translatable-markdown-and-map-fields.md), [S2-T03](S2-T03-category-taxonomies.md), [S2-T05](S2-T05-accessibility-feature-catalog.md) |
 | Own stage entry | STAGE-2-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S2-T08, S3-T02, S3-T04, S3-T07, S3-T08, S3-T12, S4-T03 |
+| Directly blocked issues | [S2-T08](S2-T08-places.md), [S3-T02](../stage-3/S3-T02-field-auditing-and-log-surfaces.md), [S3-T04](../stage-3/S3-T04-business-signup-approval-and-suspension.md), [S3-T07](../stage-3/S3-T07-published-catalog-eligibility.md), [S3-T08](../stage-3/S3-T08-media-library-and-image-processing.md), [S3-T12](../stage-3/S3-T12-internal-admin-notes.md), [S4-T03](../stage-4/S4-T03-saved-items.md) |
 | Direct Class B decisions | OQ-08, OQ-47 |
 | Resolution points | OQ-08: "Ready: S1-T17 (first affected)". OQ-47: "Ready: S1-T11 (first affected)". Both are decided before their first affected issue; this issue applies the same approved answers to the profile interfaces without reopening them |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-11 (manual accessibility of both resources) |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md), [S1-T11](../stage-1/S1-T11-business-registration-and-pending-admission.md), [S1-T17](../stage-1/S1-T17-business-and-category-foundation.md), S2-T02, S2-T03 and S2-T05 accepted and integrated in the authorized base; to be confirmed at intake |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -195,8 +195,8 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | Other manual verification | yes | Schema and migration review (AC-10) |
 | Accessibility | yes | VER-11 manual checks (AC-12) |
 | Dependency acceptance | no | No new package |
-| Filament Blueprint | required | Two resources with pages, relation managers and actions; read-only Blueprint planning after the scope freeze, or an explicitly approved alternative under P-D25. Large UI work under D49: a separate read-only Blueprint prompt |
-| Security audit | required | High-risk ownership and panel boundary: Admin Businesses resource and Business-panel profile resource, `BusinessContext` resolution, pending confinement and relation managers; the audit does not replace AC-05, AC-06 and AC-09. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
+| Filament Blueprint | required | Two resources with pages, relation managers and actions; read-only Blueprint planning after the scope freeze, or an explicitly approved alternative under P-D25. Large UI work under P-D49: a separate read-only Blueprint prompt |
+| Security audit | required | High-risk ownership and panel boundary: Admin Businesses resource and Business-panel profile resource, `BusinessContext` resolution, pending confinement and relation managers; the audit does not replace AC-05, AC-06 and AC-09. Run as the last step of the implementation run (P-D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
 Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
@@ -256,8 +256,8 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [catalog-and-taxonomy.md §4.1](../../architecture/catalog-and-taxonomy.md#41-businesses-and-business-profiles); [data-model.md](../../architecture/data-model.md#businesses); [filament-panels-and-resources.md §9](../../architecture/filament-panels-and-resources.md#9-resource-matrix) |
 | Stage plan | [stage-2-catalog.md](../../plans/stage-2-catalog.md) |
-| Related issues | S1-T05, S1-T11, S1-T17, S2-T02, S2-T03, S2-T05 (prerequisites); S2-T08, S3-T02, S3-T04, S3-T07, S3-T08, S3-T12, S4-T03 (dependents); S3-T06, S3-T11 (update workflow and review actions) |
-| Related specifications | [S1-T11](../stage-1/S1-T11-business-registration-and-pending-admission.md); [S1-T17](../stage-1/S1-T17-business-and-category-foundation.md); `docs/issues/stage-3/S3-T04-business-signup-approval-and-suspension.md`; [issue index](../README.md) |
+| Related issues | [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md), [S1-T11](../stage-1/S1-T11-business-registration-and-pending-admission.md), [S1-T17](../stage-1/S1-T17-business-and-category-foundation.md), [S2-T02](S2-T02-translatable-markdown-and-map-fields.md), [S2-T03](S2-T03-category-taxonomies.md), [S2-T05](S2-T05-accessibility-feature-catalog.md) (prerequisites); [S2-T08](S2-T08-places.md), [S3-T02](../stage-3/S3-T02-field-auditing-and-log-surfaces.md), [S3-T04](../stage-3/S3-T04-business-signup-approval-and-suspension.md), [S3-T07](../stage-3/S3-T07-published-catalog-eligibility.md), [S3-T08](../stage-3/S3-T08-media-library-and-image-processing.md), [S3-T12](../stage-3/S3-T12-internal-admin-notes.md), [S4-T03](../stage-4/S4-T03-saved-items.md) (dependents); [S3-T06](../stage-3/S3-T06-published-content-updates-and-instant-edits.md), [S3-T11](../stage-3/S3-T11-moderation-review-interfaces.md) (update workflow and review actions) |
+| Related specifications | [S1-T11](../stage-1/S1-T11-business-registration-and-pending-admission.md); [S1-T17](../stage-1/S1-T17-business-and-category-foundation.md); [`docs/issues/stage-3/S3-T04-business-signup-approval-and-suspension.md`](../stage-3/S3-T04-business-signup-approval-and-suspension.md); [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None expected, as fixed by the scope freeze |
 

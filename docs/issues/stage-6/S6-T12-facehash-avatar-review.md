@@ -25,22 +25,22 @@
 - **Relevant existing architecture:** [infrastructure-and-integrations.md §15](../../architecture/infrastructure-and-integrations.md#15-conditional-capabilities); [media-and-storage.md](../../architecture/media-and-storage.md#1-purpose-and-scope).
 - **Source authority:** [SPEC][spec] L310 (avatars from a non-identifying seed, never the email); P-D19, P-D25, A-06.
 - **Behaviour that must be preserved:** seed never the email or another identifier; the evaluation installs nothing.
-- **Applicable approved decisions:** P-D19, P-D25, A-06, D49.
+- **Applicable approved decisions:** P-D19, P-D25, A-06, P-D49.
 
 ## Dependencies and readiness
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S1-T01 |
+| Explicit prerequisites | [S1-T01](../stage-1/S1-T01-user-identity.md) |
 | Own stage entry | STAGE-6-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Activation rule: an **approved** outcome activates S6-T19, which then becomes a prerequisite of S6-T16 and STAGE-6-EXIT; rejected or deferred leaves S6-T19 inactive ([roadmap §9](../../plans/README.md#9-conditional-dependency-and-activation-rules)) |
-| Directly blocked issues | S6-T19 |
+| Directly blocked issues | [S6-T19](S6-T19-generated-avatars.md) |
 | Direct Class B decisions | OQ-29 |
 | Resolution points | OQ-29: "Ready: S6-T11 and S6-T12 (criteria only, not outcomes)" |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | None |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | [S1-T01](../stage-1/S1-T01-user-identity.md) accepted and integrated in the authorized base; to be confirmed at intake, never assumed |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -168,7 +168,7 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | Filament / Livewire | no | No UI |
 | Concurrency | no | Not applicable |
 | External integration fakes | no | Not applicable |
-| Authorized sandbox | yes | Any hands-on trial runs only in a disposable local sandbox under the D49 agent environment, never in a shared environment |
+| Authorized sandbox | yes | Any hands-on trial runs only in a disposable local sandbox under the P-D49 agent environment, never in a shared environment |
 | Other manual verification | yes | Operator approval of the outcome record |
 | Accessibility | no | No UI |
 | Dependency acceptance | yes | The evaluated package is reviewed against the dependency procedure, but not accepted or installed by this issue |
@@ -226,7 +226,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [infrastructure-and-integrations.md §15](../../architecture/infrastructure-and-integrations.md#15-conditional-capabilities) |
 | Stage plan | [stage-6-operations-and-pwa.md](../../plans/stage-6-operations-and-pwa.md) |
-| Related issues | S6-T19 (conditional), S4-T07, S1-T01 |
+| Related issues | [S6-T19](S6-T19-generated-avatars.md) (conditional), [S4-T07](../stage-4/S4-T07-traveler-profiles-and-sensitive-preferences.md), [S1-T01](../stage-1/S1-T01-user-identity.md) |
 | Related specifications | [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None pre-authorized |

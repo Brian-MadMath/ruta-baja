@@ -31,16 +31,16 @@
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S2-T01, S2-T03, S2-T04, S2-T06, S2-T08, S2-T09, S2-T10 |
+| Explicit prerequisites | [S2-T01](S2-T01-money-schedules-and-geospatial-queries.md), [S2-T03](S2-T03-category-taxonomies.md), [S2-T04](S2-T04-tag-dictionary.md), [S2-T06](S2-T06-catalog-content-foundation.md), [S2-T08](S2-T08-places.md), [S2-T09](S2-T09-experiences.md), [S2-T10](S2-T10-events-and-occurrences.md) |
 | Own stage entry | STAGE-2-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S3-T05, S3-T07, S3-T08, S3-T12, S4-T02, S4-T03, S5-T08 |
-| Direct Class B decisions | OQ-11a, OQ-11c, OQ-40, OQ-55a, OQ-55b, OQ-55e, OQ-55h (approved pending Batch 6 register integration) |
-| Resolution points | OQ-11a: "Ready: S2-T06 (first affected)". OQ-11c: "Ready: S2-T11". OQ-40: "Ready: S1-T11 for business categories; each other taxonomy by its first consumer" — S2-T03, a prerequisite of this issue, takes the data-source decision for offer categories; this issue consumes it for readiness and additionally requires approved active offer-category data before real activation. OQ-55a: "Before **any** affected table-owning issue becomes Ready". OQ-55b: "Ready: S2-T01 (first affected value-type contract)". OQ-55e: "Ready: S2-T11 (with OQ-11c)" OQ-55h: "Before the first affected schema-owning issue becomes Ready" (approved pending Batch 6 register integration); this issue consumes the answer decided before the first affected owner and never selects its own strategy |
+| Directly blocked issues | [S3-T05](../stage-3/S3-T05-content-submission-and-first-publication.md), [S3-T07](../stage-3/S3-T07-published-catalog-eligibility.md), [S3-T08](../stage-3/S3-T08-media-library-and-image-processing.md), [S3-T12](../stage-3/S3-T12-internal-admin-notes.md), [S4-T02](../stage-4/S4-T02-trips-days-and-items.md), [S4-T03](../stage-4/S4-T03-saved-items.md), [S5-T08](../stage-5/S5-T08-admin-mcp-server.md) |
+| Direct Class B decisions | OQ-11a, OQ-11c, OQ-40, OQ-55a, OQ-55b, OQ-55e, OQ-55h |
+| Resolution points | OQ-11a: "Ready: S2-T06 (first affected)". OQ-11c: "Ready: S2-T11". OQ-40: "Ready: S1-T11 for business categories; each other taxonomy by its first consumer" — S2-T03, a prerequisite of this issue, takes the data-source decision for offer categories; this issue consumes it for readiness and additionally requires approved active offer-category data before real activation. OQ-55a: "Before **any** affected table-owning issue becomes Ready". OQ-55b: "Ready: S2-T01 (first affected value-type contract)". OQ-55e: "Ready: S2-T11 (with OQ-11c)" OQ-55h: "Before the first affected schema-owning issue becomes Ready"; this issue consumes the answer decided before the first affected owner and never selects its own strategy |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-11 (manual accessibility of both Offers resources) |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | S2-T01 (money contract), S2-T03, S2-T04, S2-T06, S2-T08, S2-T09 and S2-T10 accepted and integrated; to be confirmed at intake |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -52,7 +52,7 @@
 | OQ-11c | Discount and amount fields must agree | The `discount_type` value set, which determines the exact agreement rule | Recorded decision; CHECK and validation matching it | No discount type or agreement formula is chosen; the agreement rule is not implemented before the decision |
 | OQ-40 | No invented seed values | Data source for initial **offer categories** | Recorded decision; approved data for real activation | Factories only in tests |
 | OQ-55a | Unique, immutable public ULID | Representation of `offers.public_id` | Recorded decision | No storage type chosen |
-| OQ-55h (approved pending Batch 6 register integration) | Source-defined `bigint` identifiers preserved; internal `id` distinct from the public ULID (OQ-55a); no rule imposed on upstream package migrations without package verification | The application-owned `bigint` identity-generation strategy (`GENERATED ALWAYS` versus `GENERATED BY DEFAULT`) for the `id` columns of the tables this issue creates | The recorded decision; migrations and tests showing the decided strategy on each created table | The issue cannot become Ready before the decision; no strategy is chosen here |
+| OQ-55h | Source-defined `bigint` identifiers preserved; internal `id` distinct from the public ULID (OQ-55a); no rule imposed on upstream package migrations without package verification | The application-owned `bigint` identity-generation strategy (`GENERATED ALWAYS` versus `GENERATED BY DEFAULT`) for the `id` columns of the tables this issue creates | The recorded decision; migrations and tests showing the decided strategy on each created table | The issue cannot become Ready before the decision; no strategy is chosen here |
 | OQ-55b | Integer minor units | Width of `amount_minor` and `original_amount_minor`, decided at S2-T01 and consumed | S2-T01 decision reference | No width chosen here |
 | OQ-55e | Discount and amount agree | Representation of `discount_value`, decided with OQ-11c | Recorded decision; column matching it | No representation chosen |
 
@@ -203,8 +203,8 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | Other manual verification | yes | Accessibility (AC-12) |
 | Accessibility | yes | VER-11 (AC-12) |
 | Dependency acceptance | no | No new package; the money package is accepted by S2-T01 |
-| Filament Blueprint | required | Substantive resources and relation surfaces on three parent pages; read-only planning after the scope freeze, or the P-D25 approved alternative. Large UI work under D49: a separate read-only Blueprint prompt |
-| Security audit | required | High-risk: Admin and Business Offers resources, `Offer` policy, cross-owner target boundary, direct routes and Livewire. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
+| Filament Blueprint | required | Substantive resources and relation surfaces on three parent pages; read-only planning after the scope freeze, or the P-D25 approved alternative. Large UI work under P-D49: a separate read-only Blueprint prompt |
+| Security audit | required | High-risk: Admin and Business Offers resources, `Offer` policy, cross-owner target boundary, direct routes and Livewire. Run as the last step of the implementation run (P-D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
 Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
@@ -220,7 +220,7 @@ Not applicable — not an evaluation.
 | OQ-11c | B | Ready: S2-T11 | No discount type or rule invented |
 | OQ-40 | B | Ready: S1-T11 for business categories; each other taxonomy by its first consumer | Factories only in tests |
 | OQ-55a | B | Before **any** affected table-owning issue becomes Ready | No ULID storage choice |
-| OQ-55h (approved pending Batch 6 register integration) | B | Before the first affected schema-owning issue becomes Ready | No identity-generation strategy chosen here; the earlier approved answer is applied |
+| OQ-55h | B | Before the first affected schema-owning issue becomes Ready | No identity-generation strategy chosen here; the earlier approved answer is applied |
 | OQ-55b | B | Ready: S2-T01 (first affected value-type contract) | Consumed |
 | OQ-55e | B | Ready: S2-T11 (with OQ-11c) | No representation chosen |
 
@@ -266,8 +266,8 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [data-model.md — offers](../../architecture/data-model.md#offers); [catalog-and-taxonomy.md §4.5](../../architecture/catalog-and-taxonomy.md#45-offers) |
 | Stage plan | [stage-2-catalog.md](../../plans/stage-2-catalog.md) |
-| Related issues | S2-T08, S2-T09, S2-T10 (targets); S2-T01 (money); S3-T08 (banner media); S3-T05, S3-T06 (review of commercial terms and dates) |
-| Related specifications | `docs/issues/stage-2/S2-T08-places.md`; `docs/issues/stage-2/S2-T09-experiences.md`; `docs/issues/stage-2/S2-T10-events-and-occurrences.md`; [issue index](../README.md) |
+| Related issues | [S2-T08](S2-T08-places.md), [S2-T09](S2-T09-experiences.md), [S2-T10](S2-T10-events-and-occurrences.md) (targets); [S2-T01](S2-T01-money-schedules-and-geospatial-queries.md) (money); [S3-T08](../stage-3/S3-T08-media-library-and-image-processing.md) (banner media); [S3-T05](../stage-3/S3-T05-content-submission-and-first-publication.md), [S3-T06](../stage-3/S3-T06-published-content-updates-and-instant-edits.md) (review of commercial terms and dates) |
+| Related specifications | [`docs/issues/stage-2/S2-T08-places.md`](S2-T08-places.md); [`docs/issues/stage-2/S2-T09-experiences.md`](S2-T09-experiences.md); [`docs/issues/stage-2/S2-T10-events-and-occurrences.md`](S2-T10-events-and-occurrences.md); [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None expected; as fixed by the scope freeze |
 

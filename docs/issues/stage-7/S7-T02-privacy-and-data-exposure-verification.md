@@ -25,22 +25,22 @@
 - **Relevant existing architecture:** [privacy-and-security.md §12](../../architecture/privacy-and-security.md#12-planned-verification); [backup-restore-and-data-lifecycle.md §4](../../operations/backup-restore-and-data-lifecycle.md#4-data-lifecycle-matrix).
 - **Source authority:** [SPEC][spec] L244 (GDPR/LFPDPPP engineering baseline, not legal certification), L258, L260, L399, L401 (privacy tests), L240, L253; A-07.
 - **Behaviour that must be preserved:** engineering baseline, not certification; decisions consumed, not reopened (OQ-57, OQ-58 and others).
-- **Applicable approved decisions:** A-07, D49.
+- **Applicable approved decisions:** A-07, P-D49.
 
 ## Dependencies and readiness
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S4-T11, S4-T12, S5-T05, S6-T07, S6-T10, S6-T15, S6-T16 |
+| Explicit prerequisites | [S4-T11](../stage-4/S4-T11-account-deletion-and-erasure.md), [S4-T12](../stage-4/S4-T12-retention-policy-and-purge-jobs.md), [S5-T05](../stage-5/S5-T05-dual-provider-embeddings.md), [S6-T07](../stage-6/S6-T07-backups-and-restore.md), [S6-T10](../stage-6/S6-T10-consent-gated-analytics.md), [S6-T15](../stage-6/S6-T15-offline-trip-caching-and-purge.md), [S6-T16](../stage-6/S6-T16-deployment-and-recovery-rehearsal.md) |
 | Own stage entry | STAGE-7-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S7-T05 |
+| Directly blocked issues | [S7-T05](S7-T05-release-bootstrap-and-runbook-finalization.md) |
 | Direct Class B decisions | OQ-25b, OQ-34 |
 | Resolution points | OQ-25b: "Before the affected eligibility or caching contract is implemented: Ready: S3-T07 (first affected); S7 issues verify"; OQ-34: "**Full launch review:** release gate (S7-T02), never a prerequisite of earlier issues. **Specific legal inputs:** required only where a grounded privacy decision needs them — through OQ-20a (log and backup retention), OQ-20c (request deadlines, S4-T10), OQ-20d and statutory erasure (S4-T11) and OQ-58 (sensitive preferences in owner exports, S4-T10) — before the affected behaviour's issue becomes Ready" |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-10 (evidence from S6-T16, consumed) |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | [S4-T11](../stage-4/S4-T11-account-deletion-and-erasure.md), [S4-T12](../stage-4/S4-T12-retention-policy-and-purge-jobs.md), [S5-T05](../stage-5/S5-T05-dual-provider-embeddings.md), [S6-T07](../stage-6/S6-T07-backups-and-restore.md), [S6-T10](../stage-6/S6-T10-consent-gated-analytics.md), [S6-T15](../stage-6/S6-T15-offline-trip-caching-and-purge.md), [S6-T16](../stage-6/S6-T16-deployment-and-recovery-rehearsal.md) accepted and integrated in the authorized base; to be confirmed at intake, never assumed |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -76,7 +76,7 @@ A documented dependency is not a satisfied dependency.
 | FR-02 | Online access is denied immediately on a deletion request; after final erasure no personal row, private media object, server-side cache entry or derived record of the account remains in the live system, except the explicitly permitted minimal legal evidence stored apart from account data; records kept for integrity are irreversibly anonymized (actors in logs per OQ-51); anonymous aggregates remain | [SPEC][spec] L240, L253, L399; OQ-51 |
 | FR-03 | Retention purges apply as decided and respect holds | [SPEC][spec] L248–254 |
 | FR-04 | Analytics loads only with consent; withdrawal stops it | [SPEC][spec] L373 |
-| FR-05 | Offline caches purge on every trigger, including on the next connection after a server-side deletion; a disconnected device keeps its snapshot only until reconnection or TTL expiry and is not required to be erased while disconnected; share pages are never cached | [SPEC][spec] L305; P-D12; [PWA §4.5](../../architecture/pwa-and-offline-storage.md#45-disconnected-device-limitation) |
+| FR-05 | Offline caches purge on every in-application trigger; online access is denied immediately on the server; an expired offline entry is never displayed and is deleted at the next application execution; server-side deletion is applied on the device at the next execution with a connection; physical deletion on a device that stays offline or never runs the application is not required or claimed; share pages are never cached | [SPEC][spec] L305; P-D12; [PWA §4.5](../../architecture/pwa-and-offline-storage.md#45-disconnected-device-limitation) |
 | FR-06 | Provider payloads contain only approved catalog text | [SPEC][spec] L273 |
 | FR-07 | Logs, audits, queues and shared caches contain no sensitive values, tokens or raw question text | [SPEC][spec] L256, L258, L401 |
 | FR-08 | Backups are kept only within the OQ-20a bound; erased data inside a retained backup is not required to be physically removed before that backup expires, but every restore applies the OQ-41 deletion replay so it is never re-exposed (S6-T07 and S6-T16 evidence) | VER-10; OQ-20a; OQ-41 |
@@ -157,7 +157,7 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | AC-02 | On the verification environment: immediately after a deletion request, the account's existing session and every sign-in method are refused; after final erasure of a seeded account, scans find no personal row, private media object, cache key or index entry for it; the remaining evidence record matches the permitted minimal set and is stored apart from account data; anonymized log entries keep their events without identifying the actor; aggregates are unchanged | Automated (PHP 8.3, SQLite in-memory): erasure suites from S4-T11 and S4-T12. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the erasure for a seeded account and scan every traveler-owned table, the evidence store and the log tables; expected: as stated; evidence: redacted scan output. Manual (Redis), operator, isolated verification environment after cherry-pick: list session and cache keys for the account before and after; expected: none after; evidence: redacted key listings | Test output; operator-recorded scans and key listings | FR-02 |
 | AC-03 | Retention suites pass, including holds | Automated (PHP 8.3, SQLite in-memory): suite run | Test output | FR-03 |
 | AC-04 | Analytics consent suites pass; the operator confirms no third-party request before consent in a real browser | Automated (PHP 8.3, SQLite in-memory): suite run. Manual (browser), operator, verification environment over HTTPS after cherry-pick: open public pages before and after granting analytics consent with the network panel open; expected: no third-party analytics request occurs before consent; evidence: HAR exports | Test output; operator record | FR-04 |
-| AC-05 | Offline purge checks pass for every trigger, including the purge on the next connection after a server-side deletion; the record notes that a device kept offline retains its snapshot only until reconnection or TTL expiry | Manual (browser), operator, verification environment: repeat the S6-T15 browser checks on the release candidate; expected: as stated; evidence: Cache Storage listings and screenshots | Operator record | FR-05 |
+| AC-05 | Offline purge checks pass for every in-application trigger, for expiry on the next execution and for server-side deletion at the next execution with a connection; the record states that no physical deletion is claimed for a device that stays offline | Manual (browser), operator, verification environment: repeat the S6-T15 browser checks on the release candidate; expected: as stated; evidence: Cache Storage listings and screenshots | Operator record | FR-05 |
 | AC-06 | Captured provider-fake inputs contain only projection text | Automated (PHP 8.3, SQLite in-memory): suite run | Test output | FR-06 |
 | AC-07 | Sentinel searches over logs, audits, queue payloads and cache contents find nothing | Automated (PHP 8.3, SQLite in-memory): sentinel suite. Manual (Redis), operator, isolated verification environment after cherry-pick: search real queue payloads and cache values for the sentinel values used by the suite; expected: no sentinel is found; evidence: search output | Test output; operator record | FR-07 |
 | AC-08 | The S6-T07 and S6-T16 evidence shows replay success with no re-exposure, and the backup listing contains no backup older than the OQ-20a bound | Review of the S6-T07 and S6-T16 evidence; manual, operator: backup listing on the verification environment | Operator evidence; backup listing | FR-08 |
@@ -239,7 +239,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [privacy-and-security.md §12](../../architecture/privacy-and-security.md#12-planned-verification) |
 | Stage plan | [stage-7-release.md](../../plans/stage-7-release.md) |
-| Related issues | S4-T10, S4-T11, S4-T12, S5-T05, S6-T07, S6-T10, S6-T15, S6-T16, S7-T05 |
+| Related issues | [S4-T10](../stage-4/S4-T10-privacy-requests-and-export.md), [S4-T11](../stage-4/S4-T11-account-deletion-and-erasure.md), [S4-T12](../stage-4/S4-T12-retention-policy-and-purge-jobs.md), [S5-T05](../stage-5/S5-T05-dual-provider-embeddings.md), [S6-T07](../stage-6/S6-T07-backups-and-restore.md), [S6-T10](../stage-6/S6-T10-consent-gated-analytics.md), [S6-T15](../stage-6/S6-T15-offline-trip-caching-and-purge.md), [S6-T16](../stage-6/S6-T16-deployment-and-recovery-rehearsal.md), [S7-T05](S7-T05-release-bootstrap-and-runbook-finalization.md) |
 | Related specifications | [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None pre-authorized |

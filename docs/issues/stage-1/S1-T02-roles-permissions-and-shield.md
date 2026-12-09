@@ -31,16 +31,16 @@
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S1-T01, S0-T04, S0-T05 |
+| Explicit prerequisites | [S1-T01](S1-T01-user-identity.md), [S0-T04](../stage-0/S0-T04-redis-separation-and-queue-topology.md), [S0-T05](../stage-0/S0-T05-filament-and-frontend-toolchain.md) |
 | Own stage entry | STAGE-1-ENTRY (see [roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S1-T03, S1-T04, S1-T05, S1-T06, S1-T11, S1-T13, S1-T17 |
+| Directly blocked issues | [S1-T03](S1-T03-super-admin-authority.md), [S1-T04](S1-T04-panel-providers-and-admission.md), [S1-T05](S1-T05-base-resources-and-shared-builders.md), [S1-T06](S1-T06-core-authentication-and-abuse-protection.md), [S1-T11](S1-T11-business-registration-and-pending-admission.md), [S1-T13](S1-T13-admin-user-and-role-management.md), [S1-T17](S1-T17-business-and-category-foundation.md) |
 | Direct Class B decisions | None in the register |
 | Resolution points | Not applicable — no direct decision |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-02 (upstream permission migrations), VER-05 (Shield multi-panel permission keys), VER-17 (Shield shortcut restrictions); VER-01 package resolution and audit for the two packages |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | S1-T01, S0-T04 and S0-T05 accepted and integrated in the actual authorized base; confirmed at intake |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated (including the S1-T01 decision OQ-55a and S0-T04's OQ-02) |
 
@@ -192,7 +192,7 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | Accessibility | no | No user interface |
 | Dependency acceptance | yes | VER-01, VER-02 for both packages (AC-01, AC-02) |
 | Filament Blueprint | not required | No resource, page, schema, table or action is created; Shield is configured, not used to build UI. Blueprint planning applies to S1-T13's Roles and Users resources |
-| Security audit | required | High-risk authorization foundation: audit the three panels' permission configuration, shortcut disabling, absence of a `super_admin` role and role/type drift handling after implementation. If the audit cannot run, an explicitly approved alternative (P-D25) is required before acceptance. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
+| Security audit | required | High-risk authorization foundation: audit the three panels' permission configuration, shortcut disabling, absence of a `super_admin` role and role/type drift handling after implementation. If the audit cannot run, an explicitly approved alternative (P-D25) is required before acceptance. Run as the last step of the implementation run (P-D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
 Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
@@ -247,8 +247,8 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [identity-and-authorization.md §4.2](../../architecture/identity-and-authorization.md#42-roles-and-permissions); [data-model.md §7.1](../../architecture/data-model.md#71-roles-and-permissions); [filament-panels-and-resources.md](../../architecture/filament-panels-and-resources.md) |
 | Stage plan | [stage-1-identity.md](../../plans/stage-1-identity.md) |
-| Related issues | S1-T01 (users), S0-T04 (Redis cache store), S0-T05 (Filament); S1-T03, S1-T04, S1-T05, S1-T06, S1-T11, S1-T13, S1-T17 (consumers) |
-| Related specifications | [S0-T04](../stage-0/S0-T04-redis-separation-and-queue-topology.md), [S0-T05](../stage-0/S0-T05-filament-and-frontend-toolchain.md); `docs/issues/stage-1/S1-T01-user-identity.md`; [issue index](../README.md) |
+| Related issues | [S1-T01](S1-T01-user-identity.md) (users), [S0-T04](../stage-0/S0-T04-redis-separation-and-queue-topology.md) (Redis cache store), [S0-T05](../stage-0/S0-T05-filament-and-frontend-toolchain.md) (Filament); [S1-T03](S1-T03-super-admin-authority.md), [S1-T04](S1-T04-panel-providers-and-admission.md), [S1-T05](S1-T05-base-resources-and-shared-builders.md), [S1-T06](S1-T06-core-authentication-and-abuse-protection.md), [S1-T11](S1-T11-business-registration-and-pending-admission.md), [S1-T13](S1-T13-admin-user-and-role-management.md), [S1-T17](S1-T17-business-and-category-foundation.md) (consumers) |
+| Related specifications | [S0-T04](../stage-0/S0-T04-redis-separation-and-queue-topology.md), [S0-T05](../stage-0/S0-T05-filament-and-frontend-toolchain.md); [`docs/issues/stage-1/S1-T01-user-identity.md`](S1-T01-user-identity.md); [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | [dependencies-and-compatibility.md](../../development/dependencies-and-compatibility.md) register entries, as fixed by the scope freeze |
 

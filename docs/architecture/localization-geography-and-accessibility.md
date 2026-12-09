@@ -33,7 +33,7 @@ Owns contracts for content languages and UI locales, translation fields and fall
 
 Regional variants drive UI strings and formatting (dates, numbers, currency display); content stays keyed by the three base languages.
 
-Locale resolution (S1-T12): authenticated user → `users.locale`; otherwise request/guest preference; fallback chain as above. Which localization settings are editable and their defaults: **OQ-44b-LOC** (introduced by S1-T12 as first consumer, A-05). Value domain of non-user locale columns: proposed **OQ-54**.
+Locale resolution (S1-T12): authenticated user → `users.locale`; otherwise request/guest preference; fallback chain as above. Which localization settings are editable and their defaults: **OQ-44b-LOC** (introduced by S1-T12 as first consumer, A-05). Value domain of non-user locale columns: **OQ-54**.
 
 ### 3.2 Translatable content
 
@@ -146,9 +146,11 @@ Currency normalization, IANA timezones and DST, occurrences, PostGIS distances, 
 
 ## 12. Applicable unresolved decisions
 
-OQ-06 (DestinationCode labels, colours, icon), OQ-12 (recurrence horizon), OQ-26 (GeoLite2), OQ-40 (initial taxonomy and accessibility data), OQ-44b-LOC (localization settings fields), proposed OQ-54 (locale column domains).
+OQ-06 (DestinationCode labels, colours, icon), OQ-12 (recurrence horizon), OQ-26 (GeoLite2), OQ-40 (initial taxonomy and accessibility data), OQ-44b-LOC (localization settings fields), OQ-54 (locale column domains).
 
 ## 13. Related documents
+
+Specifications citing this document (11): [S1-T12](../issues/stage-1/S1-T12-locale-resolution.md), [S1-T16](../issues/stage-1/S1-T16-domain-value-types-and-model-conventions.md), [S2-T01](../issues/stage-2/S2-T01-money-schedules-and-geospatial-queries.md), [S2-T02](../issues/stage-2/S2-T02-translatable-markdown-and-map-fields.md), [S2-T05](../issues/stage-2/S2-T05-accessibility-feature-catalog.md), [S2-T06](../issues/stage-2/S2-T06-catalog-content-foundation.md), [S2-T08](../issues/stage-2/S2-T08-places.md), [S2-T09](../issues/stage-2/S2-T09-experiences.md), [S2-T10](../issues/stage-2/S2-T10-events-and-occurrences.md), [S2-T11](../issues/stage-2/S2-T11-offers.md), [S7-T03](../issues/stage-7/S7-T03-accessibility-conformance-review.md). All specifications: [issue index](../issues/README.md); documentation map: [docs/README.md](../README.md).
 
 [overview.md](overview.md) · [data-model.md](data-model.md) · [catalog-and-taxonomy.md](catalog-and-taxonomy.md) · [privacy-and-security.md](privacy-and-security.md) · [filament-panels-and-resources.md](filament-panels-and-resources.md) · [pwa-and-offline-storage.md](pwa-and-offline-storage.md)
 

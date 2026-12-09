@@ -31,16 +31,16 @@
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S0-T03, S0-T06 |
+| Explicit prerequisites | [S0-T03](../stage-0/S0-T03-postgresql-baseline-and-extensions.md), [S0-T06](../stage-0/S0-T06-quality-tooling-and-test-harness.md) |
 | Own stage entry | STAGE-1-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S1-T17, S1-T18, S2-T01, S2-T02, S2-T04, S2-T06 |
+| Directly blocked issues | [S1-T17](S1-T17-business-and-category-foundation.md), [S1-T18](S1-T18-approval-request-schema-and-signup-contract.md), [S2-T01](../stage-2/S2-T01-money-schedules-and-geospatial-queries.md), [S2-T02](../stage-2/S2-T02-translatable-markdown-and-map-fields.md), [S2-T04](../stage-2/S2-T04-tag-dictionary.md), [S2-T06](../stage-2/S2-T06-catalog-content-foundation.md) |
 | Direct Class B decisions | OQ-06 — `DestinationCode` labels, colours and icon |
 | Resolution points | OQ-06: "Ready: S1-T16" |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-01 and VER-02 (acceptance of `spatie/laravel-translatable` and `spatie/laravel-model-states` as first owner); VER-03 (PostGIS availability is consumed from S0-T03) |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | To be confirmed at intake: PostgreSQL baseline with PostGIS (S0-T03) and the test harness (S0-T06) integrated |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated (including OQ-01 decided at S0-T03) |
 
@@ -56,7 +56,7 @@ A documented dependency is not a satisfied dependency.
   - IANA timezone validation (names only; offsets and abbreviations rejected) and the convention that timezones are stored as text.
   - Translatable foundation: install and accept `spatie/laravel-translatable`; the convention that `tr` columns are `jsonb` keyed only `es`, `en`, `fr` with `en` content fallback; validation rejecting unknown keys.
   - Model-states foundation: install and accept `spatie/laravel-model-states`; the convention that domain owners define their own state classes and transitions.
-  - Shared model conventions: strict-mode compatibility, text-backed enums with CHECK, UTC timestamps, recording (not deciding) the application-owned `bigint` identity-generation strategy approved under OQ-55h (approved pending Batch 6 register integration; [data-model.md §3.1](../../architecture/data-model.md#31-source-abbreviations-and-their-postgresql-meaning)), and the morph-alias naming convention with an enforced alias map.
+  - Shared model conventions: strict-mode compatibility, text-backed enums with CHECK, UTC timestamps, recording (not deciding) the application-owned `bigint` identity-generation strategy approved under OQ-55h ([data-model.md §3.1](../../architecture/data-model.md#31-source-abbreviations-and-their-postgresql-meaning)), and the morph-alias naming convention with an enforced alias map.
 - **Explicitly excluded:**
   - Money value type and opening-hours schedules (S2-T01); `ST_DWithin` query helpers (S2-T01).
   - Translatable, Markdown and map Filament fields (S2-T02).
@@ -205,7 +205,7 @@ Not applicable — not an evaluation.
 | Reference | Class | Resolution point | Mitigation |
 | --- | --- | --- | --- |
 | OQ-06 | B | Ready: S1-T16 | No presentation invented; code values and order fixed by source |
-| OQ-55h (related; approved pending Batch 6 register integration; not a blocker of this issue) | B | Before the first affected schema-owning issue becomes Ready | Recorded in conventions as decided; not decided here |
+| OQ-55h (related; not a blocker of this issue) | B | Before the first affected schema-owning issue becomes Ready | Recorded in conventions as decided; not decided here |
 | RISK-01 | — | — | Early Stage 1 decision; S1-T17 and Stage 2 wait on this issue |
 
 Remaining assumptions: S1-T01 may integrate before this issue (no graph edge between them); FR-10 covers consistency without rewriting its migration. An unresolved direct Class B decision component that the register assigns to this issue blocks its readiness until its resolution point; this specification settles no decision.
@@ -248,7 +248,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [localization-geography-and-accessibility.md](../../architecture/localization-geography-and-accessibility.md); [data-model.md §3](../../architecture/data-model.md#3-conventions) |
 | Stage plan | [stage-1-identity.md](../../plans/stage-1-identity.md) |
-| Related issues | S0-T03, S0-T06 (prerequisites); S1-T17, S1-T18, S2-T01, S2-T02, S2-T04, S2-T06 (direct dependents); S1-T01 (ULID convention, OQ-55a) |
+| Related issues | [S0-T03](../stage-0/S0-T03-postgresql-baseline-and-extensions.md), [S0-T06](../stage-0/S0-T06-quality-tooling-and-test-harness.md) (prerequisites); [S1-T17](S1-T17-business-and-category-foundation.md), [S1-T18](S1-T18-approval-request-schema-and-signup-contract.md), [S2-T01](../stage-2/S2-T01-money-schedules-and-geospatial-queries.md), [S2-T02](../stage-2/S2-T02-translatable-markdown-and-map-fields.md), [S2-T04](../stage-2/S2-T04-tag-dictionary.md), [S2-T06](../stage-2/S2-T06-catalog-content-foundation.md) (direct dependents); [S1-T01](S1-T01-user-identity.md) (ULID convention, OQ-55a) |
 | Related specifications | [S0-T03](../stage-0/S0-T03-postgresql-baseline-and-extensions.md); [S0-T06](../stage-0/S0-T06-quality-tooling-and-test-harness.md); [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | [dependencies-and-compatibility.md](../../development/dependencies-and-compatibility.md) register entries; [repository-conventions.md](../../development/repository-conventions.md) only as the scope freeze authorizes |

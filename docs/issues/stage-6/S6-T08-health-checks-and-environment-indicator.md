@@ -25,22 +25,22 @@
 - **Relevant existing architecture:** [infrastructure-and-integrations.md §13](../../architecture/infrastructure-and-integrations.md#13-health-jobs-and-environment-indicator); [queues-scheduler-and-monitoring.md §7](../../operations/queues-scheduler-and-monitoring.md#7-monitoring-and-incident-response).
 - **Source authority:** [SPEC][spec] L310 (health, environment indicator, admin-only).
 - **Behaviour that must be preserved:** health output shows status, never credentials or connection strings; admin-only.
-- **Applicable approved decisions:** D49.
+- **Applicable approved decisions:** P-D49.
 
 ## Dependencies and readiness
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S0-T03, S0-T04, S1-T05, S6-T03 |
+| Explicit prerequisites | [S0-T03](../stage-0/S0-T03-postgresql-baseline-and-extensions.md), [S0-T04](../stage-0/S0-T04-redis-separation-and-queue-topology.md), [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md), [S6-T03](S6-T03-queue-workers-and-job-monitoring.md) |
 | Own stage entry | STAGE-6-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S6-T04, S6-T16 |
+| Directly blocked issues | [S6-T04](S6-T04-scheduler-and-outbox-operations.md), [S6-T16](S6-T16-deployment-and-recovery-rehearsal.md) |
 | Direct Class B decisions | OQ-05e |
 | Resolution points | OQ-05e: "Ready: S6-T08" |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | None |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | [S0-T03](../stage-0/S0-T03-postgresql-baseline-and-extensions.md), [S0-T04](../stage-0/S0-T04-redis-separation-and-queue-topology.md), [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md), [S6-T03](S6-T03-queue-workers-and-job-monitoring.md) accepted and integrated in the authorized base; to be confirmed at intake, never assumed |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -219,7 +219,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [infrastructure-and-integrations.md §13](../../architecture/infrastructure-and-integrations.md#13-health-jobs-and-environment-indicator) |
 | Stage plan | [stage-6-operations-and-pwa.md](../../plans/stage-6-operations-and-pwa.md) |
-| Related issues | S0-T03, S6-T03, S6-T04, S6-T16 |
+| Related issues | [S0-T03](../stage-0/S0-T03-postgresql-baseline-and-extensions.md), [S6-T03](S6-T03-queue-workers-and-job-monitoring.md), [S6-T04](S6-T04-scheduler-and-outbox-operations.md), [S6-T16](S6-T16-deployment-and-recovery-rehearsal.md) |
 | Related specifications | [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None pre-authorized |

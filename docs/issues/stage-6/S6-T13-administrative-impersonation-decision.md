@@ -25,22 +25,22 @@
 - **Relevant existing architecture:** [infrastructure-and-integrations.md §15](../../architecture/infrastructure-and-integrations.md#15-conditional-capabilities); [identity-and-authorization.md §4.4](../../architecture/identity-and-authorization.md#44-super-admin-authority).
 - **Source authority:** [SPEC][spec] L308 (never through MCP); P-D19, P-D25, A-06.
 - **Behaviour that must be preserved:** never through MCP; super-admin rules of S1-T03; the evaluation installs nothing.
-- **Applicable approved decisions:** P-D19, P-D25, A-06, D49.
+- **Applicable approved decisions:** P-D19, P-D25, A-06, P-D49.
 
 ## Dependencies and readiness
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S1-T13 |
+| Explicit prerequisites | [S1-T13](../stage-1/S1-T13-admin-user-and-role-management.md) |
 | Own stage entry | STAGE-6-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Activation rule: an approval **with a specific approach** activates S6-T17, which then becomes a prerequisite of S6-T16 and STAGE-6-EXIT; rejected or deferred leaves S6-T17 inactive ([roadmap §9](../../plans/README.md#9-conditional-dependency-and-activation-rules)) |
-| Directly blocked issues | S6-T17 |
+| Directly blocked issues | [S6-T17](S6-T17-administrative-impersonation.md) |
 | Direct Class B decisions | None |
 | Resolution points | Not applicable |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | OQ-05d — not a readiness blocker of this evaluation: "S6-T13: **not blocked** — the approach is its outcome. S6-T17: Ready only after an approved approach, and only if activated" |
 | VER references | None |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | [S1-T13](../stage-1/S1-T13-admin-user-and-role-management.md) accepted and integrated in the authorized base; to be confirmed at intake, never assumed |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -159,7 +159,7 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | Filament / Livewire | no | No UI |
 | Concurrency | no | Not applicable |
 | External integration fakes | no | Not applicable |
-| Authorized sandbox | yes | Any hands-on trial runs only in a disposable local sandbox under the D49 agent environment, never in a shared environment |
+| Authorized sandbox | yes | Any hands-on trial runs only in a disposable local sandbox under the P-D49 agent environment, never in a shared environment |
 | Other manual verification | yes | Operator approval of the outcome record |
 | Accessibility | no | No UI |
 | Dependency acceptance | yes | The evaluated package is reviewed against the dependency procedure, but not accepted or installed by this issue |
@@ -217,7 +217,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [infrastructure-and-integrations.md §15](../../architecture/infrastructure-and-integrations.md#15-conditional-capabilities) |
 | Stage plan | [stage-6-operations-and-pwa.md](../../plans/stage-6-operations-and-pwa.md) |
-| Related issues | S6-T17 (conditional), S1-T13, S1-T14, S5-T08 |
+| Related issues | [S6-T17](S6-T17-administrative-impersonation.md) (conditional), [S1-T13](../stage-1/S1-T13-admin-user-and-role-management.md), [S1-T14](../stage-1/S1-T14-activity-logging-foundation.md), [S5-T08](../stage-5/S5-T08-admin-mcp-server.md) |
 | Related specifications | [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None pre-authorized |

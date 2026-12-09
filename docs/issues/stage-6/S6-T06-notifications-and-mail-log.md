@@ -25,22 +25,22 @@
 - **Relevant existing architecture:** [infrastructure-and-integrations.md §10](../../architecture/infrastructure-and-integrations.md#10-notifications-and-mail-log); [queues-scheduler-and-monitoring.md §6](../../operations/queues-scheduler-and-monitoring.md#6-notifications-mail-logs-and-webhooks).
 - **Source authority:** [SPEC][spec] L297 (localized notifications; mail logs without sensitive bodies), L136.
 - **Behaviour that must be preserved:** no tokens or sensitive payloads in `safe_payload` or logs; S1-T19 outbox location unchanged; no invented retention.
-- **Applicable approved decisions:** D49.
+- **Applicable approved decisions:** P-D49.
 
 ## Dependencies and readiness
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S1-T12, S1-T19, S6-T03 |
+| Explicit prerequisites | [S1-T12](../stage-1/S1-T12-locale-resolution.md), [S1-T19](../stage-1/S1-T19-transactional-outbox.md), [S6-T03](S6-T03-queue-workers-and-job-monitoring.md) |
 | Own stage entry | STAGE-6-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S6-T16 |
+| Directly blocked issues | [S6-T16](S6-T16-deployment-and-recovery-rehearsal.md) |
 | Direct Class B decisions | OQ-05a, OQ-43, OQ-20a, OQ-42 |
 | Resolution points | OQ-05a: "Ready: S6-T06"; OQ-43: "Lifecycle: Ready: S1-T19. Each mapping: Ready of its producer or consumer"; OQ-20a: "**Log retention:** decided per log by its first owner — S1-T14 (activity log), S1-T10 (authentication log), S3-T02 (field audits), S6-T06 (mail log) — at that owner's Ready. **Backup retention:** Ready: S6-T07. Backup retention is never a prerequisite of the logging issues"; OQ-42: "Ready: S1-T06 (first affected)" |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | None |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | [S1-T12](../stage-1/S1-T12-locale-resolution.md), [S1-T19](../stage-1/S1-T19-transactional-outbox.md), [S6-T03](S6-T03-queue-workers-and-job-monitoring.md) accepted and integrated in the authorized base; to be confirmed at intake, never assumed |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -233,7 +233,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [infrastructure-and-integrations.md §10](../../architecture/infrastructure-and-integrations.md#10-notifications-and-mail-log) |
 | Stage plan | [stage-6-operations-and-pwa.md](../../plans/stage-6-operations-and-pwa.md) |
-| Related issues | S1-T06, S1-T12, S1-T19, S6-T03 |
+| Related issues | [S1-T06](../stage-1/S1-T06-core-authentication-and-abuse-protection.md), [S1-T12](../stage-1/S1-T12-locale-resolution.md), [S1-T19](../stage-1/S1-T19-transactional-outbox.md), [S6-T03](S6-T03-queue-workers-and-job-monitoring.md) |
 | Related specifications | [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None pre-authorized |

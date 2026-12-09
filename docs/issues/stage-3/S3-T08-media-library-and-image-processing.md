@@ -31,16 +31,16 @@
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S0-T04, S1-T15, S1-T17, S1-T18, S2-T07, S2-T08, S2-T09, S2-T10, S2-T11 |
+| Explicit prerequisites | [S0-T04](../stage-0/S0-T04-redis-separation-and-queue-topology.md), [S1-T15](../stage-1/S1-T15-persistent-settings-foundation.md), [S1-T17](../stage-1/S1-T17-business-and-category-foundation.md), [S1-T18](../stage-1/S1-T18-approval-request-schema-and-signup-contract.md), [S2-T07](../stage-2/S2-T07-business-profiles.md), [S2-T08](../stage-2/S2-T08-places.md), [S2-T09](../stage-2/S2-T09-experiences.md), [S2-T10](../stage-2/S2-T10-events-and-occurrences.md), [S2-T11](../stage-2/S2-T11-offers.md) |
 | Own stage entry | STAGE-3-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S3-T05, S3-T09, S4-T07, S5-T01, S6-T01 |
+| Directly blocked issues | [S3-T05](S3-T05-content-submission-and-first-publication.md), [S3-T09](S3-T09-storage-staging-promotion-and-cdn-purge.md), [S4-T07](../stage-4/S4-T07-traveler-profiles-and-sensitive-preferences.md), [S5-T01](../stage-5/S5-T01-widgets-and-widget-associations.md), [S6-T01](../stage-6/S6-T01-settings-cluster.md) |
 | Direct Class B decisions | OQ-13, OQ-44b-MED, OQ-55a |
 | Resolution points | OQ-13: "Storage and moderation: Ready: S3-T08 (first affected). Generated-avatar precedence is an **outcome** of the S6-T12 evaluation (which it does not block) and gates only S6-T19, if activated" — this issue needs the **storage and moderation** component only. OQ-44b-MED: "Ready: S3-T08". OQ-55a: "Before **any** affected table-owning issue becomes Ready" (here `media.public_id`) |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-01 and VER-02 (package resolution and upstream migration review), VER-08 (WebP output and EXIF/GPS stripping), VER-11 (manual accessibility of the media resources) |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks; image test fixtures that contain EXIF/GPS metadata and malformed files |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks; image test fixtures that contain EXIF/GPS metadata and malformed files |
 | Prerequisite changes present in the authorized base | S0-T04 (`media` queue), S1-T15 (settings infrastructure), S1-T17 (businesses), S1-T18 (`approval_requests` for the `approval_request_id` FK), S2-T07…S2-T11 (owning models) accepted and integrated; to be confirmed at intake |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -215,8 +215,8 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | Other manual verification | yes | Accessibility checks (AC-15) |
 | Accessibility | yes | VER-11 on Admin and Business media resources (AC-15) |
 | Dependency acceptance | yes | Three packages (AC-01; VER-01, VER-02) |
-| Filament Blueprint | required | Substantive Admin and Business media resources and actions; if it cannot run, the P-D25 explicitly approved alternative is required before acceptance. Large UI work under D49: a separate read-only Blueprint prompt |
-| Security audit | required | High-risk ownership and upload boundary: audit Admin / Media and Business own-media resources, `AttachMedia`, upload validation and media endpoints for cross-business access and exposure before S3-T09. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
+| Filament Blueprint | required | Substantive Admin and Business media resources and actions; if it cannot run, the P-D25 explicitly approved alternative is required before acceptance. Large UI work under P-D49: a separate read-only Blueprint prompt |
+| Security audit | required | High-risk ownership and upload boundary: audit Admin / Media and Business own-media resources, `AttachMedia`, upload validation and media endpoints for cross-business access and exposure before S3-T09. Run as the last step of the implementation run (P-D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
 Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
@@ -231,7 +231,7 @@ Not applicable — not an evaluation.
 | OQ-13 | B | Storage and moderation: Ready: S3-T08 (first affected); generated-avatar precedence is an S6-T12 outcome | Avatar collection private; no generated avatars |
 | OQ-44b-MED | B | Ready: S3-T08 | No invented limits or defaults |
 | OQ-55a | B | Before any affected table-owning issue becomes Ready | Migration waits for the decision |
-| OQ-55h (approved pending Batch 6 register integration; related, not a direct blocker) | B | Before the first affected schema-owning issue becomes Ready | `media` is a package-owned table with application columns; the application-owned identity-generation answer applies only as far as actual package verification (VER-02) permits, and no representation is imposed on the upstream migration |
+| OQ-55h (related, not a direct blocker) | B | Before the first affected schema-owning issue becomes Ready | `media` is a package-owned table with application columns; the application-owned identity-generation answer applies only as far as actual package verification (VER-02) permits, and no representation is imposed on the upstream migration |
 | OQ-14b (related; owned by S3-T09) | B | Ready: S3-T09 (first affected) | No promotion or public serving here |
 | OQ-52 (related) | B | Ready: S1-T18 where schema-dependent; otherwise S3-T03 (first affected) | No association use invented for payload-less requests |
 
@@ -280,8 +280,8 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [media-and-storage.md](../../architecture/media-and-storage.md); [data-model.md — media](../../architecture/data-model.md#media); [filament-panels-and-resources.md](../../architecture/filament-panels-and-resources.md) |
 | Stage plan | [stage-3-moderation-and-media.md](../../plans/stage-3-moderation-and-media.md) |
-| Related issues | Prerequisites [S0-T04](../stage-0/S0-T04-redis-separation-and-queue-topology.md), [S1-T15](../stage-1/S1-T15-persistent-settings-foundation.md), [S1-T17](../stage-1/S1-T17-business-and-category-foundation.md), [S1-T18](../stage-1/S1-T18-approval-request-schema-and-signup-contract.md), Stage 2 owners; S3-T09 (storage safeguards and exposure), S3-T05 (publication checks), S4-T07 (avatars), S5-T01 (widget media), S6-T01 (settings cluster) |
-| Related specifications | `docs/issues/stage-3/S3-T09-storage-staging-promotion-and-cdn-purge.md`; [issue index](../README.md) |
+| Related issues | Prerequisites [S0-T04](../stage-0/S0-T04-redis-separation-and-queue-topology.md), [S1-T15](../stage-1/S1-T15-persistent-settings-foundation.md), [S1-T17](../stage-1/S1-T17-business-and-category-foundation.md), [S1-T18](../stage-1/S1-T18-approval-request-schema-and-signup-contract.md), Stage 2 owners; [S3-T09](S3-T09-storage-staging-promotion-and-cdn-purge.md) (storage safeguards and exposure), [S3-T05](S3-T05-content-submission-and-first-publication.md) (publication checks), [S4-T07](../stage-4/S4-T07-traveler-profiles-and-sensitive-preferences.md) (avatars), [S5-T01](../stage-5/S5-T01-widgets-and-widget-associations.md) (widget media), [S6-T01](../stage-6/S6-T01-settings-cluster.md) (settings cluster) |
+| Related specifications | [`docs/issues/stage-3/S3-T09-storage-staging-promotion-and-cdn-purge.md`](S3-T09-storage-staging-promotion-and-cdn-purge.md); [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | [dependencies-and-compatibility.md](../../development/dependencies-and-compatibility.md) register entries, as fixed by the scope freeze |
 

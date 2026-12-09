@@ -31,17 +31,17 @@
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S1-T05, S3-T03, S3-T10 |
+| Explicit prerequisites | [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md), [S3-T03](S3-T03-approval-request-lifecycle.md), [S3-T10](S3-T10-staged-relations-in-approvals.md) |
 | Own stage entry | STAGE-3-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S3-T04, S3-T05, S3-T06, S3-T13, S7-T01 |
+| Directly blocked issues | [S3-T04](S3-T04-business-signup-approval-and-suspension.md), [S3-T05](S3-T05-content-submission-and-first-publication.md), [S3-T06](S3-T06-published-content-updates-and-instant-edits.md), [S3-T13](S3-T13-unpublish-archive-restore-and-slug-redirects.md), [S7-T01](../stage-7/S7-T01-authorization-isolation-verification.md) |
 | Direct Class B decisions | None in the register. This issue consumes, without reopening, the OQ-52 request shapes and allowlists decided for S3-T03 and S3-T10, which determine what a diff can display |
 | Resolution points | Not applicable — no direct decision |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-11 (manual accessibility of both review surfaces) |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks; Blueprint planning available or an explicitly approved alternative (P-D25, OQ-04) |
-| Prerequisite changes present in the authorized base | [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md), S3-T03 (`docs/issues/stage-3/S3-T03-approval-request-lifecycle.md`) and S3-T10 (`docs/issues/stage-3/S3-T10-staged-relations-in-approvals.md`) accepted and integrated in the authorized base; to be confirmed at intake |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks; Blueprint planning available or an explicitly approved alternative (P-D25, OQ-04) |
+| Prerequisite changes present in the authorized base | [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md), S3-T03 ([`docs/issues/stage-3/S3-T03-approval-request-lifecycle.md`](S3-T03-approval-request-lifecycle.md)) and S3-T10 ([`docs/issues/stage-3/S3-T10-staged-relations-in-approvals.md`](S3-T10-staged-relations-in-approvals.md)) accepted and integrated in the authorized base; to be confirmed at intake |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
 **Consumed decisions (not blockers of this issue).** OQ-52 fixes the update payload's schema versions and allowlists and how payload-less `business_signup` and `publish` requests identify their reviewed media; this issue renders whatever S3-T03 and S3-T10 implement from that decision and invents no payload field or association. OQ-14b governs how staged media is reachable; this issue only displays staged media through the authorized, private serving path S3-T09 provides.
@@ -204,8 +204,8 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | Other manual verification | yes | Accessibility checks (AC-12) and review of Open presentation choices recorded at scope freeze |
 | Accessibility | yes | VER-11 on both resources (AC-12) |
 | Dependency acceptance | no | No new package |
-| Filament Blueprint | required | Two substantive resources with views, filters, stats and action slots; if Blueprint cannot run, an explicitly approved alternative workflow is required before acceptance (P-D25). Large UI work under D49: a separate read-only Blueprint prompt |
-| Security audit | required | High-risk authorization surface: Admin Approvals resource and Business "My submissions" resource, `ApprovalRequest` policy, `BusinessContext` scoping including the pending-business admission exception, action slot server-side authorization and staged-media access. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
+| Filament Blueprint | required | Two substantive resources with views, filters, stats and action slots; if Blueprint cannot run, an explicitly approved alternative workflow is required before acceptance (P-D25). Large UI work under P-D49: a separate read-only Blueprint prompt |
+| Security audit | required | High-risk authorization surface: Admin Approvals resource and Business "My submissions" resource, `ApprovalRequest` policy, `BusinessContext` scoping including the pending-business admission exception, action slot server-side authorization and staged-media access. Run as the last step of the implementation run (P-D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
 Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
@@ -264,8 +264,8 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [moderation-and-publication.md](../../architecture/moderation-and-publication.md); [filament-panels-and-resources.md](../../architecture/filament-panels-and-resources.md); [media-and-storage.md](../../architecture/media-and-storage.md) |
 | Stage plan | [stage-3-moderation-and-media.md](../../plans/stage-3-moderation-and-media.md) |
-| Related issues | S3-T03 (lifecycle), S3-T10 (staged relations), S3-T09 (private media path), S3-T04, S3-T05, S3-T06, S3-T13 (attach decision actions), S7-T01 (release authorization verification) |
-| Related specifications | [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md); [S1-T18](../stage-1/S1-T18-approval-request-schema-and-signup-contract.md); `docs/issues/stage-3/S3-T03-approval-request-lifecycle.md`; [issue index](../README.md) |
+| Related issues | [S3-T03](S3-T03-approval-request-lifecycle.md) (lifecycle), [S3-T10](S3-T10-staged-relations-in-approvals.md) (staged relations), [S3-T09](S3-T09-storage-staging-promotion-and-cdn-purge.md) (private media path), [S3-T04](S3-T04-business-signup-approval-and-suspension.md), [S3-T05](S3-T05-content-submission-and-first-publication.md), [S3-T06](S3-T06-published-content-updates-and-instant-edits.md), [S3-T13](S3-T13-unpublish-archive-restore-and-slug-redirects.md) (attach decision actions), [S7-T01](../stage-7/S7-T01-authorization-isolation-verification.md) (release authorization verification) |
+| Related specifications | [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md); [S1-T18](../stage-1/S1-T18-approval-request-schema-and-signup-contract.md); [`docs/issues/stage-3/S3-T03-approval-request-lifecycle.md`](S3-T03-approval-request-lifecycle.md); [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None expected beyond recording Open presentation choices in this specification at scope freeze |
 

@@ -25,22 +25,23 @@
 - **Relevant existing architecture:** [ai-search-and-mcp.md §10](../../architecture/ai-search-and-mcp.md#10-widgets); [data-model.md — widgets](../../architecture/data-model.md#widgets); [travelers-trips-and-sharing.md — Guest claims](../../architecture/travelers-trips-and-sharing.md#guest-claims); [privacy-and-security.md §5](../../architecture/privacy-and-security.md#5-privacy-requests-and-export).
 - **Source authority:** [SPEC][spec] L236 (widgets), L212, L218, L232 (`widget_id` columns), L23, L268 (no public embeds in Phase 1); P-D16.
 - **Behaviour that must be preserved:** admin-only widgets; `public_key` is not a secret; origin checks are defence in depth, not authentication; S5-T01 does not create `question_logs` (S5-T07 does); no Stage 4 attribution exists before this issue; Phase 2 embed security (CSP frame-ancestors, CORS, signed initialization) is not enabled.
-- **Applicable approved decisions:** P-D16, A-07, D49.
+- **Applicable approved decisions:** P-D16, A-07, P-D49.
 
 ## Dependencies and readiness
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S1-T05, S3-T08, S4-T01, S4-T02, S4-T05, S4-T09, S3-T09, S4-T10, S4-T11 |
+| Explicit prerequisites | [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md), [S3-T08](../stage-3/S3-T08-media-library-and-image-processing.md), [S4-T01](../stage-4/S4-T01-visitor-identity-and-owner-context.md), [S4-T02](../stage-4/S4-T02-trips-days-and-items.md), [S4-T05](../stage-4/S4-T05-conversations-storage.md), [S4-T09](../stage-4/S4-T09-guest-data-claim.md), [S3-T09](../stage-3/S3-T09-storage-staging-promotion-and-cdn-purge.md), [S4-T10](../stage-4/S4-T10-privacy-requests-and-export.md), [S4-T11](../stage-4/S4-T11-account-deletion-and-erasure.md) |
 | Own stage entry | STAGE-5-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S5-T07 |
-| Direct Class B decisions | OQ-54, OQ-49, OQ-55a, OQ-55c |
-| Resolution points | OQ-54: "Ready: S4-T02 (first affected schema owner)"; OQ-49: "Ready: S5-T01"; OQ-55a: "Before **any** affected table-owning issue becomes Ready. S1-T19 does not depend on S1-T01, so S1-T01 is not assumed to come first"; OQ-55c: "Ready: each field's table owner" |
+| Directly blocked issues | [S5-T07](S5-T07-question-analytics.md) |
+| Direct Class B decisions | OQ-54, OQ-49, OQ-55a, OQ-55c, OQ-55h |
+| Resolution points | OQ-54: "Ready: S4-T02 (first affected schema owner)"; OQ-49: "Ready: S5-T01"; OQ-55a: "Before **any** affected table-owning issue becomes Ready. S1-T19 does not depend on S1-T01, so S1-T01 is not assumed to come first"; OQ-55c: "Ready: each field's table owner". OQ-55h: "Before the first affected schema-owning issue becomes Ready" (consumed here from the earlier Stage 1 decision) |
+| Pending operator decisions (not numbered questions) | [P-D53](../../decisions/decision-traceability.md#73-pending-operator-decisions) — ownership of the Widgets aggregate-usage relation. Not a readiness blocker for this issue, which implements no such relation |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | None owned |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md), [S3-T08](../stage-3/S3-T08-media-library-and-image-processing.md), [S4-T01](../stage-4/S4-T01-visitor-identity-and-owner-context.md), [S4-T02](../stage-4/S4-T02-trips-days-and-items.md), [S4-T05](../stage-4/S4-T05-conversations-storage.md), [S4-T09](../stage-4/S4-T09-guest-data-claim.md), [S3-T09](../stage-3/S3-T09-storage-staging-promotion-and-cdn-purge.md), [S4-T10](../stage-4/S4-T10-privacy-requests-and-export.md), [S4-T11](../stage-4/S4-T11-account-deletion-and-erasure.md) accepted and integrated in the authorized base; to be confirmed at intake, never assumed |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -89,7 +90,7 @@ A documented dependency is not a satisfied dependency.
 | FR-09 | An owner export includes only that owner's own widget attribution metadata (for example the widget public ID on their rows), never widget configuration or other owners' data | A-07; [PRV §5](../../architecture/privacy-and-security.md#5-privacy-requests-and-export) |
 | FR-10 | Erasure removes or anonymizes attributed rows with the rest of the account; deleting a widget follows the OQ-49 behaviour without deleting traveler data unless that is the decision | [SPEC][spec] L253; OQ-49 |
 | FR-11 | `default_locale` follows OQ-54; `public_id` follows OQ-55a; `rate_limit_per_minute` follows OQ-55c | OQ-54, OQ-55a, OQ-55c |
-| FR-12 | The Admin Widgets resource offers the status filter and the active stat; the coverage, failed-or-stale and job-status parts of the source row are the embedding status resource (S5-T05 FR-11) and the aggregate-usage relation is added by S5-T07, which produces the aggregates | [SPEC][spec] L333; [FIL §9.1](../../architecture/filament-panels-and-resources.md#91-admin-panel) |
+| FR-12 | The Admin Widgets resource foundation offers the status filter and the active stat. The coverage, failed-or-stale and job-status figures of the source row come from the embedding status resource (S5-T05 FR-11). The aggregate-usage relation is not implemented by this issue: it needs an approved analytics data source (`question_logs`, created by S5-T07), and its ownership is pending operator decision P-D53 | [SPEC][spec] L333; [FIL §9.1](../../architecture/filament-panels-and-resources.md#91-admin-panel); P-D53 (pending) |
 
 After approval, identifiers are never renumbered or reused; a retired requirement stays listed and is marked **Retired** with its reason and gate reference.
 
@@ -97,7 +98,7 @@ After approval, identifiers are never renumbered or reused; a retired requiremen
 
 ### Database and migrations
 
-- `widgets` migration; `id` per OQ-55h (pending Batch 6 integration).
+- `widgets` migration; `id` per OQ-55h.
 - Three additive migrations on existing tables; nullable columns; FK actions per OQ-49; indexes on `widget_id`.
 
 ### Models and casts
@@ -174,8 +175,8 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | AC-08 | A claimed guest trip with a `widget_id` keeps it under the new owner | Automated (PHP 8.3, SQLite in-memory): feature test extending the S4-T09 suite | Row state | FR-08 |
 | AC-09 | Owner A's export lists A's widget attribution only and contains no widget configuration or B's data | Automated (PHP 8.3, SQLite in-memory): feature test extending the S4-T10 suite | Export assertions | FR-09 |
 | AC-10 | After erasure, no attributed row of the user remains; deleting a widget applies the OQ-49 behaviour | Automated (PHP 8.3, SQLite in-memory): feature tests. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: inside a rolled-back transaction, delete a widget referenced by a visitor, trip and conversation; expected: the referencing rows follow the OQ-49 action exactly (set null, restrict or as decided); evidence: redacted psql transcript and before/after rows | Row state; operator-recorded result | FR-10 |
-| AC-11 | A permitted admin filters widgets by status and sees the active count; no coverage or usage figure is invented before S5-T05 and S5-T07 supply it | Automated (PHP 8.3, SQLite in-memory): Filament tests | Test output | FR-12 |
-| AC-12 | Each application-owned identity column this issue creates (`widgets.id`) uses exactly the identity generation recorded in the approved OQ-55h decision record (approved pending Batch 6 canonical integration); package-owned tables are not inspected or changed | Migration review: each listed migration declares the identity method the OQ-55h decision record names (SQLite in-memory runs cannot establish PostgreSQL identity behaviour). Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the migrations on an empty verification database and query `information_schema.columns` (`is_identity`, `identity_generation`) and `pg_attribute.attidentity` for the `id` column of `widgets`; expected: every listed column is an identity column with the generation the OQ-55h decision record names, and none is a plain sequence default; evidence: redacted query output citing the decision record | Review record; operator-recorded identity query output with the OQ-55h decision reference | FR-01; OQ-55h |
+| AC-11 | A permitted admin filters widgets by status and sees the active count; the resource shows no coverage, usage or question-derived figure and no aggregate-usage relation; a user without widget permission is denied | Automated (PHP 8.3, SQLite in-memory): Filament tests with and without widget permission | Test output | FR-12 |
+| AC-12 | Each application-owned identity column this issue creates (`widgets.id`) uses exactly the identity generation recorded in the approved OQ-55h decision record; package-owned tables are not inspected or changed | Migration review: each listed migration declares the identity method the OQ-55h decision record names (SQLite in-memory runs cannot establish PostgreSQL identity behaviour). Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the migrations on an empty verification database and query `information_schema.columns` (`is_identity`, `identity_generation`) and `pg_attribute.attidentity` for the `id` column of `widgets`; expected: every listed column is an identity column with the generation the OQ-55h decision record names, and none is a plain sequence default; evidence: redacted query output citing the decision record | Review record; operator-recorded identity query output with the OQ-55h decision reference | FR-01; OQ-55h |
 
 A retired criterion stays listed and is marked **Retired**; its identifier is never reused.
 
@@ -215,7 +216,8 @@ Not applicable — not an evaluation.
 | OQ-49 | B | Ready: S5-T01 | No FK until decided |
 | OQ-55a | B | Before **any** affected table-owning issue becomes Ready. S1-T19 does not depend on S1-T01, so S1-T01 is not assumed to come first | No ULID type chosen |
 | OQ-55c | B | Ready: each field's table owner | No width chosen |
-| OQ-55h (approved by D43, pending Batch 6 register integration; not yet a canonical graph blocker) | B (pending) | Before the first affected schema-owning issue becomes Ready — the first of S1-T01, S1-T17, S1-T18 and S1-T19 to become Ready; this issue consumes that earlier answer | This issue owns application bigint identity columns (`widgets.id`); it applies the approved identity-generation answer and does not choose `GENERATED ALWAYS` or `GENERATED BY DEFAULT` itself; package-owned tables are not affected. Production identity behaviour is verified manually on PostgreSQL by the identity AC |
+| [OQ-55h](../../decisions/open-questions-and-risks.md#38-physical-database-representations) | B | Before the first affected schema-owning issue becomes Ready — in practice one of the Stage 1 schema owners (S1-T01, S1-T17, S1-T18, S1-T19); this issue is a direct owner in the register and consumes that earlier answer | This issue owns application bigint identity columns (`widgets.id`); it applies the approved identity-generation answer and does not choose `GENERATED ALWAYS` or `GENERATED BY DEFAULT` itself; package-owned tables are not affected. Production identity behaviour is verified manually on PostgreSQL by the identity AC |
+| [P-D53](../../decisions/decision-traceability.md#73-pending-operator-decisions) (pending operator decision; related, not a blocker of this issue) | Pending | Before the issue that implements the aggregate-usage relation becomes Ready | No relation or usage figure here; no fabricated metrics |
 
 Remaining assumptions: None. An unresolved direct Class B decision component that the register assigns to this issue blocks its readiness until its resolution point; Class C questions block acceptance only. This specification settles no decision.
 
@@ -259,7 +261,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [ai-search-and-mcp.md §10](../../architecture/ai-search-and-mcp.md#10-widgets) |
 | Stage plan | [stage-5-ai-readiness.md](../../plans/stage-5-ai-readiness.md) |
-| Related issues | S4-T01, S4-T02, S4-T05, S4-T09, S4-T10, S4-T11, S5-T07 (`question_logs.widget_id`) |
+| Related issues | [S4-T01](../stage-4/S4-T01-visitor-identity-and-owner-context.md), [S4-T02](../stage-4/S4-T02-trips-days-and-items.md), [S4-T05](../stage-4/S4-T05-conversations-storage.md), [S4-T09](../stage-4/S4-T09-guest-data-claim.md), [S4-T10](../stage-4/S4-T10-privacy-requests-and-export.md), [S4-T11](../stage-4/S4-T11-account-deletion-and-erasure.md), [S5-T07](S5-T07-question-analytics.md) (`question_logs.widget_id`) |
 | Related specifications | [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None pre-authorized |

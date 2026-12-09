@@ -25,22 +25,22 @@
 - **Relevant existing architecture:** [pwa-and-offline-storage.md §4.1](../../architecture/pwa-and-offline-storage.md#41-offline-by-default-when-there-is-something-to-show), [§4.2](../../architecture/pwa-and-offline-storage.md#42-cache-eligibility-and-exclusions), [§5](../../architecture/pwa-and-offline-storage.md#5-security-and-privacy).
 - **Source authority:** [SPEC][spec] L303–306 (PWA, cache exclusions, CSP); P-D12; AD41.
 - **Behaviour that must be preserved:** one PWA; no trusted-device opt-in; share pages never cached; the offline itinerary cache is S6-T15.
-- **Applicable approved decisions:** P-D12, AD41, D49.
+- **Applicable approved decisions:** P-D12, AD41, P-D49.
 
 ## Dependencies and readiness
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S1-T12, S4-T01, S4-T02 |
+| Explicit prerequisites | [S1-T12](../stage-1/S1-T12-locale-resolution.md), [S4-T01](../stage-4/S4-T01-visitor-identity-and-owner-context.md), [S4-T02](../stage-4/S4-T02-trips-days-and-items.md) |
 | Own stage entry | STAGE-6-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S6-T15, S6-T16, S7-T03 |
+| Directly blocked issues | [S6-T15](S6-T15-offline-trip-caching-and-purge.md), [S6-T16](S6-T16-deployment-and-recovery-rehearsal.md), [S7-T03](../stage-7/S7-T03-accessibility-conformance-review.md) |
 | Direct Class B decisions | OQ-05f |
 | Resolution points | OQ-05f: "Ready: S6-T14" |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-11 (PWA shell and trip list) |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | [S1-T12](../stage-1/S1-T12-locale-resolution.md), [S4-T01](../stage-4/S4-T01-visitor-identity-and-owner-context.md), [S4-T02](../stage-4/S4-T02-trips-days-and-items.md) accepted and integrated in the authorized base; to be confirmed at intake, never assumed |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -228,7 +228,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [pwa-and-offline-storage.md §4.2](../../architecture/pwa-and-offline-storage.md#42-cache-eligibility-and-exclusions) |
 | Stage plan | [stage-6-operations-and-pwa.md](../../plans/stage-6-operations-and-pwa.md) |
-| Related issues | S1-T12, S4-T01, S4-T02, S6-T15, S7-T03 |
+| Related issues | [S1-T12](../stage-1/S1-T12-locale-resolution.md), [S4-T01](../stage-4/S4-T01-visitor-identity-and-owner-context.md), [S4-T02](../stage-4/S4-T02-trips-days-and-items.md), [S6-T15](S6-T15-offline-trip-caching-and-purge.md), [S7-T03](../stage-7/S7-T03-accessibility-conformance-review.md) |
 | Related specifications | [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None pre-authorized |

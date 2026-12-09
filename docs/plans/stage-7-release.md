@@ -1,6 +1,8 @@
 # Stage 7 — Phase 1 Release
 
-> **Status: approved stage plan.** Nothing in this stage is implemented or verified. PRE-003 authorizes no production deployment. Individual specifications are planned; their paths are plain text until they exist.
+> **Status: approved stage plan.** Nothing in this stage is implemented or verified. PRE-003 authorizes no production deployment. Every issue links its written specification; no issue is Ready.
+
+Navigation: ← [Stage 6 — Operations and PWA](stage-6-operations-and-pwa.md) · [Roadmap](README.md) · [Issue index](../issues/README.md) · [Documentation index](../README.md)
 
 ## 1. Identity and objective
 
@@ -23,11 +25,11 @@ Delivered: release verification and bootstrap. Excluded: legal or accessibility 
 <!-- inventory:start -->
 | ID | Title | Class | Type | Risk | Canonical path | Prerequisites | Readiness blockers | Not readiness blockers | Repository issue |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| S7-T01 | Authorization isolation verification | M | chore | High-risk | `docs/issues/stage-7/S7-T01-authorization-isolation-verification.md` | S1-T05, S1-T13, S3-T11, S4-T02, S4-T09, S5-T08, S6-T16 | OQ-25b (consumes; release verification) | — | Unassigned |
-| S7-T02 | Privacy and data exposure verification | M | chore | High-risk | `docs/issues/stage-7/S7-T02-privacy-and-data-exposure-verification.md` | S4-T11, S4-T12, S5-T05, S6-T07, S6-T10, S6-T15, S6-T16 | OQ-25b (consumes; release verification), OQ-34 | — | Unassigned |
-| S7-T03 | Accessibility conformance review | M | chore | Standard | `docs/issues/stage-7/S7-T03-accessibility-conformance-review.md` | S6-T14, S6-T16 | — | — | Unassigned |
-| S7-T04 | Dependency and production security review | M | chore | High-risk | `docs/issues/stage-7/S7-T04-dependency-and-production-security-review.md` | S6-T16, S1-T06, S1-T08 | OQ-28, OQ-25b (consumes; release verification) | — | Unassigned |
-| S7-T05 | Release bootstrap and runbook finalization | M | chore | High-risk | `docs/issues/stage-7/S7-T05-release-bootstrap-and-runbook-finalization.md` | S7-T01, S7-T02, S7-T03, S7-T04 | OQ-27, OQ-40 | — | Unassigned |
+| S7-T01 | Authorization isolation verification | M | chore | High-risk | [`docs/issues/stage-7/S7-T01-authorization-isolation-verification.md`](../issues/stage-7/S7-T01-authorization-isolation-verification.md) | S1-T05, S1-T13, S3-T11, S4-T02, S4-T09, S5-T08, S6-T16 | OQ-25b (consumes; release verification) | — | Unassigned |
+| S7-T02 | Privacy and data exposure verification | M | chore | High-risk | [`docs/issues/stage-7/S7-T02-privacy-and-data-exposure-verification.md`](../issues/stage-7/S7-T02-privacy-and-data-exposure-verification.md) | S4-T11, S4-T12, S5-T05, S6-T07, S6-T10, S6-T15, S6-T16 | OQ-25b (consumes; release verification), OQ-34 | — | Unassigned |
+| S7-T03 | Accessibility conformance review | M | chore | Standard | [`docs/issues/stage-7/S7-T03-accessibility-conformance-review.md`](../issues/stage-7/S7-T03-accessibility-conformance-review.md) | S6-T14, S6-T16 | — | — | Unassigned |
+| S7-T04 | Dependency and production security review | M | chore | High-risk | [`docs/issues/stage-7/S7-T04-dependency-and-production-security-review.md`](../issues/stage-7/S7-T04-dependency-and-production-security-review.md) | S6-T16, S1-T06, S1-T08 | OQ-28, OQ-25b (consumes; release verification) | — | Unassigned |
+| S7-T05 | Release bootstrap and runbook finalization | M | chore | High-risk | [`docs/issues/stage-7/S7-T05-release-bootstrap-and-runbook-finalization.md`](../issues/stage-7/S7-T05-release-bootstrap-and-runbook-finalization.md) | S7-T01, S7-T02, S7-T03, S7-T04 | OQ-27, OQ-40 | — | Unassigned |
 <!-- inventory:end -->
 
 ## 6. Responsibilities
@@ -57,7 +59,7 @@ None in this stage. Activated Stage 6 conditional implementations are already in
 
 | Category | Requirement |
 | --- | --- |
-| Environments | Automated: PHP 8.3, SQLite in-memory, in-process drivers (D49). Manual: operator release verification on PostgreSQL and Redis in an approved isolated environment |
+| Environments | Automated: PHP 8.3, SQLite in-memory, in-process drivers (P-D49). Manual: operator release verification on PostgreSQL and Redis in an approved isolated environment |
 | Deferred verification | VER-01, VER-11 |
 | Source tests | Every required test in L395–403 actually passing |
 

@@ -704,7 +704,7 @@ Owning issue **S5-T01** ([SPEC][spec] L236). Admin-only; no business widgets.
 | created_at, updated_at, deleted_at | timestamptz | — | `ts`, `sd` |
 
 - Media: `logo`, `cover` (admin only).
-- Referenced by nullable `widget_id` on visitors, trips, conversations (L236) and question_logs (L266), all introduced together in Stage 5 with additive migrations (P-D16). FK delete behaviour **OQ-49**.
+- Referenced by nullable `widget_id` on visitors, trips and conversations (L236), added by **S5-T01** with additive migrations together with `widgets` (P-D16), and on `question_logs` (L266), which **S5-T07** creates with `widget_id` in its initial schema. FK delete behaviour **OQ-49** is resolved at S5-T01 and consumed by S5-T07.
 
 ### embeddings
 
@@ -746,7 +746,7 @@ Owning issue **S5-T07** ([SPEC][spec] L266).
 | count | bigint | no | — |
 | created_at, updated_at | timestamptz | — | — |
 
-- **UNIQUE bucket with NULLS NOT DISTINCT** (L266; support VER-13) — source requirement, preserved. SPEC does **not** enumerate the bucket's column composition. It is unresolved under proposed **OQ-60** (related to OQ-11g topic taxonomy and OQ-54 locale representation), and no index definition is approved here. Index (day, topic_code). No raw question text, person ID, sensitive tag or precise location.
+- **UNIQUE bucket with NULLS NOT DISTINCT** (L266; support VER-13) — source requirement, preserved. SPEC does **not** enumerate the bucket's column composition. It is unresolved under **OQ-60** (related to OQ-11g topic taxonomy and OQ-54 locale representation), and no index definition is approved here. Index (day, topic_code). No raw question text, person ID, sensitive tag or precise location.
 
 ### outbox_events
 
@@ -816,7 +816,7 @@ Upstream columns named by SPEC: `commentable_type`/`commentable_id`, `author_id?
 
 ### audits
 
-Package: owen-it/laravel-auditing (+ tapp/filament-auditing UI) ([SPEC][spec] L206). Owning issue **S3-T02**. Upstream schema: VER-02. Application requirements: approved content field changes only; sensitive values redacted; IP address and user agent **not stored** (configuration; VER-15); never audits encrypted traveler fields.
+Package: owen-it/laravel-auditing (+ tapp/filament-auditing UI) ([SPEC][spec] L206). Owning issue **S3-T02**. Upstream schema: VER-02. Application requirements: approved content field changes only, including authorized instant edits to approved live content (P-D46, recorded in the same transaction as the edit); sensitive values redacted; IP address and user agent **not stored** (configuration; VER-15); never audits encrypted traveler fields.
 
 ### activity_log
 
@@ -861,7 +861,7 @@ marjose123/filament-webhook-server endpoint and delivery-log tables, "the plugin
 | --- | --- | --- | --- |
 | Mail log | OQ-05a | S6-T06 | metadata only, no sensitive bodies |
 | Job monitor | croustibat/filament-jobs-monitor | S6-T03 | OQ-31 |
-| Failed jobs | Laravel | S6-T03 | OQ-31, OQ-53 |
+| Failed jobs | Laravel | S0-T04 (persistence contract); S6-T03 (operational monitoring, P-D44) | OQ-31, OQ-53 |
 | Health results | filament-spatie-laravel-health | S6-T08 | VER-02 |
 | Backups | spatie backup (files in private storage, no table expected) | S6-T07 | OQ-20a |
 
@@ -887,7 +887,7 @@ Per-admin revocable, scoped, expiring tokens ([SPEC][spec] L308). Mechanism and 
 | Deletion ledger / journal table | OQ-41 unresolved |
 | Slug redirect table | OQ-10 unresolved |
 | Database tables for cache, sessions, queues | Redis (L30, L293) |
-| SQLite schema or production fallback | Not created: PostgreSQL is the only production database (P-D5). Under D49 the same migrations also run on SQLite in-memory for agent tests, with PostgreSQL-only DDL driver-guarded; that is a test execution path, not a second schema |
+| SQLite schema or production fallback | Not created: PostgreSQL is the only production database (P-D5). Under P-D49 the same migrations also run on SQLite in-memory for agent tests, with PostgreSQL-only DDL driver-guarded; that is a test execution path, not a second schema |
 | Booking inventory | Phase 1 exclusion (L150) |
 
 Where a capability needs persistence that is undecided (slug redirects, deletion replay, MCP tokens, magic-link tokens), the requirement is recorded with its OQ and no table is defined.
@@ -937,9 +937,11 @@ OQ-06, OQ-08, OQ-09, OQ-10, OQ-11a, OQ-11b, OQ-11c, OQ-11e, OQ-11f, OQ-11g, OQ-1
 - **OQ-56** — Moderated-update concurrency with instant edits.
 - **OQ-57** — Provider/model provenance visibility, export and backup boundaries (`conversations.provider`/`model`, `conversation_messages.safe_metadata`, `embeddings.provider`/`model`).
 - **OQ-58** — Encrypted sensitive preferences in verified owner access and export requests.
-- **OQ-60** — `question_logs` bucket column composition (related to OQ-11g, OQ-54).
+- **OQ-60** — `question_logs` bucket column composition and low-count suppression threshold (P-D34; related to OQ-11g, OQ-54).
 
 ## 14. Related documents and source references
+
+Specifications citing this document (49): [S0-T02](../issues/stage-0/S0-T02-laravel-application-skeleton.md), [S0-T03](../issues/stage-0/S0-T03-postgresql-baseline-and-extensions.md), [S0-T04](../issues/stage-0/S0-T04-redis-separation-and-queue-topology.md), [S1-T01](../issues/stage-1/S1-T01-user-identity.md), [S1-T02](../issues/stage-1/S1-T02-roles-permissions-and-shield.md), [S1-T03](../issues/stage-1/S1-T03-super-admin-authority.md), [S1-T04](../issues/stage-1/S1-T04-panel-providers-and-admission.md), [S1-T06](../issues/stage-1/S1-T06-core-authentication-and-abuse-protection.md), [S1-T07](../issues/stage-1/S1-T07-google-sign-in.md), [S1-T08](../issues/stage-1/S1-T08-passkeys.md), [S1-T09](../issues/stage-1/S1-T09-magic-link-sign-in.md), [S1-T11](../issues/stage-1/S1-T11-business-registration-and-pending-admission.md), [S1-T12](../issues/stage-1/S1-T12-locale-resolution.md), [S1-T14](../issues/stage-1/S1-T14-activity-logging-foundation.md), [S1-T15](../issues/stage-1/S1-T15-persistent-settings-foundation.md), [S1-T16](../issues/stage-1/S1-T16-domain-value-types-and-model-conventions.md), [S1-T17](../issues/stage-1/S1-T17-business-and-category-foundation.md), [S1-T18](../issues/stage-1/S1-T18-approval-request-schema-and-signup-contract.md), [S1-T19](../issues/stage-1/S1-T19-transactional-outbox.md), [S2-T01](../issues/stage-2/S2-T01-money-schedules-and-geospatial-queries.md), [S2-T03](../issues/stage-2/S2-T03-category-taxonomies.md), [S2-T04](../issues/stage-2/S2-T04-tag-dictionary.md), [S2-T05](../issues/stage-2/S2-T05-accessibility-feature-catalog.md), [S2-T06](../issues/stage-2/S2-T06-catalog-content-foundation.md), [S2-T07](../issues/stage-2/S2-T07-business-profiles.md), [S2-T08](../issues/stage-2/S2-T08-places.md), [S2-T09](../issues/stage-2/S2-T09-experiences.md), [S2-T10](../issues/stage-2/S2-T10-events-and-occurrences.md), [S2-T11](../issues/stage-2/S2-T11-offers.md), [S3-T02](../issues/stage-3/S3-T02-field-auditing-and-log-surfaces.md), [S3-T03](../issues/stage-3/S3-T03-approval-request-lifecycle.md), [S3-T07](../issues/stage-3/S3-T07-published-catalog-eligibility.md), [S3-T08](../issues/stage-3/S3-T08-media-library-and-image-processing.md), [S3-T10](../issues/stage-3/S3-T10-staged-relations-in-approvals.md), [S3-T12](../issues/stage-3/S3-T12-internal-admin-notes.md), [S3-T13](../issues/stage-3/S3-T13-unpublish-archive-restore-and-slug-redirects.md), [S4-T01](../issues/stage-4/S4-T01-visitor-identity-and-owner-context.md), [S4-T02](../issues/stage-4/S4-T02-trips-days-and-items.md), [S4-T03](../issues/stage-4/S4-T03-saved-items.md), [S4-T04](../issues/stage-4/S4-T04-trip-sharing.md), [S4-T05](../issues/stage-4/S4-T05-conversations-storage.md), [S4-T06](../issues/stage-4/S4-T06-consent-ledger.md), [S4-T07](../issues/stage-4/S4-T07-traveler-profiles-and-sensitive-preferences.md), [S4-T08](../issues/stage-4/S4-T08-anonymous-need-statistics.md), [S4-T10](../issues/stage-4/S4-T10-privacy-requests-and-export.md), [S5-T01](../issues/stage-5/S5-T01-widgets-and-widget-associations.md), [S5-T05](../issues/stage-5/S5-T05-dual-provider-embeddings.md), [S5-T07](../issues/stage-5/S5-T07-question-analytics.md), [S5-T08](../issues/stage-5/S5-T08-admin-mcp-server.md). All specifications: [issue index](../issues/README.md); documentation map: [docs/README.md](../README.md).
 
 Related: [overview.md](overview.md), [catalog-and-taxonomy.md](catalog-and-taxonomy.md), [moderation-and-publication.md](moderation-and-publication.md), [media-and-storage.md](media-and-storage.md), [travelers-trips-and-sharing.md](travelers-trips-and-sharing.md), [privacy-and-security.md](privacy-and-security.md), [ai-search-and-mcp.md](ai-search-and-mcp.md), [infrastructure-and-integrations.md](infrastructure-and-integrations.md), [identity-and-authorization.md](identity-and-authorization.md), [localization-geography-and-accessibility.md](localization-geography-and-accessibility.md).
 

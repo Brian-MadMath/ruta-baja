@@ -25,22 +25,22 @@
 - **Relevant existing architecture:** [ai-search-and-mcp.md §11](../../architecture/ai-search-and-mcp.md#11-admin-mcp-boundary); [data-model.md §7.7](../../architecture/data-model.md#77-mcp-tokens).
 - **Source authority:** [SPEC][spec] L308 (MCP boundary), L345, L362 (packages), L398 (drafts never leak through MCP).
 - **Behaviour that must be preserved:** `is_super_admin` never exposed or writable; `business_id` from a tool never trusted; new resources and actions denied by default; no personal data through MCP.
-- **Applicable approved decisions:** D49.
+- **Applicable approved decisions:** P-D49.
 
 ## Dependencies and readiness
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S1-T03, S1-T14, S2-T03, S2-T04, S2-T05, S2-T08, S2-T09, S2-T10, S2-T11, S3-T03 |
+| Explicit prerequisites | [S1-T03](../stage-1/S1-T03-super-admin-authority.md), [S1-T14](../stage-1/S1-T14-activity-logging-foundation.md), [S2-T03](../stage-2/S2-T03-category-taxonomies.md), [S2-T04](../stage-2/S2-T04-tag-dictionary.md), [S2-T05](../stage-2/S2-T05-accessibility-feature-catalog.md), [S2-T08](../stage-2/S2-T08-places.md), [S2-T09](../stage-2/S2-T09-experiences.md), [S2-T10](../stage-2/S2-T10-events-and-occurrences.md), [S2-T11](../stage-2/S2-T11-offers.md), [S3-T03](../stage-3/S3-T03-approval-request-lifecycle.md) |
 | Own stage entry | STAGE-5-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S7-T01 |
+| Directly blocked issues | [S7-T01](../stage-7/S7-T01-authorization-isolation-verification.md) |
 | Direct Class B decisions | OQ-18 |
 | Resolution points | OQ-18: "Ready: S5-T08" |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-01, VER-02 (packages and any token persistence) |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | [S1-T03](../stage-1/S1-T03-super-admin-authority.md), [S1-T14](../stage-1/S1-T14-activity-logging-foundation.md), [S2-T03](../stage-2/S2-T03-category-taxonomies.md), [S2-T04](../stage-2/S2-T04-tag-dictionary.md), [S2-T05](../stage-2/S2-T05-accessibility-feature-catalog.md), [S2-T08](../stage-2/S2-T08-places.md), [S2-T09](../stage-2/S2-T09-experiences.md), [S2-T10](../stage-2/S2-T10-events-and-occurrences.md), [S2-T11](../stage-2/S2-T11-offers.md), [S3-T03](../stage-3/S3-T03-approval-request-lifecycle.md) accepted and integrated in the authorized base; to be confirmed at intake, never assumed |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -241,7 +241,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [ai-search-and-mcp.md §11](../../architecture/ai-search-and-mcp.md#11-admin-mcp-boundary) |
 | Stage plan | [stage-5-ai-readiness.md](../../plans/stage-5-ai-readiness.md) |
-| Related issues | S1-T03, S1-T14, S2-T03…S2-T11, S3-T03, S7-T01, S7-T04 |
+| Related issues | [S1-T03](../stage-1/S1-T03-super-admin-authority.md), [S1-T14](../stage-1/S1-T14-activity-logging-foundation.md), [S2-T03](../stage-2/S2-T03-category-taxonomies.md)…[S2-T11](../stage-2/S2-T11-offers.md), [S3-T03](../stage-3/S3-T03-approval-request-lifecycle.md), [S7-T01](../stage-7/S7-T01-authorization-isolation-verification.md), [S7-T04](../stage-7/S7-T04-dependency-and-production-security-review.md) |
 | Related specifications | [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None pre-authorized |

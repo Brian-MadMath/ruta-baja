@@ -174,6 +174,8 @@ OQ-13 (avatar storage, moderation, generated-avatar precedence), OQ-14a (Bunny a
 
 ## 13. Related documents
 
+Specifications citing this document (11): [S3-T04](../issues/stage-3/S3-T04-business-signup-approval-and-suspension.md), [S3-T05](../issues/stage-3/S3-T05-content-submission-and-first-publication.md), [S3-T06](../issues/stage-3/S3-T06-published-content-updates-and-instant-edits.md), [S3-T08](../issues/stage-3/S3-T08-media-library-and-image-processing.md), [S3-T09](../issues/stage-3/S3-T09-storage-staging-promotion-and-cdn-purge.md), [S3-T10](../issues/stage-3/S3-T10-staged-relations-in-approvals.md), [S3-T11](../issues/stage-3/S3-T11-moderation-review-interfaces.md), [S3-T13](../issues/stage-3/S3-T13-unpublish-archive-restore-and-slug-redirects.md), [S4-T07](../issues/stage-4/S4-T07-traveler-profiles-and-sensitive-preferences.md), [S6-T12](../issues/stage-6/S6-T12-facehash-avatar-review.md), [S6-T19](../issues/stage-6/S6-T19-generated-avatars.md). All specifications: [issue index](../issues/README.md); documentation map: [docs/README.md](../README.md).
+
 [overview.md](overview.md) · [data-model.md](data-model.md) · [moderation-and-publication.md](moderation-and-publication.md) · [privacy-and-security.md](privacy-and-security.md) · [infrastructure-and-integrations.md](infrastructure-and-integrations.md) · [filament-panels-and-resources.md](filament-panels-and-resources.md)
 
 ## 14. Source references

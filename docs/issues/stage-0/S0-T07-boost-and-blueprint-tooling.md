@@ -31,10 +31,10 @@
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S0-T02, S0-T05 |
+| Explicit prerequisites | [S0-T02](S0-T02-laravel-application-skeleton.md), [S0-T05](S0-T05-filament-and-frontend-toolchain.md) |
 | Own stage entry | STAGE-0-ENTRY (see [roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | None. S0-T08 deliberately does not depend on this issue |
+| Directly blocked issues | None. [S0-T08](S0-T08-continuous-integration.md) deliberately does not depend on this issue |
 | Direct Class B decisions | OQ-04 — Blueprint licensing and the installed Boost guideline/contract strategy |
 | Resolution points | OQ-04: "Ready: S0-T07. Alternative verification: decided before acceptance of any issue whose scope freeze requires Blueprint" ([register §3.1](../../decisions/open-questions-and-risks.md#31-foundation-tooling-and-packages)) |
 | Acceptance-only Class C verification | None |
@@ -73,7 +73,7 @@ A documented dependency is not a satisfied dependency.
 | ID | Requirement | Source |
 | --- | --- | --- |
 | FR-01 | `laravel/boost` is installed as a development dependency at a stable version; its installed version is taken from `composer.lock`, not assumed | [TPL][tpl] §2, C14; [DEP §4.3](../../development/dependencies-and-compatibility.md#43-expected-tooling) |
-| FR-02 | The TPL C14 Boost tool restriction — under D49, agents never use the tinker, database-query or database-schema tools and read the schema from the migrations; documentation search, route and configuration listing and log reading remain allowed — is recorded in the approved guideline/contract strategy (OQ-04); it is enforced through configuration only if installed source shows the installed version supports that, and is otherwise recorded as a procedural restriction | [TPL][tpl] C14 |
+| FR-02 | The TPL C14 Boost tool restriction — under P-D49, agents never use the tinker, database-query or database-schema tools and read the schema from the migrations; documentation search, route and configuration listing and log reading remain allowed — is recorded in the approved guideline/contract strategy (OQ-04); it is enforced through configuration only if installed source shows the installed version supports that, and is otherwise recorded as a procedural restriction | [TPL][tpl] C14 |
 | FR-03 | `filament/blueprint` is installed only through the licensing channel approved under OQ-04; a 401/403 or authentication prompt is recorded as unavailability and no credential or manifest workaround is applied | [TPL][tpl] C5; OQ-04; P-D25 |
 | FR-04 | When Blueprint is installed, its installed version, planning guidelines and security-audit skill name are verified from installed source and recorded | [TPL][tpl] §8.5–§8.6; [TQG §8](../../development/testing-and-quality-gates.md#8-blueprint-security-audit-and-decision-triggers) |
 | FR-05 | The guideline strategy approved under OQ-04 is applied; if the Standing Agent Contract becomes a Boost custom guideline, the custom-guideline path is verified against the installed Boost version and generated files are produced only by the authorized Boost command, never hand-edited | [TPL][tpl] PROJECT SETTINGS, C14; OQ-04 |
@@ -88,7 +88,7 @@ After approval, identifiers are never renumbered or reused; a retired requiremen
 
 ### Database and migrations
 
-Not applicable — the tools add no application schema. Boost database tools (tinker, database query, database schema) are forbidden for agents under D49; the schema is read from the migrations.
+Not applicable — the tools add no application schema. Boost database tools (tinker, database query, database schema) are forbidden for agents under P-D49; the schema is read from the migrations.
 
 ### Models and casts
 
@@ -157,7 +157,7 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | ID | Observable expected result | Verification method | Required evidence | References |
 | --- | --- | --- | --- | --- |
 | AC-01 | `composer.lock` lists `laravel/boost` as a development dependency at a stable version, and the recorded version matches the lockfile | Lockfile inspection | Lockfile excerpt; register row | FR-01, FR-09 |
-| AC-02 | The recorded strategy states the C14 restriction, including the D49 prohibition of tinker, database-query and database-schema tools, and how it is enforced (configuration, if the installed version supports it, or procedure) | Review of installed Boost source and the recorded strategy | Strategy excerpt; installed-source reference or the procedural-restriction record | FR-02 |
+| AC-02 | The recorded strategy states the C14 restriction, including the P-D49 prohibition of tinker, database-query and database-schema tools, and how it is enforced (configuration, if the installed version supports it, or procedure) | Review of installed Boost source and the recorded strategy | Strategy excerpt; installed-source reference or the procedural-restriction record | FR-02 |
 | AC-03 | Either Blueprint is installed through the approved channel with its version in the lockfile, or the failure is recorded and the worktree shows no `auth.json`, `COMPOSER_AUTH` use or manifest edit made to work around it | Lockfile and diff review; run log review | Lockfile excerpt or redacted failure message; diff file list | FR-03 |
 | AC-04 | When Blueprint is installed, the recorded security-audit skill name and guideline location match installed source | Installed-source inspection | Source path and excerpt | FR-04 |
 | AC-05 | Generated guideline files, `boost.json` and MCP configuration in the commit are exactly those produced by the authorized Boost command; a hand edit or unauthorized regeneration is absent | Diff review against a re-run of the authorized command in a scratch copy | Diff comparison | FR-05, FR-06 |
@@ -240,7 +240,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [infrastructure-and-integrations.md §3](../../architecture/infrastructure-and-integrations.md#3-runtime-stack-and-dependency-status); [testing-and-quality-gates.md §8](../../development/testing-and-quality-gates.md#8-blueprint-security-audit-and-decision-triggers) |
 | Stage plan | [stage-0-foundation.md](../../plans/stage-0-foundation.md) |
-| Related issues | S0-T02, S0-T05 (prerequisites); every issue whose scope freeze requires Blueprint planning or a security audit |
+| Related issues | [S0-T02](S0-T02-laravel-application-skeleton.md), [S0-T05](S0-T05-filament-and-frontend-toolchain.md) (prerequisites); every issue whose scope freeze requires Blueprint planning or a security audit |
 | Related specifications | [S0-T05](S0-T05-filament-and-frontend-toolchain.md); [S0-T08](S0-T08-continuous-integration.md); [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | Compatibility register tooling rows; [testing-and-quality-gates.md §8](../../development/testing-and-quality-gates.md#8-blueprint-security-audit-and-decision-triggers), as fixed by the scope freeze |

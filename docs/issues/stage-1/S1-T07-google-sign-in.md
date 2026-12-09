@@ -31,16 +31,16 @@
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S1-T06 |
+| Explicit prerequisites | [S1-T06](S1-T06-core-authentication-and-abuse-protection.md) |
 | Own stage entry | STAGE-1-ENTRY |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S1-T10, S4-T09 |
+| Directly blocked issues | [S1-T10](S1-T10-authentication-event-log.md), [S4-T09](../stage-4/S4-T09-guest-data-claim.md) |
 | Direct Class B decisions | OQ-38, OQ-07 |
 | Resolution points | OQ-38: "Ready: S1-T06 (first affected)" — the mechanism is decided there; this issue needs it applied to the Google plugin. OQ-07: "Ready: S1-T07" |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-01 and VER-02 (package acceptance and social-identity migration review), VER-11 (manual accessibility of the sign-in control) |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks; an OAuth provider fake; no real Google credentials in tests |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks; an OAuth provider fake; no real Google credentials in tests |
 | Prerequisite changes present in the authorized base | To be confirmed at intake: S1-T06 accepted and integrated |
 | Inherited blockers | Blocked by inheritance while S1-T06 (and through it S1-T01, S1-T02, S1-T04, S1-T19, S0-T04) is not accepted and integrated |
 
@@ -181,7 +181,7 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | Accessibility | yes | VER-11 checks of the sign-in control |
 | Dependency acceptance | yes | `dutchcodingcompany/filament-socialite` (VER-01, VER-02) |
 | Filament Blueprint | not required | Adds a sign-in control to existing auth pages through a plugin; no resource, schema, table or action is planned. If the scope freeze adds custom Filament pages, Blueprint becomes required (or a P-D25 alternative) |
-| Security audit | required | High-risk authentication on the Admin, Business and Account panels: account linking, admin restriction and callback handling. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
+| Security audit | required | High-risk authentication on the Admin, Business and Account panels: account linking, admin restriction and callback handling. Run as the last step of the implementation run (P-D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
 Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
@@ -239,8 +239,8 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [identity-and-authorization.md](../../architecture/identity-and-authorization.md); [data-model.md §7.2](../../architecture/data-model.md#72-authentication-tables) |
 | Stage plan | [stage-1-identity.md](../../plans/stage-1-identity.md) |
-| Related issues | S1-T06 (prerequisite); S1-T10 (logging); S1-T11 (business registration); S4-T09 (guest claims) |
-| Related specifications | `docs/issues/stage-1/S1-T06-core-authentication-and-abuse-protection.md`; [issue index](../README.md) |
+| Related issues | [S1-T06](S1-T06-core-authentication-and-abuse-protection.md) (prerequisite); [S1-T10](S1-T10-authentication-event-log.md) (logging); [S1-T11](S1-T11-business-registration-and-pending-admission.md) (business registration); [S4-T09](../stage-4/S4-T09-guest-data-claim.md) (guest claims) |
+| Related specifications | [`docs/issues/stage-1/S1-T06-core-authentication-and-abuse-protection.md`](S1-T06-core-authentication-and-abuse-protection.md); [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | [dependencies-and-compatibility.md](../../development/dependencies-and-compatibility.md), as fixed by the scope freeze |
 

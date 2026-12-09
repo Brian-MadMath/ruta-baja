@@ -31,16 +31,16 @@
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S1-T05, S1-T16, S2-T02 |
+| Explicit prerequisites | [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md), [S1-T16](../stage-1/S1-T16-domain-value-types-and-model-conventions.md), [S2-T02](S2-T02-translatable-markdown-and-map-fields.md) |
 | Own stage entry | STAGE-2-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S2-T08, S2-T09, S2-T10, S2-T11, S3-T10, S4-T07, S5-T03, S5-T08 |
-| Direct Class B decisions | OQ-63 — tag active state and deletion (Class B; approved pending Batch 6 register integration; not yet a register row) |
-| Resolution points | OQ-63: "Before S2-T04 becomes Ready for the affected implementation" (approved pending Batch 6 register integration), with package discovery and upstream migration inspection at intake |
+| Directly blocked issues | [S2-T08](S2-T08-places.md), [S2-T09](S2-T09-experiences.md), [S2-T10](S2-T10-events-and-occurrences.md), [S2-T11](S2-T11-offers.md), [S3-T10](../stage-3/S3-T10-staged-relations-in-approvals.md), [S4-T07](../stage-4/S4-T07-traveler-profiles-and-sensitive-preferences.md), [S5-T03](../stage-5/S5-T03-published-catalog-ai-projection.md), [S5-T08](../stage-5/S5-T08-admin-mcp-server.md) |
+| Direct Class B decisions | OQ-63 — tag active state and deletion (Class B; added by P-D43) |
+| Resolution points | OQ-63: "Before S2-T04 becomes Ready for the affected implementation", with package discovery and upstream migration inspection at intake |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-01 (acceptance of `spatie/laravel-tags` and `filament/spatie-laravel-tags-plugin`); VER-02 (upstream tag migrations reviewed against the dictionary, including whether the source constraints need an application migration); VER-11 (manual accessibility of the Tags resource) |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | S1-T05 (base resources, shared builders, stat contract), S1-T16 (translatable foundation, morph alias convention) and S2-T02 (translatable fields) must be accepted and integrated in the authorized base; to be confirmed at intake |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -92,7 +92,7 @@ After approval, identifiers are never renumbered or reused; a retired requiremen
 - **Additive application migration (only if VER-02 shows it is needed):** unique normalized (type, slug), composite unique pivot, and a CHECK or equivalent on the six types.
 - **Consumed only:** none. Content taggables are added by S2-T08…S2-T11.
 - **Deferred:** traveler tag usage (S4-T07); staged tag membership (S3-T10).
-- **OQ-63 — active state and deletion (approved pending Batch 6 register integration).** SPEC's resource matrix gives tags an "active" filter and stat, but the source schema (L156) lists no active flag. Unresolved under OQ-63: whether and how the selected package represents active/inactive tags; how permitted tag selection excludes disallowed or inactive tags; what happens when an admin attempts to delete an in-use tag; whether package extensions or schema changes are required. Invariant: authorized admin management, businesses selecting only existing permitted tags, server-side rejection of forged IDs and invalid types, source tag-type boundaries, sensitive preferences never stored as lifestyle tags, and no catalog content deleted by a tag deletion. Required evidence: the recorded OQ-63 decision, informed by package discovery and the VER-02 upstream migration review at intake. Boundary pending the decision: no active column, pivot or competing dictionary is added, and neither blocked deletion nor transactional detachment is chosen here.
+- **OQ-63 — active state and deletion.** SPEC's resource matrix gives tags an "active" filter and stat, but the source schema (L156) lists no active flag. Unresolved under OQ-63: whether and how the selected package represents active/inactive tags; how permitted tag selection excludes disallowed or inactive tags; what happens when an admin attempts to delete an in-use tag; whether package extensions or schema changes are required. Invariant: authorized admin management, businesses selecting only existing permitted tags, server-side rejection of forged IDs and invalid types, source tag-type boundaries, sensitive preferences never stored as lifestyle tags, and no catalog content deleted by a tag deletion. Required evidence: the recorded OQ-63 decision, informed by package discovery and the VER-02 upstream migration review at intake. Boundary pending the decision: no active column, pivot or competing dictionary is added, and neither blocked deletion nor transactional detachment is chosen here.
 
 ### Models and casts
 
@@ -195,7 +195,7 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | Other manual verification | yes | VER-11 accessibility (AC-12) and the migration/seeder review for unapproved production tag data (AC-11) |
 | Accessibility | yes | VER-11 on the Tags resource |
 | Dependency acceptance | yes | Both tag packages, with VER-02 migration review (AC-01) |
-| Filament Blueprint | required | New Admin resource with filters, stats, relation manager and actions; read-only Blueprint planning after the scope freeze, or an explicitly approved alternative under P-D25 if Blueprint cannot run. Large UI work under D49: a separate read-only Blueprint prompt |
+| Filament Blueprint | required | New Admin resource with filters, stats, relation manager and actions; read-only Blueprint planning after the scope freeze, or an explicitly approved alternative under P-D25 if Blueprint cannot run. Large UI work under P-D49: a separate read-only Blueprint prompt |
 | Security audit | not required | Standard tier and admin-only management; server-side rejection is proved by AC-05 and AC-06, and S7-T01 reviews authorization release-wide |
 
 Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
@@ -209,7 +209,7 @@ Not applicable — not an evaluation.
 | Reference | Class | Resolution point | Mitigation |
 | --- | --- | --- | --- |
 | OQ-11f (related; owned by S4-T07; not a blocker of this issue) | B | Ready: S4-T07 | Sensitive diets are never tags here, whatever the final code list |
-| OQ-63 (approved pending Batch 6 register integration) | B | Before S2-T04 becomes Ready for the affected implementation | Active-state representation and in-use deletion follow the decision; no column, pivot or deletion mechanism chosen here |
+| OQ-63 | B | Before S2-T04 becomes Ready for the affected implementation | Active-state representation and in-use deletion follow the decision; no column, pivot or deletion mechanism chosen here |
 | VER-02 | — | This issue's intake | Upstream schema reviewed; constraint migration and the evidence OQ-63 requires recorded |
 
 Remaining assumptions: None. OQ-63 is this issue's direct Class B decision; an unresolved direct Class B decision component that the register assigns to an issue blocks its readiness until its resolution point. This specification settles no decision.
@@ -254,8 +254,8 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [catalog-and-taxonomy.md §4.10](../../architecture/catalog-and-taxonomy.md#410-tags); [data-model.md — tags and taggables](../../architecture/data-model.md#tags-and-taggables); [privacy-and-security.md](../../architecture/privacy-and-security.md#sensitive-preferences) |
 | Stage plan | [stage-2-catalog.md](../../plans/stage-2-catalog.md) |
-| Related issues | S1-T05, S1-T16, S2-T02 (prerequisites); S2-T08, S2-T09, S2-T10, S2-T11, S3-T10, S4-T07, S5-T03, S5-T08 (dependents) |
-| Related specifications | [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md); [S1-T16](../stage-1/S1-T16-domain-value-types-and-model-conventions.md); `docs/issues/stage-2/S2-T02-translatable-markdown-and-map-fields.md`; [issue index](../README.md) |
+| Related issues | [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md), [S1-T16](../stage-1/S1-T16-domain-value-types-and-model-conventions.md), [S2-T02](S2-T02-translatable-markdown-and-map-fields.md) (prerequisites); [S2-T08](S2-T08-places.md), [S2-T09](S2-T09-experiences.md), [S2-T10](S2-T10-events-and-occurrences.md), [S2-T11](S2-T11-offers.md), [S3-T10](../stage-3/S3-T10-staged-relations-in-approvals.md), [S4-T07](../stage-4/S4-T07-traveler-profiles-and-sensitive-preferences.md), [S5-T03](../stage-5/S5-T03-published-catalog-ai-projection.md), [S5-T08](../stage-5/S5-T08-admin-mcp-server.md) (dependents) |
+| Related specifications | [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md); [S1-T16](../stage-1/S1-T16-domain-value-types-and-model-conventions.md); [`docs/issues/stage-2/S2-T02-translatable-markdown-and-map-fields.md`](S2-T02-translatable-markdown-and-map-fields.md); [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | Compatibility register entries; VER-02 review record, as fixed by the scope freeze |
 

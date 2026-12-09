@@ -25,22 +25,22 @@
 - **Relevant existing architecture:** [infrastructure-and-integrations.md §6](../../architecture/infrastructure-and-integrations.md#6-persistent-settings); [filament-panels-and-resources.md §8](../../architecture/filament-panels-and-resources.md#8-navigation-map).
 - **Source authority:** [SPEC][spec] L279 (secrets and selection in environment only), L289 (settings), L310; A-05.
 - **Behaviour that must be preserved:** first consumers own their settings fields; S6-T01 does not introduce them retroactively; no secrets in settings; provider/model selection stays environment-only; Phase 2 features stay off.
-- **Applicable approved decisions:** A-05, D49.
+- **Applicable approved decisions:** A-05, P-D49.
 
 ## Dependencies and readiness
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S1-T05, S1-T12, S1-T14, S1-T15, S3-T03, S3-T08, S4-T12, S5-T02, S6-T10 |
+| Explicit prerequisites | [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md), [S1-T12](../stage-1/S1-T12-locale-resolution.md), [S1-T14](../stage-1/S1-T14-activity-logging-foundation.md), [S1-T15](../stage-1/S1-T15-persistent-settings-foundation.md), [S3-T03](../stage-3/S3-T03-approval-request-lifecycle.md), [S3-T08](../stage-3/S3-T08-media-library-and-image-processing.md), [S4-T12](../stage-4/S4-T12-retention-policy-and-purge-jobs.md), [S5-T02](../stage-5/S5-T02-ai-provider-configuration.md), [S6-T10](S6-T10-consent-gated-analytics.md) |
 | Own stage entry | STAGE-6-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Optional prerequisite on S3-T02 (field auditing), decided by **OQ-44a**: it applies only if the approved settings-audit mechanism is field auditing. Inactive by default and not an explicit prerequisite at this baseline ([roadmap §9](../../plans/README.md#9-conditional-dependency-and-activation-rules)) |
-| Directly blocked issues | S6-T16 |
+| Directly blocked issues | [S6-T16](S6-T16-deployment-and-recovery-rehearsal.md) |
 | Direct Class B decisions | OQ-57, OQ-44a, OQ-44b-GEN |
 | Resolution points | OQ-57: "Ready: S4-T05 (first affected). Release verification (S7-T02, S7-T04) consumes the approved decision; it does not reopen it"; OQ-44a: "Ready: the first issue that performs an audited settings mutation, and S6-T01. If it requires field auditing, the optional edge S6-T01 → S3-T02 applies"; OQ-44b-GEN: "Ready: S6-T01, unless an earlier consumer is identified" |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-14 (settings package behaviour, consumed) |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md), [S1-T12](../stage-1/S1-T12-locale-resolution.md), [S1-T14](../stage-1/S1-T14-activity-logging-foundation.md), [S1-T15](../stage-1/S1-T15-persistent-settings-foundation.md), [S3-T03](../stage-3/S3-T03-approval-request-lifecycle.md), [S3-T08](../stage-3/S3-T08-media-library-and-image-processing.md), [S4-T12](../stage-4/S4-T12-retention-policy-and-purge-jobs.md), [S5-T02](../stage-5/S5-T02-ai-provider-configuration.md), [S6-T10](S6-T10-consent-gated-analytics.md) accepted and integrated in the authorized base; to be confirmed at intake, never assumed |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -235,7 +235,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [infrastructure-and-integrations.md §6](../../architecture/infrastructure-and-integrations.md#6-persistent-settings) |
 | Stage plan | [stage-6-operations-and-pwa.md](../../plans/stage-6-operations-and-pwa.md) |
-| Related issues | S1-T15, S3-T02 (conditional), S3-T03, S3-T08, S4-T12, S5-T02, S6-T10 |
+| Related issues | [S1-T15](../stage-1/S1-T15-persistent-settings-foundation.md), [S3-T02](../stage-3/S3-T02-field-auditing-and-log-surfaces.md) (conditional), [S3-T03](../stage-3/S3-T03-approval-request-lifecycle.md), [S3-T08](../stage-3/S3-T08-media-library-and-image-processing.md), [S4-T12](../stage-4/S4-T12-retention-policy-and-purge-jobs.md), [S5-T02](../stage-5/S5-T02-ai-provider-configuration.md), [S6-T10](S6-T10-consent-gated-analytics.md) |
 | Related specifications | [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None pre-authorized |

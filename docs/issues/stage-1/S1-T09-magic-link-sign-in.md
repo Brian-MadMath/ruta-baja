@@ -31,16 +31,16 @@
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S1-T06, S1-T19 |
+| Explicit prerequisites | [S1-T06](S1-T06-core-authentication-and-abuse-protection.md), [S1-T19](S1-T19-transactional-outbox.md) |
 | Own stage entry | STAGE-1-ENTRY |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S1-T10, S4-T09 |
+| Directly blocked issues | [S1-T10](S1-T10-authentication-event-log.md), [S4-T09](../stage-4/S4-T09-guest-data-claim.md) |
 | Direct Class B decisions | OQ-05b, OQ-38, OQ-42 |
 | Resolution points | OQ-05b: "Ready: S1-T09". OQ-38: "Ready: S1-T06 (first affected)" — applied here to the chosen package. OQ-42: "Ready: S1-T06 (first affected)" — the delivery decision is made there and consumed here for magic-link mail |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-01, VER-02 (package acceptance and migration review), VER-11 (manual accessibility) |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks; mail fake |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks; mail fake |
 | Prerequisite changes present in the authorized base | To be confirmed at intake: S1-T06 and S1-T19 accepted and integrated |
 | Inherited blockers | Blocked by inheritance while S1-T06 or S1-T19 is not accepted and integrated |
 
@@ -177,7 +177,7 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | Accessibility | yes | VER-11 checks of the request form |
 | Dependency acceptance | yes | OQ-05b package (VER-01, VER-02) |
 | Filament Blueprint | not required | Adds a request form to existing auth pages; no resource, schema, table or action planned. Required (or a P-D25 alternative) if the scope freeze adds custom pages |
-| Security audit | required | High-risk passwordless authentication on the Business and Account panels and its exclusion from the Admin panel. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
+| Security audit | required | High-risk passwordless authentication on the Business and Account panels and its exclusion from the Admin panel. Run as the last step of the implementation run (P-D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
 Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
@@ -233,8 +233,8 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [identity-and-authorization.md](../../architecture/identity-and-authorization.md); [infrastructure-and-integrations.md](../../architecture/infrastructure-and-integrations.md) |
 | Stage plan | [stage-1-identity.md](../../plans/stage-1-identity.md) |
-| Related issues | S1-T06, S1-T19 (prerequisites); S1-T10 (logging); S4-T09 (guest claims); S6-T06 (mail log) |
-| Related specifications | `docs/issues/stage-1/S1-T06-core-authentication-and-abuse-protection.md`; `docs/issues/stage-1/S1-T19-transactional-outbox.md`; [issue index](../README.md) |
+| Related issues | [S1-T06](S1-T06-core-authentication-and-abuse-protection.md), [S1-T19](S1-T19-transactional-outbox.md) (prerequisites); [S1-T10](S1-T10-authentication-event-log.md) (logging); [S4-T09](../stage-4/S4-T09-guest-data-claim.md) (guest claims); [S6-T06](../stage-6/S6-T06-notifications-and-mail-log.md) (mail log) |
+| Related specifications | [`docs/issues/stage-1/S1-T06-core-authentication-and-abuse-protection.md`](S1-T06-core-authentication-and-abuse-protection.md); [`docs/issues/stage-1/S1-T19-transactional-outbox.md`](S1-T19-transactional-outbox.md); [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | [dependencies-and-compatibility.md](../../development/dependencies-and-compatibility.md), as fixed by the scope freeze |
 

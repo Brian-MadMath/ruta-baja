@@ -25,22 +25,22 @@
 - **Relevant existing architecture:** [identity-and-authorization.md §4.11](../../architecture/identity-and-authorization.md#411-production-admin-hardening); [dependencies-and-compatibility.md §6](../../development/dependencies-and-compatibility.md#6-acceptance-procedure); [deployment-and-configuration.md §4.3](../../operations/deployment-and-configuration.md#43-transport-and-request-security).
 - **Source authority:** [SPEC][spec] L133 (admin hardening before production), L306, L310, L403 (release only when critical tests and the package audit pass); A-07.
 - **Behaviour that must be preserved:** a written decision alone is not enforcement; provenance and selection rules (OQ-57) consumed; cache rules (OQ-25b) consumed.
-- **Applicable approved decisions:** A-07, D49.
+- **Applicable approved decisions:** A-07, P-D49.
 
 ## Dependencies and readiness
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S6-T16, S1-T06, S1-T08 |
+| Explicit prerequisites | [S6-T16](../stage-6/S6-T16-deployment-and-recovery-rehearsal.md), [S1-T06](../stage-1/S1-T06-core-authentication-and-abuse-protection.md), [S1-T08](../stage-1/S1-T08-passkeys.md) |
 | Own stage entry | STAGE-7-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S7-T05 |
+| Directly blocked issues | [S7-T05](S7-T05-release-bootstrap-and-runbook-finalization.md) |
 | Direct Class B decisions | OQ-28, OQ-25b |
 | Resolution points | OQ-28: "Ready: S7-T04; enforcement verified before release"; OQ-25b: "Before the affected eligibility or caching contract is implemented: Ready: S3-T07 (first affected); S7 issues verify" |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-01 |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | [S6-T16](../stage-6/S6-T16-deployment-and-recovery-rehearsal.md), [S1-T06](../stage-1/S1-T06-core-authentication-and-abuse-protection.md), [S1-T08](../stage-1/S1-T08-passkeys.md) accepted and integrated in the authorized base; to be confirmed at intake, never assumed |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -150,7 +150,7 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | ID | Observable expected result | Verification method | Required evidence | References |
 | --- | --- | --- | --- | --- |
 | AC-01 | The dependency review lists every package with status; advisory tooling reports no unresolved high advisory | Automated (PHP 8.3, SQLite in-memory): audit tooling run offline against the lockfiles where possible. Manual, operator, verification environment after cherry-pick: review the advisory tool output and each package's licence and maintenance status; expected: no unresolved high advisory and no unacceptable licence; evidence: dependency review record | Review record | FR-01 |
-| AC-02 | Production responses carry HSTS, CSP and security headers; cookies are Secure and HttpOnly; debug is off | Manual, operator, verification environment after cherry-pick: inspect response headers and cookies on the verification environment with production configuration; expected: HSTS, CSP and security headers are present, cookies are Secure and HttpOnly, and debug is off; evidence: header and cookie captures Automated (PHP 8.3, SQLite in-memory): middleware tests | Operator record; test output | FR-02 |
+| AC-02 | Production responses carry HSTS, CSP and security headers; cookies are Secure and HttpOnly; debug is off | Manual, operator, verification environment after cherry-pick: inspect response headers and cookies on the verification environment with production configuration; expected: HSTS, CSP and security headers are present, cookies are Secure and HttpOnly, and debug is off; evidence: header and cookie captures. Automated (PHP 8.3, SQLite in-memory): middleware tests | Operator record; test output | FR-02 |
 | AC-03 | A secret scan of the repository and built artifacts finds nothing | Secret-scan run | Scan output | FR-03 |
 | AC-04 | An admin attempting a non-approved method is refused; approved methods succeed | Automated (PHP 8.3, SQLite in-memory): feature tests with provider and passkey fakes | Test output | FR-04 |
 | AC-05 | Password reset, magic link, OAuth and passkey fallback paths cannot bypass the restriction for admins | Automated (PHP 8.3, SQLite in-memory): feature tests. Manual, operator, verification environment after cherry-pick: attempt each fallback path (password reset, magic link, OAuth, passkey) for an admin account; expected: no path signs the admin in by a non-approved method; evidence: response log | Test output; operator record | FR-05 |
@@ -229,7 +229,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [identity-and-authorization.md §4.11](../../architecture/identity-and-authorization.md#411-production-admin-hardening) |
 | Stage plan | [stage-7-release.md](../../plans/stage-7-release.md) |
-| Related issues | S1-T06, S1-T08, S6-T16, S7-T05 |
+| Related issues | [S1-T06](../stage-1/S1-T06-core-authentication-and-abuse-protection.md), [S1-T08](../stage-1/S1-T08-passkeys.md), [S6-T16](../stage-6/S6-T16-deployment-and-recovery-rehearsal.md), [S7-T05](S7-T05-release-bootstrap-and-runbook-finalization.md) |
 | Related specifications | [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None pre-authorized |

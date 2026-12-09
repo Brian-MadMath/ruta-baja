@@ -31,16 +31,16 @@
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S1-T16 |
+| Explicit prerequisites | [S1-T16](../stage-1/S1-T16-domain-value-types-and-model-conventions.md) |
 | Own stage entry | STAGE-2-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S2-T06, S2-T10, S2-T11 |
+| Directly blocked issues | [S2-T06](S2-T06-catalog-content-foundation.md), [S2-T10](S2-T10-events-and-occurrences.md), [S2-T11](S2-T11-offers.md) |
 | Direct Class B decisions | OQ-55b |
 | Resolution points | OQ-55b: "Ready: S2-T01 (first affected value-type contract)" |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-01 (acceptance of `brick/money` and `spatie/opening-hours`); VER-02 (upstream migration review, if either package ships migrations); PostGIS distance behaviour builds on S0-T03's verified extensions (VER-03) |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | S1-T16 (point value type, coordinate validation, IANA timezone validation, model conventions) must be accepted and integrated in the authorized base; STAGE-2-ENTRY requires the Stage 1 changes integrated; to be confirmed at intake |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -262,8 +262,8 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [localization-geography-and-accessibility.md §5](../../architecture/localization-geography-and-accessibility.md#5-time-schedules-and-money); [catalog-and-taxonomy.md §4.8](../../architecture/catalog-and-taxonomy.md#48-monetary-and-price-fields); [data-model.md §3.6](../../architecture/data-model.md#36-unresolved-physical-representations-oq-55) |
 | Stage plan | [stage-2-catalog.md](../../plans/stage-2-catalog.md) |
-| Related issues | S1-T16 (prerequisite); S2-T06, S2-T10, S2-T11 (dependents); S2-T08, S2-T09 (schedule and price column owners); S4-T02, S4-T07 (traveler money) |
-| Related specifications | [S1-T16](../stage-1/S1-T16-domain-value-types-and-model-conventions.md); `docs/issues/stage-2/S2-T10-events-and-occurrences.md`; [issue index](../README.md) |
+| Related issues | [S1-T16](../stage-1/S1-T16-domain-value-types-and-model-conventions.md) (prerequisite); [S2-T06](S2-T06-catalog-content-foundation.md), [S2-T10](S2-T10-events-and-occurrences.md), [S2-T11](S2-T11-offers.md) (dependents); [S2-T08](S2-T08-places.md), [S2-T09](S2-T09-experiences.md) (schedule and price column owners); [S4-T02](../stage-4/S4-T02-trips-days-and-items.md), [S4-T07](../stage-4/S4-T07-traveler-profiles-and-sensitive-preferences.md) (traveler money) |
+| Related specifications | [S1-T16](../stage-1/S1-T16-domain-value-types-and-model-conventions.md); [`docs/issues/stage-2/S2-T10-events-and-occurrences.md`](S2-T10-events-and-occurrences.md); [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | Compatibility register entries; OQ-55b decision reference, as fixed by the scope freeze |
 

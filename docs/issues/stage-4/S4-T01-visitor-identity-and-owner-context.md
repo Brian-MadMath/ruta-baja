@@ -25,22 +25,22 @@
 - **Relevant existing architecture:** [travelers-trips-and-sharing.md §4.2](../../architecture/travelers-trips-and-sharing.md#42-visitor-identity), [§4.3](../../architecture/travelers-trips-and-sharing.md#43-ownercontext), [§4.4](../../architecture/travelers-trips-and-sharing.md#44-ownership-model); [data-model.md — visitors](../../architecture/data-model.md#visitors), [§3.4](../../architecture/data-model.md#34-owner-xor-pattern); [infrastructure-and-integrations.md §6](../../architecture/infrastructure-and-integrations.md#6-persistent-settings); [filament-panels-and-resources.md §9.1](../../architecture/filament-panels-and-resources.md#91-admin-panel).
 - **Source authority:** [SPEC][spec] L41 (guest usage), L78 (explicit `OwnerContext`), L210 (access-controlled services; owner XOR), L212 (visitor token hash, cookie, no IP/UA/fingerprint/location), L248 (90-day inactive purge, owned by S4-T12), L279 (settings), L397 (traveler isolation).
 - **Behaviour that must be preserved:** only the token hash is stored; no IP address, user agent, fingerprint, email or location is persisted for a visitor; the Account panel `OwnerContext` from S1-T05 stays the authenticated user; Phase 1 uses no third-party cookie; S4-T12 owns purging.
-- **Applicable approved decisions:** P-D12, P-D18, P-D24, A-05 (first-consumer settings), A-07, D49 (verification policy).
+- **Applicable approved decisions:** P-D12, P-D18, P-D24, A-05 (first-consumer settings), A-07, P-D49 (verification policy).
 
 ## Dependencies and readiness
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S0-T04, S0-T06, S1-T01, S1-T15 |
+| Explicit prerequisites | [S0-T04](../stage-0/S0-T04-redis-separation-and-queue-topology.md), [S0-T06](../stage-0/S0-T06-quality-tooling-and-test-harness.md), [S1-T01](../stage-1/S1-T01-user-identity.md), [S1-T15](../stage-1/S1-T15-persistent-settings-foundation.md) |
 | Own stage entry | STAGE-4-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S4-T02, S4-T03, S4-T05, S4-T06, S4-T09, S4-T10, S4-T12, S5-T01, S6-T14 |
-| Direct Class B decisions | OQ-50, OQ-44b-PRV, OQ-55a |
-| Resolution points | OQ-50: "Ready: each listed issue's admin traveler surface"; OQ-44b-PRV: "Ready: S4-T01 (first affected)"; OQ-55a: "Before **any** affected table-owning issue becomes Ready. S1-T19 does not depend on S1-T01, so S1-T01 is not assumed to come first" |
+| Directly blocked issues | [S4-T02](S4-T02-trips-days-and-items.md), [S4-T03](S4-T03-saved-items.md), [S4-T05](S4-T05-conversations-storage.md), [S4-T06](S4-T06-consent-ledger.md), [S4-T09](S4-T09-guest-data-claim.md), [S4-T10](S4-T10-privacy-requests-and-export.md), [S4-T12](S4-T12-retention-policy-and-purge-jobs.md), [S5-T01](../stage-5/S5-T01-widgets-and-widget-associations.md), [S6-T14](../stage-6/S6-T14-pwa-shell-and-trip-list.md) |
+| Direct Class B decisions | OQ-50, OQ-44b-PRV, OQ-55a, OQ-55h |
+| Resolution points | OQ-50: "Ready: each listed issue's admin traveler surface"; OQ-44b-PRV: "Ready: S4-T01 (first affected)"; OQ-55a: "Before **any** affected table-owning issue becomes Ready. S1-T19 does not depend on S1-T01, so S1-T01 is not assumed to come first". OQ-55h: "Before the first affected schema-owning issue becomes Ready" (consumed here from the earlier Stage 1 decision) |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-14 (settings package compatibility for the new fields) |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | [S0-T04](../stage-0/S0-T04-redis-separation-and-queue-topology.md), [S0-T06](../stage-0/S0-T06-quality-tooling-and-test-harness.md), [S1-T01](../stage-1/S1-T01-user-identity.md), [S1-T15](../stage-1/S1-T15-persistent-settings-foundation.md) accepted and integrated in the authorized base; to be confirmed at intake, never assumed |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -98,7 +98,7 @@ After approval, identifiers are never renumbered or reused; a retired requiremen
 
 ### Database and migrations
 
-- Application-owned migration `visitors` per [data-model.md — visitors](../../architecture/data-model.md#visitors); `id` uses the identity generation approved under OQ-55h (pending Batch 6 integration).
+- Application-owned migration `visitors` per [data-model.md — visitors](../../architecture/data-model.md#visitors); `id` uses the identity generation approved under OQ-55h.
 - Unique index on `token_hash`; index on `expires_at`. No `updated_at`, no `widget_id`.
 
 ### Models and casts
@@ -181,7 +181,7 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | AC-09 | Duplicate `token_hash` or `public_id` inserts fail; `public_id` cannot be changed through the model | Automated (PHP 8.3, SQLite in-memory): constraint and model tests. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: inside a rolled-back transaction, insert a duplicate `public_id` and a duplicate `token_hash`; expected: each fails with a unique violation (SQLSTATE 23505); evidence: redacted psql transcript | Test output; operator-recorded constraint and identity output | FR-01, FR-09; OQ-55a |
 | AC-10 | An admin without the permission is denied the Visitors view; a permitted admin sees only the OQ-50 fields and never a token hash; a business user receives a denial on direct URL | Automated (PHP 8.3, SQLite in-memory): Filament and feature tests | Test output; rendered field list | FR-10; OQ-50 |
 | AC-11 | The Admin Visitors list offers the listed filters and shows the three stats computed from scoped aggregates; no token value, token hash or personal content renders | Automated (PHP 8.3, SQLite in-memory): Filament tests of filters and stats with seeded visitors; render assertions with sentinel values | Test output | FR-11 |
-| AC-12 | Each application-owned identity column this issue creates (`visitors.id`) uses exactly the identity generation recorded in the approved OQ-55h decision record (approved pending Batch 6 canonical integration); package-owned tables are not inspected or changed | Migration review: each listed migration declares the identity method the OQ-55h decision record names (SQLite in-memory runs cannot establish PostgreSQL identity behaviour). Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the migrations on an empty verification database and query `information_schema.columns` (`is_identity`, `identity_generation`) and `pg_attribute.attidentity` for the `id` column of `visitors`; expected: every listed column is an identity column with the generation the OQ-55h decision record names, and none is a plain sequence default; evidence: redacted query output citing the decision record | Review record; operator-recorded identity query output with the OQ-55h decision reference | FR-01; OQ-55h |
+| AC-12 | Each application-owned identity column this issue creates (`visitors.id`) uses exactly the identity generation recorded in the approved OQ-55h decision record; package-owned tables are not inspected or changed | Migration review: each listed migration declares the identity method the OQ-55h decision record names (SQLite in-memory runs cannot establish PostgreSQL identity behaviour). Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the migrations on an empty verification database and query `information_schema.columns` (`is_identity`, `identity_generation`) and `pg_attribute.attidentity` for the `id` column of `visitors`; expected: every listed column is an identity column with the generation the OQ-55h decision record names, and none is a plain sequence default; evidence: redacted query output citing the decision record | Review record; operator-recorded identity query output with the OQ-55h decision reference | FR-01; OQ-55h |
 
 A retired criterion stays listed and is marked **Retired**; its identifier is never reused.
 
@@ -220,7 +220,7 @@ Not applicable — not an evaluation.
 | OQ-50 | B | Ready: each listed issue's admin traveler surface | No support field shown before the decision |
 | OQ-44b-PRV | B | Ready: S4-T01 (first affected) | Only this issue's guest-expiry fields; no other Privacy field |
 | OQ-55a | B | Before **any** affected table-owning issue becomes Ready. S1-T19 does not depend on S1-T01, so S1-T01 is not assumed to come first | No ULID representation chosen before the decision |
-| OQ-55h (approved by D43, pending Batch 6 register integration; not yet a canonical graph blocker) | B (pending) | Before the first affected schema-owning issue becomes Ready — the first of S1-T01, S1-T17, S1-T18 and S1-T19 to become Ready; this issue consumes that earlier answer | This issue owns application bigint identity columns (`visitors.id`); it applies the approved identity-generation answer and does not choose `GENERATED ALWAYS` or `GENERATED BY DEFAULT` itself; package-owned tables are not affected. Production identity behaviour is verified manually on PostgreSQL by the identity AC |
+| [OQ-55h](../../decisions/open-questions-and-risks.md#38-physical-database-representations) | B | Before the first affected schema-owning issue becomes Ready — in practice one of the Stage 1 schema owners (S1-T01, S1-T17, S1-T18, S1-T19); this issue is a direct owner in the register and consumes that earlier answer | This issue owns application bigint identity columns (`visitors.id`); it applies the approved identity-generation answer and does not choose `GENERATED ALWAYS` or `GENERATED BY DEFAULT` itself; package-owned tables are not affected. Production identity behaviour is verified manually on PostgreSQL by the identity AC |
 | RISK-05 | — | — | Owner isolation proved per service; forged-identifier tests are part of acceptance |
 
 Remaining assumptions: None. An unresolved direct Class B decision component that the register assigns to this issue blocks its readiness until its resolution point; Class C questions block acceptance only. This specification settles no decision.
@@ -265,7 +265,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [travelers-trips-and-sharing.md §4.2–§4.4](../../architecture/travelers-trips-and-sharing.md#42-visitor-identity); [data-model.md — visitors](../../architecture/data-model.md#visitors) |
 | Stage plan | [stage-4-travel-and-privacy.md](../../plans/stage-4-travel-and-privacy.md) |
-| Related issues | S1-T05 (Account `OwnerContext`), S4-T02…S4-T10 (owner-scoped consumers), S4-T09 (claims), S4-T12 (purge), S5-T01 (`widget_id`), S6-T14 (PWA) |
+| Related issues | [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md) (Account `OwnerContext`), [S4-T02](S4-T02-trips-days-and-items.md)…[S4-T10](S4-T10-privacy-requests-and-export.md) (owner-scoped consumers), [S4-T09](S4-T09-guest-data-claim.md) (claims), [S4-T12](S4-T12-retention-policy-and-purge-jobs.md) (purge), [S5-T01](../stage-5/S5-T01-widgets-and-widget-associations.md) (`widget_id`), [S6-T14](../stage-6/S6-T14-pwa-shell-and-trip-list.md) (PWA) |
 | Related specifications | [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None pre-authorized |

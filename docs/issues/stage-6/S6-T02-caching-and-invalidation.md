@@ -25,22 +25,22 @@
 - **Relevant existing architecture:** [infrastructure-and-integrations.md §8](../../architecture/infrastructure-and-integrations.md#8-caching); [ai-search-and-mcp.md §8](../../architecture/ai-search-and-mcp.md#8-retrieval-and-provider-switching).
 - **Source authority:** [SPEC][spec] L295 (caching rules), L258 (no personal data in shared caches), L184 (suspension immediate), L228 (share pages).
 - **Behaviour that must be preserved:** no personal data in shared caches; no caching of authenticated, consent, share, mutation or panel routes; eligibility immediacy; the offline PWA cache is a separate exception (S6-T15).
-- **Applicable approved decisions:** P-D12, D49.
+- **Applicable approved decisions:** P-D12, P-D49.
 
 ## Dependencies and readiness
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S0-T04, S1-T19, S3-T07, S4-T04 |
+| Explicit prerequisites | [S0-T04](../stage-0/S0-T04-redis-separation-and-queue-topology.md), [S1-T19](../stage-1/S1-T19-transactional-outbox.md), [S3-T07](../stage-3/S3-T07-published-catalog-eligibility.md), [S4-T04](../stage-4/S4-T04-trip-sharing.md) |
 | Own stage entry | STAGE-6-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S6-T16 |
+| Directly blocked issues | [S6-T16](S6-T16-deployment-and-recovery-rehearsal.md) |
 | Direct Class B decisions | OQ-25b, OQ-43 |
 | Resolution points | OQ-25b: "Before the affected eligibility or caching contract is implemented: Ready: S3-T07 (first affected); S7 issues verify"; OQ-43: "Lifecycle: Ready: S1-T19. Each mapping: Ready of its producer or consumer" |
 | Acceptance-only Class C verification | OQ-25 (Class C): "Verified before S6-T02 acceptance; does not block Ready" |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | None owned |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | [S0-T04](../stage-0/S0-T04-redis-separation-and-queue-topology.md), [S1-T19](../stage-1/S1-T19-transactional-outbox.md), [S3-T07](../stage-3/S3-T07-published-catalog-eligibility.md), [S4-T04](../stage-4/S4-T04-trip-sharing.md) accepted and integrated in the authorized base; to be confirmed at intake, never assumed |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -165,7 +165,7 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | AC-06 | After suspension commits, the next public request does not show the business or its content, even with invalidation jobs pending | Automated (PHP 8.3, SQLite in-memory): feature test with paused consumers. Manual (Redis), operator, isolated verification environment after cherry-pick: with a warm Redis cache and the invalidation consumers paused, suspend a business and request its public pages; expected: no page or record of the business is served after the suspension commits; evidence: response log and cache-key listing | Test output; operator-recorded response | FR-06 |
 | AC-07 | Changing a role takes effect on the next request | Automated (PHP 8.3, SQLite in-memory): feature test. Manual (Redis), operator, isolated verification environment after cherry-pick: with the permission cache warm in Redis, change a role and repeat the authorization check at once; expected: the next check reflects the change; evidence: response log and cache-key listing | Test output; operator-recorded result | FR-07 |
 | AC-08 | Delivering an event twice invalidates once without error | Automated (PHP 8.3, SQLite in-memory): consumer test | Test output | FR-08 |
-| AC-09 | The OQ-25 verification record shows package compatibility and invalidation behaviour | Manual (Redis), operator, isolated verification environment after cherry-pick: run the OQ-25 compatibility checks with the Redis cache store; expected: the model-cache package behaves and invalidates as the verification record requires; evidence: verification record Automated (PHP 8.3, SQLite in-memory): package behaviour tests | Verification record | FR-09 |
+| AC-09 | The OQ-25 verification record shows package compatibility and invalidation behaviour | Manual (Redis), operator, isolated verification environment after cherry-pick: run the OQ-25 compatibility checks with the Redis cache store; expected: the model-cache package behaves and invalidates as the verification record requires; evidence: verification record. Automated (PHP 8.3, SQLite in-memory): package behaviour tests | Verification record | FR-09 |
 
 A retired criterion stays listed and is marked **Retired**; its identifier is never reused.
 
@@ -244,7 +244,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [infrastructure-and-integrations.md §8](../../architecture/infrastructure-and-integrations.md#8-caching) |
 | Stage plan | [stage-6-operations-and-pwa.md](../../plans/stage-6-operations-and-pwa.md) |
-| Related issues | S1-T19, S3-T07, S3-T09, S4-T04, S5-T06, S6-T15, S7-T01, S7-T02 |
+| Related issues | [S1-T19](../stage-1/S1-T19-transactional-outbox.md), [S3-T07](../stage-3/S3-T07-published-catalog-eligibility.md), [S3-T09](../stage-3/S3-T09-storage-staging-promotion-and-cdn-purge.md), [S4-T04](../stage-4/S4-T04-trip-sharing.md), [S5-T06](../stage-5/S5-T06-hybrid-retrieval-and-provider-switching.md), [S6-T15](S6-T15-offline-trip-caching-and-purge.md), [S7-T01](../stage-7/S7-T01-authorization-isolation-verification.md), [S7-T02](../stage-7/S7-T02-privacy-and-data-exposure-verification.md) |
 | Related specifications | [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None pre-authorized |

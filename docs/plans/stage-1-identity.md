@@ -1,6 +1,8 @@
 # Stage 1 — Identity and Authorization
 
-> **Status: approved stage plan.** Nothing in this stage is implemented or verified. Individual specifications are planned; their paths are plain text until they exist.
+> **Status: approved stage plan.** Nothing in this stage is implemented or verified. Every issue links its written specification; no issue is Ready.
+
+Navigation: ← [Stage 0 — Foundation](stage-0-foundation.md) · [Roadmap](README.md) · [Issue index](../issues/README.md) · [Documentation index](../README.md) · [Stage 2 — Catalog and Taxonomy](stage-2-catalog.md) →
 
 ## 1. Identity and objective
 
@@ -27,25 +29,25 @@ Generated from the [canonical graph](README.md#8-canonical-issue-graph) and the 
 <!-- inventory:start -->
 | ID | Title | Class | Type | Risk | Canonical path | Prerequisites | Readiness blockers | Not readiness blockers | Repository issue |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| S1-T01 | User identity | M | feature | High-risk | `docs/issues/stage-1/S1-T01-user-identity.md` | S0-T03, S0-T06 | OQ-53, OQ-55a | — | Unassigned |
-| S1-T02 | Roles permissions and Shield | M | feature | High-risk | `docs/issues/stage-1/S1-T02-roles-permissions-and-shield.md` | S1-T01, S0-T04, S0-T05 | — | — | Unassigned |
-| S1-T03 | Super admin authority | M | feature | High-risk | `docs/issues/stage-1/S1-T03-super-admin-authority.md` | S1-T01, S1-T02, S1-T14 | OQ-45 | — | Unassigned |
-| S1-T04 | Panel providers and admission | M | feature | High-risk | `docs/issues/stage-1/S1-T04-panel-providers-and-admission.md` | S1-T01, S1-T02, S1-T17, S0-T05 | — | — | Unassigned |
-| S1-T05 | Base resources and shared builders | M | feature | High-risk | `docs/issues/stage-1/S1-T05-base-resources-and-shared-builders.md` | S1-T04, S1-T02, S1-T17 | — | — | Unassigned |
-| S1-T06 | Core authentication and abuse protection | M | feature | High-risk | `docs/issues/stage-1/S1-T06-core-authentication-and-abuse-protection.md` | S1-T04, S1-T01, S1-T02, S0-T04, S1-T19 | OQ-38, OQ-53, OQ-36, OQ-46, OQ-42 | OQ-32 (C, acceptance only) | Unassigned |
-| S1-T07 | Google sign in | M | feature | High-risk | `docs/issues/stage-1/S1-T07-google-sign-in.md` | S1-T06 | OQ-38, OQ-07 | — | Unassigned |
-| S1-T08 | Passkeys | M | feature | High-risk | `docs/issues/stage-1/S1-T08-passkeys.md` | S1-T06 | OQ-38 | — | Unassigned |
-| S1-T09 | Magic link sign in | M | feature | High-risk | `docs/issues/stage-1/S1-T09-magic-link-sign-in.md` | S1-T06, S1-T19 | OQ-05b, OQ-38, OQ-42 | — | Unassigned |
-| S1-T10 | Authentication event log | M | feature | High-risk | `docs/issues/stage-1/S1-T10-authentication-event-log.md` | S1-T06, S1-T07, S1-T08, S1-T09 | OQ-05c, OQ-20a (own log retention only) | — | Unassigned |
-| S1-T11 | Business registration and pending admission | M | feature | High-risk | `docs/issues/stage-1/S1-T11-business-registration-and-pending-admission.md` | S1-T02, S1-T04, S1-T05, S1-T06, S1-T12, S1-T17, S1-T18, S1-T15 | OQ-45, OQ-39, OQ-40, OQ-47, OQ-37, OQ-44b-LOC (own fields only) | — | Unassigned |
-| S1-T12 | Locale resolution | M | feature | Standard | `docs/issues/stage-1/S1-T12-locale-resolution.md` | S1-T01, S1-T15, S1-T04 | OQ-44b-LOC | — | Unassigned |
-| S1-T13 | Admin user and role management | M | feature | High-risk | `docs/issues/stage-1/S1-T13-admin-user-and-role-management.md` | S1-T02, S1-T03, S1-T05, S1-T06, S1-T14 | OQ-36, OQ-45, OQ-46, OQ-50 | — | Unassigned |
-| S1-T14 | Activity logging foundation | M | feature | High-risk | `docs/issues/stage-1/S1-T14-activity-logging-foundation.md` | S1-T01, S0-T06 | OQ-45, OQ-51, OQ-20a (own log retention only) | — | Unassigned |
-| S1-T15 | Persistent settings foundation | M | feature | Standard | `docs/issues/stage-1/S1-T15-persistent-settings-foundation.md` | S0-T03, S0-T06 | — | — | Unassigned |
-| S1-T16 | Domain value types and model conventions | M | feature | Standard | `docs/issues/stage-1/S1-T16-domain-value-types-and-model-conventions.md` | S0-T03, S0-T06 | OQ-06 | — | Unassigned |
-| S1-T17 | Business and category foundation | M | feature | High-risk | `docs/issues/stage-1/S1-T17-business-and-category-foundation.md` | S1-T01, S1-T02, S1-T16 | OQ-08, OQ-11j, OQ-39, OQ-55a, OQ-55c, OQ-55d | — | Unassigned |
-| S1-T18 | Approval request schema and signup contract | M | feature | High-risk | `docs/issues/stage-1/S1-T18-approval-request-schema-and-signup-contract.md` | S1-T17, S1-T16 | OQ-37, OQ-52, OQ-55a | — | Unassigned |
-| S1-T19 | Transactional outbox | M | feature | High-risk | `docs/issues/stage-1/S1-T19-transactional-outbox.md` | S0-T03, S0-T04, S0-T06 | OQ-43, OQ-11h, OQ-55a, OQ-55c | — | Unassigned |
+| S1-T01 | User identity | M | feature | High-risk | [`docs/issues/stage-1/S1-T01-user-identity.md`](../issues/stage-1/S1-T01-user-identity.md) | S0-T03, S0-T06 | OQ-53, OQ-55a, OQ-55h | — | Unassigned |
+| S1-T02 | Roles permissions and Shield | M | feature | High-risk | [`docs/issues/stage-1/S1-T02-roles-permissions-and-shield.md`](../issues/stage-1/S1-T02-roles-permissions-and-shield.md) | S1-T01, S0-T04, S0-T05 | — | — | Unassigned |
+| S1-T03 | Super admin authority | M | feature | High-risk | [`docs/issues/stage-1/S1-T03-super-admin-authority.md`](../issues/stage-1/S1-T03-super-admin-authority.md) | S1-T01, S1-T02, S1-T14 | OQ-45 | — | Unassigned |
+| S1-T04 | Panel providers and admission | M | feature | High-risk | [`docs/issues/stage-1/S1-T04-panel-providers-and-admission.md`](../issues/stage-1/S1-T04-panel-providers-and-admission.md) | S1-T01, S1-T02, S1-T17, S0-T05 | — | — | Unassigned |
+| S1-T05 | Base resources and shared builders | M | feature | High-risk | [`docs/issues/stage-1/S1-T05-base-resources-and-shared-builders.md`](../issues/stage-1/S1-T05-base-resources-and-shared-builders.md) | S1-T04, S1-T02, S1-T17 | — | — | Unassigned |
+| S1-T06 | Core authentication and abuse protection | M | feature | High-risk | [`docs/issues/stage-1/S1-T06-core-authentication-and-abuse-protection.md`](../issues/stage-1/S1-T06-core-authentication-and-abuse-protection.md) | S1-T04, S1-T01, S1-T02, S0-T04, S1-T19 | OQ-38, OQ-53, OQ-36, OQ-46, OQ-42 | OQ-32 (C, acceptance only) | Unassigned |
+| S1-T07 | Google sign in | M | feature | High-risk | [`docs/issues/stage-1/S1-T07-google-sign-in.md`](../issues/stage-1/S1-T07-google-sign-in.md) | S1-T06 | OQ-38, OQ-07 | — | Unassigned |
+| S1-T08 | Passkeys | M | feature | High-risk | [`docs/issues/stage-1/S1-T08-passkeys.md`](../issues/stage-1/S1-T08-passkeys.md) | S1-T06 | OQ-38 | — | Unassigned |
+| S1-T09 | Magic link sign in | M | feature | High-risk | [`docs/issues/stage-1/S1-T09-magic-link-sign-in.md`](../issues/stage-1/S1-T09-magic-link-sign-in.md) | S1-T06, S1-T19 | OQ-05b, OQ-38, OQ-42 | — | Unassigned |
+| S1-T10 | Authentication event log | M | feature | High-risk | [`docs/issues/stage-1/S1-T10-authentication-event-log.md`](../issues/stage-1/S1-T10-authentication-event-log.md) | S1-T06, S1-T07, S1-T08, S1-T09 | OQ-05c, OQ-20a (own log retention only) | — | Unassigned |
+| S1-T11 | Business registration and pending admission | M | feature | High-risk | [`docs/issues/stage-1/S1-T11-business-registration-and-pending-admission.md`](../issues/stage-1/S1-T11-business-registration-and-pending-admission.md) | S1-T02, S1-T04, S1-T05, S1-T06, S1-T12, S1-T17, S1-T18, S1-T15 | OQ-45, OQ-39, OQ-40, OQ-47, OQ-37, OQ-44b-LOC (own fields only) | — | Unassigned |
+| S1-T12 | Locale resolution | M | feature | Standard | [`docs/issues/stage-1/S1-T12-locale-resolution.md`](../issues/stage-1/S1-T12-locale-resolution.md) | S1-T01, S1-T15, S1-T04 | OQ-44b-LOC | — | Unassigned |
+| S1-T13 | Admin user and role management | M | feature | High-risk | [`docs/issues/stage-1/S1-T13-admin-user-and-role-management.md`](../issues/stage-1/S1-T13-admin-user-and-role-management.md) | S1-T02, S1-T03, S1-T05, S1-T06, S1-T14 | OQ-36, OQ-45, OQ-46, OQ-50 | — | Unassigned |
+| S1-T14 | Activity logging foundation | M | feature | High-risk | [`docs/issues/stage-1/S1-T14-activity-logging-foundation.md`](../issues/stage-1/S1-T14-activity-logging-foundation.md) | S1-T01, S0-T06 | OQ-45, OQ-51, OQ-20a (own log retention only) | — | Unassigned |
+| S1-T15 | Persistent settings foundation | M | feature | Standard | [`docs/issues/stage-1/S1-T15-persistent-settings-foundation.md`](../issues/stage-1/S1-T15-persistent-settings-foundation.md) | S0-T03, S0-T06 | — | — | Unassigned |
+| S1-T16 | Domain value types and model conventions | M | feature | Standard | [`docs/issues/stage-1/S1-T16-domain-value-types-and-model-conventions.md`](../issues/stage-1/S1-T16-domain-value-types-and-model-conventions.md) | S0-T03, S0-T06 | OQ-06 | — | Unassigned |
+| S1-T17 | Business and category foundation | M | feature | High-risk | [`docs/issues/stage-1/S1-T17-business-and-category-foundation.md`](../issues/stage-1/S1-T17-business-and-category-foundation.md) | S1-T01, S1-T02, S1-T16 | OQ-08, OQ-11j, OQ-39, OQ-55a, OQ-55c, OQ-55d, OQ-55h | — | Unassigned |
+| S1-T18 | Approval request schema and signup contract | M | feature | High-risk | [`docs/issues/stage-1/S1-T18-approval-request-schema-and-signup-contract.md`](../issues/stage-1/S1-T18-approval-request-schema-and-signup-contract.md) | S1-T17, S1-T16 | OQ-37, OQ-52, OQ-55a, OQ-55h | — | Unassigned |
+| S1-T19 | Transactional outbox | M | feature | High-risk | [`docs/issues/stage-1/S1-T19-transactional-outbox.md`](../issues/stage-1/S1-T19-transactional-outbox.md) | S0-T03, S0-T04, S0-T06 | OQ-43, OQ-11h, OQ-55a, OQ-55c, OQ-55h | — | Unassigned |
 <!-- inventory:end -->
 
 ## 6. Responsibilities
@@ -103,7 +105,7 @@ Optional edge **S1-T11 → S1-T14** applies only if OQ-45 establishes that regis
 
 | Category | Requirement |
 | --- | --- |
-| Environments | Automated: PHP 8.3, SQLite in-memory, in-process drivers (TPL C7, D49). Manual: operator PostgreSQL and Redis checks after cherry-picking |
+| Environments | Automated: PHP 8.3, SQLite in-memory, in-process drivers (TPL C7, P-D49). Manual: operator PostgreSQL and Redis checks after cherry-picking |
 | Deferred verification | VER-05 and VER-17 (S1-T02), VER-14 (S1-T15), VER-15 (S1-T10, S1-T14), VER-16 (S1-T06), VER-02 for package migrations |
 | Acceptance-only | OQ-32 (S1-T06, Class C) |
 

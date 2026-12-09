@@ -25,22 +25,22 @@
 - **Relevant existing architecture:** [travelers-trips-and-sharing.md §4.8](../../architecture/travelers-trips-and-sharing.md#48-conversations-storage-only); [data-model.md — conversations](../../architecture/data-model.md#conversations), [conversation_messages](../../architecture/data-model.md#conversation_messages); [privacy-and-security.md §10](../../architecture/privacy-and-security.md#10-security-controls) (OQ-57).
 - **Source authority:** [SPEC][spec] L232 (conversations, same-owner trip, provenance), L234 (messages, encryption, safe metadata, SDK history), L249 (retention), L23, L301 (no chat UI), L258, L397.
 - **Behaviour that must be preserved:** no chat UI; `RemembersConversations` is not used; provenance columns kept as defined; selection of provider and model stays environment-only; no sensitive classification derived from chats without consent.
-- **Applicable approved decisions:** A-05, A-07, D49.
+- **Applicable approved decisions:** A-05, A-07, P-D49.
 
 ## Dependencies and readiness
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S1-T05, S4-T01, S4-T02, S1-T15 |
+| Explicit prerequisites | [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md), [S4-T01](S4-T01-visitor-identity-and-owner-context.md), [S4-T02](S4-T02-trips-days-and-items.md), [S1-T15](../stage-1/S1-T15-persistent-settings-foundation.md) |
 | Own stage entry | STAGE-4-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S4-T09, S4-T10, S4-T12, S5-T01 |
-| Direct Class B decisions | OQ-50, OQ-54, OQ-57, OQ-44b-PRV, OQ-55a, OQ-55c |
-| Resolution points | OQ-50: "Ready: each listed issue's admin traveler surface"; OQ-54: "Ready: S4-T02 (first affected schema owner)"; OQ-57: "Ready: S4-T05 (first affected). Release verification (S7-T02, S7-T04) consumes the approved decision; it does not reopen it"; OQ-44b-PRV: "Ready: S4-T01 (first affected)"; OQ-55a: "Before **any** affected table-owning issue becomes Ready. S1-T19 does not depend on S1-T01, so S1-T01 is not assumed to come first"; OQ-55c: "Ready: each field's table owner" |
+| Directly blocked issues | [S4-T09](S4-T09-guest-data-claim.md), [S4-T10](S4-T10-privacy-requests-and-export.md), [S4-T12](S4-T12-retention-policy-and-purge-jobs.md), [S5-T01](../stage-5/S5-T01-widgets-and-widget-associations.md) |
+| Direct Class B decisions | OQ-50, OQ-54, OQ-57, OQ-44b-PRV, OQ-55a, OQ-55c, OQ-55h |
+| Resolution points | OQ-50: "Ready: each listed issue's admin traveler surface"; OQ-54: "Ready: S4-T02 (first affected schema owner)"; OQ-57: "Ready: S4-T05 (first affected). Release verification (S7-T02, S7-T04) consumes the approved decision; it does not reopen it"; OQ-44b-PRV: "Ready: S4-T01 (first affected)"; OQ-55a: "Before **any** affected table-owning issue becomes Ready. S1-T19 does not depend on S1-T01, so S1-T01 is not assumed to come first"; OQ-55c: "Ready: each field's table owner". OQ-55h: "Before the first affected schema-owning issue becomes Ready" (consumed here from the earlier Stage 1 decision) |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-07 (Laravel AI SDK APIs, where the history contract touches the SDK) |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md), [S4-T01](S4-T01-visitor-identity-and-owner-context.md), [S4-T02](S4-T02-trips-days-and-items.md), [S1-T15](../stage-1/S1-T15-persistent-settings-foundation.md) accepted and integrated in the authorized base; to be confirmed at intake, never assumed |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -95,6 +95,7 @@ A documented dependency is not a satisfied dependency.
 | FR-11 | Admins see only the OQ-50 metadata; message bodies are never shown to admins; businesses have no access | [SPEC][spec] L90, L121; OQ-50 |
 | FR-12 | `locale` follows OQ-54; `public_id` follows OQ-55a; approved retention fields follow OQ-44b-PRV | OQ-54, OQ-55a, OQ-44b-PRV |
 | FR-13 | The Account Conversations resource offers the source filters linked trip, retention and locale, the stats total, kept and expiring and the owner's own messages; the Admin view offers the same filters and stats over metadata only | [SPEC][spec] L332; [FIL §9.3](../../architecture/filament-panels-and-resources.md#93-account-panel); [FIL §9.1](../../architecture/filament-panels-and-resources.md#91-admin-panel); OQ-50 |
+| FR-14 | The Account Trips resource gains the own-conversations relation, listing only the current owner's conversations linked to the trip, with message access per this issue's owner rules | [SPEC][spec] L232, L330; [FIL §9.3](../../architecture/filament-panels-and-resources.md#93-account-panel) |
 
 After approval, identifiers are never renumbered or reused; a retired requirement stays listed and is marked **Retired** with its reason and gate reference.
 
@@ -102,7 +103,7 @@ After approval, identifiers are never renumbered or reused; a retired requiremen
 
 ### Database and migrations
 
-- Application-owned migrations per the dictionary; each `id` per OQ-55h (pending Batch 6 integration); `conversation_messages.conversation_id` CASCADE; unique (conversation_id, sequence_no); indexes (user_id, updated_at), (visitor_id, updated_at), (retain_until).
+- Application-owned migrations per the dictionary; each `id` per OQ-55h; `conversation_messages.conversation_id` CASCADE; unique (conversation_id, sequence_no); indexes (user_id, updated_at), (visitor_id, updated_at), (retain_until).
 
 ### Models and casts
 
@@ -184,7 +185,8 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | AC-11 | A permitted admin sees only OQ-50 metadata and never message bodies; a business user is denied | Automated (PHP 8.3, SQLite in-memory): Filament tests | Rendered field list | FR-11 |
 | AC-12 | Locale validation follows OQ-54; duplicate `public_id` fails; the Privacy class gains only approved retention fields | Automated (PHP 8.3, SQLite in-memory): validation, constraint and settings tests. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: inside a rolled-back transaction, insert a duplicate `public_id`; expected: it fails with a unique violation (SQLSTATE 23505); evidence: redacted psql transcript | Test output; operator-recorded definition | FR-12 |
 | AC-13 | An owner's list filters by each listed field and its stats count only the owner's conversations; the Admin view shows the filters and stats but never a message body | Automated (PHP 8.3, SQLite in-memory): Filament tests for both panels; render assertions with a sentinel message body | Test output | FR-13 |
-| AC-14 | Each application-owned identity column this issue creates (`conversations.id`, `conversation_messages.id`) uses exactly the identity generation recorded in the approved OQ-55h decision record (approved pending Batch 6 canonical integration); package-owned tables are not inspected or changed | Migration review: each listed migration declares the identity method the OQ-55h decision record names (SQLite in-memory runs cannot establish PostgreSQL identity behaviour). Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the migrations on an empty verification database and query `information_schema.columns` (`is_identity`, `identity_generation`) and `pg_attribute.attidentity` for the `id` column of `conversations`, `conversation_messages`; expected: every listed column is an identity column with the generation the OQ-55h decision record names, and none is a plain sequence default; evidence: redacted query output citing the decision record | Review record; operator-recorded identity query output with the OQ-55h decision reference | FR-01; OQ-55h |
+| AC-14 | Each application-owned identity column this issue creates (`conversations.id`, `conversation_messages.id`) uses exactly the identity generation recorded in the approved OQ-55h decision record; package-owned tables are not inspected or changed | Migration review: each listed migration declares the identity method the OQ-55h decision record names (SQLite in-memory runs cannot establish PostgreSQL identity behaviour). Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the migrations on an empty verification database and query `information_schema.columns` (`is_identity`, `identity_generation`) and `pg_attribute.attidentity` for the `id` column of `conversations`, `conversation_messages`; expected: every listed column is an identity column with the generation the OQ-55h decision record names, and none is a plain sequence default; evidence: redacted query output citing the decision record | Review record; operator-recorded identity query output with the OQ-55h decision reference | FR-01; OQ-55h |
+| AC-15 | For owner A the relation on A's trip lists only A's conversations linked to that trip; a conversation of owner B is never listed, even with a forged trip reference | Automated (PHP 8.3, SQLite in-memory): Filament tests with linked conversations of two owners | Test output | FR-14 |
 
 A retired criterion stays listed and is marked **Retired**; its identifier is never reused.
 
@@ -226,7 +228,7 @@ Not applicable — not an evaluation.
 | OQ-44b-PRV | B | Ready: S4-T01 (first affected) | Only retention fields |
 | OQ-55a | B | Before **any** affected table-owning issue becomes Ready. S1-T19 does not depend on S1-T01, so S1-T01 is not assumed to come first | No ULID type chosen |
 | OQ-55c | B | Ready: each field's table owner | No width chosen |
-| OQ-55h (approved by D43, pending Batch 6 register integration; not yet a canonical graph blocker) | B (pending) | Before the first affected schema-owning issue becomes Ready — the first of S1-T01, S1-T17, S1-T18 and S1-T19 to become Ready; this issue consumes that earlier answer | This issue owns application bigint identity columns (`conversations`, `conversation_messages`); it applies the approved identity-generation answer and does not choose `GENERATED ALWAYS` or `GENERATED BY DEFAULT` itself; package-owned tables are not affected. Production identity behaviour is verified manually on PostgreSQL by the identity AC |
+| [OQ-55h](../../decisions/open-questions-and-risks.md#38-physical-database-representations) | B | Before the first affected schema-owning issue becomes Ready — in practice one of the Stage 1 schema owners (S1-T01, S1-T17, S1-T18, S1-T19); this issue is a direct owner in the register and consumes that earlier answer | This issue owns application bigint identity columns (`conversations`, `conversation_messages`); it applies the approved identity-generation answer and does not choose `GENERATED ALWAYS` or `GENERATED BY DEFAULT` itself; package-owned tables are not affected. Production identity behaviour is verified manually on PostgreSQL by the identity AC |
 
 Remaining assumptions: None. An unresolved direct Class B decision component that the register assigns to this issue blocks its readiness until its resolution point; Class C questions block acceptance only. This specification settles no decision.
 
@@ -265,6 +267,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | AC-12 | Method stated in AC-12 | Not run | — | — | Not yet implemented | Not applicable |
 | AC-13 | Method stated in AC-13 | Not run | — | — | Not yet implemented | Not applicable |
 | AC-14 | Method stated in AC-14 | Not run | — | — | Not yet implemented | Not applicable |
+| AC-15 | Method stated in AC-15 | Not run | — | — | Not yet implemented | Not applicable |
 
 ## Related work
 
@@ -272,7 +275,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [travelers-trips-and-sharing.md §4.8](../../architecture/travelers-trips-and-sharing.md#48-conversations-storage-only) |
 | Stage plan | [stage-4-travel-and-privacy.md](../../plans/stage-4-travel-and-privacy.md) |
-| Related issues | S4-T01, S4-T02, S4-T09, S4-T10, S4-T11, S4-T12, S5-T01, S5-T02 |
+| Related issues | [S4-T01](S4-T01-visitor-identity-and-owner-context.md), [S4-T02](S4-T02-trips-days-and-items.md), [S4-T09](S4-T09-guest-data-claim.md), [S4-T10](S4-T10-privacy-requests-and-export.md), [S4-T11](S4-T11-account-deletion-and-erasure.md), [S4-T12](S4-T12-retention-policy-and-purge-jobs.md), [S5-T01](../stage-5/S5-T01-widgets-and-widget-associations.md), [S5-T02](../stage-5/S5-T02-ai-provider-configuration.md) |
 | Related specifications | [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None pre-authorized |

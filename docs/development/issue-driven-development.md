@@ -149,6 +149,8 @@ Future issue behaviour is not invented here; each specification derives it from 
 
 ## 10. Related documents
 
+No specification cites this document directly. All specifications: [issue index](../issues/README.md); documentation map: [docs/README.md](../README.md).
+
 [repository-conventions.md](repository-conventions.md) · [testing-and-quality-gates.md](testing-and-quality-gates.md) · [open-questions-and-risks.md](../decisions/open-questions-and-risks.md) · [decision-traceability.md](../decisions/decision-traceability.md) · [overview.md](../architecture/overview.md#111-high-level-stage-sequence)
 
 [spec]: <../BajaTravel — Phase 1 Architecture Specification.2.md>

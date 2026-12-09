@@ -1,6 +1,8 @@
 # Stage 2 — Catalog and Taxonomy
 
-> **Status: approved stage plan.** Nothing in this stage is implemented or verified. Individual specifications are planned; their paths are plain text until they exist.
+> **Status: approved stage plan.** Nothing in this stage is implemented or verified. Every issue links its written specification; no issue is Ready.
+
+Navigation: ← [Stage 1 — Identity and Authorization](stage-1-identity.md) · [Roadmap](README.md) · [Issue index](../issues/README.md) · [Documentation index](../README.md) · [Stage 3 — Moderation and Media](stage-3-moderation-and-media.md) →
 
 ## 1. Identity and objective
 
@@ -25,17 +27,17 @@ Excluded: any submission or publication path; public eligibility; re-creation of
 <!-- inventory:start -->
 | ID | Title | Class | Type | Risk | Canonical path | Prerequisites | Readiness blockers | Not readiness blockers | Repository issue |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| S2-T01 | Money schedules and geospatial queries | M | feature | Standard | `docs/issues/stage-2/S2-T01-money-schedules-and-geospatial-queries.md` | S1-T16 | OQ-55b | — | Unassigned |
-| S2-T02 | Translatable markdown and map fields | M | feature | Standard | `docs/issues/stage-2/S2-T02-translatable-markdown-and-map-fields.md` | S1-T16, S1-T05, S0-T05 | — | — | Unassigned |
-| S2-T03 | Category taxonomies | M | feature | Standard | `docs/issues/stage-2/S2-T03-category-taxonomies.md` | S1-T17, S1-T05, S2-T02 | OQ-11j, OQ-40, OQ-55a, OQ-55c | — | Unassigned |
-| S2-T04 | Tag dictionary | M | feature | Standard | `docs/issues/stage-2/S2-T04-tag-dictionary.md` | S1-T05, S1-T16, S2-T02 | — | — | Unassigned |
-| S2-T05 | Accessibility feature catalog | M | feature | Standard | `docs/issues/stage-2/S2-T05-accessibility-feature-catalog.md` | S1-T05, S1-T17, S2-T02 | OQ-40, OQ-55a, OQ-55c | — | Unassigned |
-| S2-T06 | Catalog content foundation | M | feature | High-risk | `docs/issues/stage-2/S2-T06-catalog-content-foundation.md` | S1-T05, S1-T16, S1-T17, S2-T01, S2-T02 | OQ-11a, OQ-56, OQ-55a | — | Unassigned |
-| S2-T07 | Business profiles | M | feature | High-risk | `docs/issues/stage-2/S2-T07-business-profiles.md` | S1-T05, S1-T11, S1-T17, S2-T02, S2-T03, S2-T05 | OQ-08, OQ-47 | — | Unassigned |
-| S2-T08 | Places | M | feature | High-risk | `docs/issues/stage-2/S2-T08-places.md` | S2-T03, S2-T04, S2-T05, S2-T06, S2-T07 | OQ-11a, OQ-40, OQ-55a, OQ-55d | — | Unassigned |
-| S2-T09 | Experiences | M | feature | High-risk | `docs/issues/stage-2/S2-T09-experiences.md` | S2-T03, S2-T04, S2-T05, S2-T06, S2-T08 | OQ-11a, OQ-11b, OQ-40, OQ-55a, OQ-55b, OQ-55c, OQ-55d | — | Unassigned |
-| S2-T10 | Events and occurrences | M | feature | High-risk | `docs/issues/stage-2/S2-T10-events-and-occurrences.md` | S2-T01, S2-T03, S2-T04, S2-T05, S2-T06, S2-T08 | OQ-11a, OQ-12, OQ-40, OQ-55a, OQ-55b, OQ-55d | — | Unassigned |
-| S2-T11 | Offers | M | feature | High-risk | `docs/issues/stage-2/S2-T11-offers.md` | S2-T01, S2-T03, S2-T04, S2-T06, S2-T08, S2-T09, S2-T10 | OQ-11a, OQ-11c, OQ-40, OQ-55a, OQ-55b, OQ-55e | — | Unassigned |
+| S2-T01 | Money schedules and geospatial queries | M | feature | Standard | [`docs/issues/stage-2/S2-T01-money-schedules-and-geospatial-queries.md`](../issues/stage-2/S2-T01-money-schedules-and-geospatial-queries.md) | S1-T16 | OQ-55b | — | Unassigned |
+| S2-T02 | Translatable markdown and map fields | M | feature | Standard | [`docs/issues/stage-2/S2-T02-translatable-markdown-and-map-fields.md`](../issues/stage-2/S2-T02-translatable-markdown-and-map-fields.md) | S1-T16, S1-T05, S0-T05 | — | — | Unassigned |
+| S2-T03 | Category taxonomies | M | feature | Standard | [`docs/issues/stage-2/S2-T03-category-taxonomies.md`](../issues/stage-2/S2-T03-category-taxonomies.md) | S1-T17, S1-T05, S2-T02 | OQ-11j, OQ-40, OQ-55a, OQ-55c, OQ-55h | — | Unassigned |
+| S2-T04 | Tag dictionary | M | feature | Standard | [`docs/issues/stage-2/S2-T04-tag-dictionary.md`](../issues/stage-2/S2-T04-tag-dictionary.md) | S1-T05, S1-T16, S2-T02 | OQ-63 | — | Unassigned |
+| S2-T05 | Accessibility feature catalog | M | feature | Standard | [`docs/issues/stage-2/S2-T05-accessibility-feature-catalog.md`](../issues/stage-2/S2-T05-accessibility-feature-catalog.md) | S1-T05, S1-T17, S2-T02 | OQ-40, OQ-55a, OQ-55c, OQ-55h | — | Unassigned |
+| S2-T06 | Catalog content foundation | M | feature | High-risk | [`docs/issues/stage-2/S2-T06-catalog-content-foundation.md`](../issues/stage-2/S2-T06-catalog-content-foundation.md) | S1-T05, S1-T16, S1-T17, S2-T01, S2-T02 | OQ-11a, OQ-56, OQ-55a | — | Unassigned |
+| S2-T07 | Business profiles | M | feature | High-risk | [`docs/issues/stage-2/S2-T07-business-profiles.md`](../issues/stage-2/S2-T07-business-profiles.md) | S1-T05, S1-T11, S1-T17, S2-T02, S2-T03, S2-T05 | OQ-08, OQ-47 | — | Unassigned |
+| S2-T08 | Places | M | feature | High-risk | [`docs/issues/stage-2/S2-T08-places.md`](../issues/stage-2/S2-T08-places.md) | S2-T03, S2-T04, S2-T05, S2-T06, S2-T07 | OQ-11a, OQ-40, OQ-55a, OQ-55d, OQ-55h | — | Unassigned |
+| S2-T09 | Experiences | M | feature | High-risk | [`docs/issues/stage-2/S2-T09-experiences.md`](../issues/stage-2/S2-T09-experiences.md) | S2-T03, S2-T04, S2-T05, S2-T06, S2-T08 | OQ-11a, OQ-11b, OQ-40, OQ-55a, OQ-55b, OQ-55c, OQ-55d, OQ-55h | — | Unassigned |
+| S2-T10 | Events and occurrences | M | feature | High-risk | [`docs/issues/stage-2/S2-T10-events-and-occurrences.md`](../issues/stage-2/S2-T10-events-and-occurrences.md) | S2-T01, S2-T03, S2-T04, S2-T05, S2-T06, S2-T08 | OQ-11a, OQ-12, OQ-40, OQ-55a, OQ-55b, OQ-55d, OQ-55h | — | Unassigned |
+| S2-T11 | Offers | M | feature | High-risk | [`docs/issues/stage-2/S2-T11-offers.md`](../issues/stage-2/S2-T11-offers.md) | S2-T01, S2-T03, S2-T04, S2-T06, S2-T08, S2-T09, S2-T10 | OQ-11a, OQ-11c, OQ-40, OQ-55a, OQ-55b, OQ-55e, OQ-55h | — | Unassigned |
 <!-- inventory:end -->
 
 ## 6. Responsibilities
@@ -75,7 +77,7 @@ A linked Place must be eligible and same-owner or public ([SPEC][spec] L144). S2
 
 | Category | Requirement |
 | --- | --- |
-| Environments | Automated: PHP 8.3, SQLite in-memory, in-process drivers (D49). Manual: operator PostgreSQL checks (PostGIS, CHECK and partial-index constraints) and Redis checks after cherry-picking |
+| Environments | Automated: PHP 8.3, SQLite in-memory, in-process drivers (P-D49). Manual: operator PostgreSQL checks (PostGIS, CHECK and partial-index constraints) and Redis checks after cherry-picking |
 | Deferred verification | VER-18 (S2-T02), VER-02 (tags and other package migrations), VER-11 for UI-owning issues |
 | Source tests | Currency, timezones and DST, occurrences, PostGIS distances, translation fallback, safe Markdown (L402); Business A/B isolation (L397) |
 

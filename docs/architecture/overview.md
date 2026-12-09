@@ -53,9 +53,9 @@ Phase 2 may add these without changing identity, ownership, moderation or public
 | Rank | Source | Role |
 | --- | --- | --- |
 | 1 | [SPEC][spec] — *BajaTravel — Phase 1 Architecture Specification*, self-identified as **Version 1.2** (L5) | Approved application architecture |
-| 2 | Operator-approved PRE-003 decisions (P-D1…P-D28) and amendments A-01…A-08 | Clarify or amend SPEC where they say so |
+| 2 | Operator-approved PRE-003 decisions (P-D1…P-D55; P-D52 and P-D53 pending, see [decision-traceability.md](../decisions/decision-traceability.md#71-decision-log)) and amendments A-01…A-08 | Clarify or amend SPEC where they say so |
 | 3 | [SUM][sum] — *Travel Assistant — Admin Architecture Summary* | Supporting context, subordinate to SPEC |
-| 4 | [TPL][tpl] — `decision-gate-template.md`, the current Decision Gate guidelines (D49); the historical `decision-gate-template-filament5-boost.md` is preserved in Git history | Development workflow and agent process (PRE-001, updated by D49) |
+| 4 | [TPL][tpl] — `decision-gate-template.md`, the current Decision Gate guidelines (P-D49); the historical `decision-gate-template-filament5-boost.md` is preserved in Git history | Development workflow and agent process (PRE-001, updated by P-D49) |
 | 5 | Repository evidence | Actual implementation and installed-tooling status |
 
 Where SUM and SPEC differ, SPEC wins. Examples: SUM says chat transcripts are deleted after 90 days (SUM L39); SPEC keeps conversations linked to a trip or explicitly kept (SPEC §12 L249). SUM says the offline page caches "saved trips" (SUM L17); SPEC caches the current owner's minimal itinerary view whenever the owner has at least one trip (SPEC §15 L303).
@@ -83,7 +83,7 @@ Every architecture document uses these labels:
 | --- | --- | --- |
 | **AG n–m** | An original grouped architecture-decision range from [SPEC][spec] §19 (L407–421). Individual meanings inside a group are not inferred from list position. | AG 5–8 |
 | **AD n** | An individual original decision that SPEC names explicitly. SPEC v1.2 names D28, D29, D34, D40, D41, D43, D49 and D50 (Changes table, L11–18). Written `AD28` etc. to avoid collision with P-D. | AD49 |
-| **P-D n** | PRE-003 task decision D1…D28. | P-D15 |
+| **P-D n** | PRE-003 task decision (P-D1…P-D55; the operator log wrote D1…D55). | P-D15 |
 | **A-0n** | Final approved PRE-003 amendment A-01…A-08. | A-04 |
 | **PRE-001** | Workflow decisions reflected in the committed updated template. | — |
 | **S{n}-T{nn}** | Stable Phase 1 implementation issue planning ID; canonical specification path `docs/issues/stage-{n}/{id}-{slug}.md` (written in a later batch). | S1-T19 |
@@ -141,16 +141,16 @@ Filament is the management interface, not the owner of business logic. Future we
 
 | Layer | Expected | Source |
 | --- | --- | --- |
-| Runtime | PHP 8.3 (minimum supported version and only agent test version), Laravel 13.x, Filament 5.x, Livewire as resolved by Filament (expected 4.x), Tailwind CSS 4.x | SPEC L29 (PHP 8.4), superseded for the PHP version by operator decision D49; TPL settings |
+| Runtime | PHP 8.3 (minimum supported version and only agent test version), Laravel 13.x, Filament 5.x, Livewire as resolved by Filament (expected 4.x), Tailwind CSS 4.x | SPEC L29 (PHP 8.4), superseded for the PHP version by operator decision P-D49; TPL settings |
 | Persistence | PostgreSQL + PostGIS, pgvector, unaccent; Redis | SPEC L30 |
 | Permissions | Filament Shield, Spatie Permission, Laravel policies, explicit ownership scopes | SPEC L31 |
 | Data services | Eloquent; Spatie model states, translatable, tags, settings, media library, sluggable, opening hours | SPEC L32 |
 | AI | Laravel AI SDK; OpenAI or Gemini for live requests; both providers' embedding indexes maintained | SPEC L33 |
 | Storage | Local disk in development; native Bunny adapter in production; private staging and backups | SPEC L34 |
-| Quality | Pest, Larastan, Pint, strict Eloquent mode; automated agent tests on PHP 8.3 with SQLite in-memory and in-process drivers; PostgreSQL and Redis behaviour verified manually by the operator after cherry-picking | SPEC L35; SUM L47–48; D49 |
+| Quality | Pest, Larastan, Pint, strict Eloquent mode; automated agent tests on PHP 8.3 with SQLite in-memory and in-process drivers; PostgreSQL and Redis behaviour verified manually by the operator after cherry-picking | SPEC L35; SUM L47–48; P-D49 |
 | Dev tooling | Laravel Boost, Filament Blueprint (expected development tools) | TPL; P-D25 |
 
-**PostgreSQL is the only production database and Redis the production runtime service** (P-D5; TPL §7 Data services). The production schema uses PostgreSQL features directly. Under operator decision D49, agents test only on SQLite in-memory with in-process drivers and never connect to PostgreSQL or Redis; migrations driver-guard PostgreSQL-only DDL so they also run on SQLite, and the operator verifies PostgreSQL and Redis behaviour manually after cherry-picking ([testing-and-quality-gates.md §5](../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). SQLite is never a production, staging or development database. No version has been chosen: OQ-01 (PostgreSQL version and features), OQ-02 (Redis version and client).
+**PostgreSQL is the only production database and Redis the production runtime service** (P-D5; TPL §7 Data services). The production schema uses PostgreSQL features directly. Under operator decision P-D49, agents test only on SQLite in-memory with in-process drivers and never connect to PostgreSQL or Redis; migrations driver-guard PostgreSQL-only DDL so they also run on SQLite, and the operator verifies PostgreSQL and Redis behaviour manually after cherry-picking ([testing-and-quality-gates.md §5](../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). SQLite is never a production, staging or development database. No version has been chosen: OQ-01 (PostgreSQL version and features), OQ-02 (Redis version and client).
 
 ### 3.3 Planned application directory structure
 
@@ -257,7 +257,7 @@ No database-backed replacement for a source-required Redis service is introduced
 
 ### 4.8 Package-based implementation
 
-Capabilities are implemented with the packages listed in [SPEC][spec] §17 (L338–380), subject to the acceptance gates there (disposable-project resolution with PHP 8.3, `composer why-not`, `composer audit`, maintainer/licence/migration review, real PostgreSQL and Redis verification — by the operator's manual checks under D49 — one-at-a-time enablement behind feature flags). No package has been resolved, installed or accepted. A native replacement that changes a decision needs approval. The dependency compatibility register is owned by S0-T01 and its documentation by a later batch.
+Capabilities are implemented with the packages listed in [SPEC][spec] §17 (L338–380), subject to the acceptance gates there (disposable-project resolution with PHP 8.3, `composer why-not`, `composer audit`, maintainer/licence/migration review, real PostgreSQL and Redis verification — by the operator's manual checks under P-D49 — one-at-a-time enablement behind feature flags). No package has been resolved, installed or accepted. A native replacement that changes a decision needs approval. The dependency compatibility register is owned by S0-T01 and its documentation by a later batch.
 
 ## 5. Behavioural rules and invariants
 
@@ -357,18 +357,22 @@ The approved plan has 94 issues: 88 mandatory, 3 capability evaluations (S6-T11,
 | OQ-27 | Hosting, secret management, worker supervision | S6-T03, S6-T16 |
 | OQ-38 | Feature-flag mechanism | Package enablement issues |
 | OQ-53 | Laravel skeleton migration ownership | S0-T02, S1-T01, S1-T06 |
-| OQ-55a–g | Physical representations not fixed by SPEC (ULID storage, integer widths, elevation, discount value, policy version, trip-item time) — proposed | [data-model.md](data-model.md#36-unresolved-physical-representations-oq-55) |
-| OQ-56 | Moderated-update concurrency with instant edits — proposed | S2-T06, S3-T03, S3-T05, S3-T06, S3-T13 |
-| OQ-57 | Provider/model provenance visibility, export and backup boundaries — proposed | S4-T05, S5-T02, S5-T05, S6-T01, S6-T07, Stage 7 release reviews |
-| OQ-24b | Guest-claim retry and guest-credential invalidation mechanics — proposed | S4-T09 |
-| OQ-25b | Eligibility-safe cache invalidation — proposed | S3-T07, S6-T02 |
-| OQ-58 | Encrypted sensitive preferences in verified owner access and export requests — proposed | S4-T10 (with S4-T07, OQ-34) |
-| OQ-59 | Reapplication and resubmission after rejection — proposed | S3-T04, S3-T05 |
-| OQ-60 | `question_logs` bucket column composition — proposed | S5-T07 |
+| OQ-55a–h | Physical representations not fixed by SPEC (ULID storage, integer widths, elevation, discount value, policy version, trip-item time) and OQ-55h (`bigint` identity generation) | [data-model.md](data-model.md#36-unresolved-physical-representations-oq-55) |
+| OQ-56 | Moderated-update concurrency with instant edits | S2-T06, S3-T03, S3-T05, S3-T06, S3-T13 |
+| OQ-57 | Provider/model provenance visibility, export and backup boundaries | S4-T05, S5-T02, S5-T05, S6-T01, S6-T07, Stage 7 release reviews |
+| OQ-24b | Guest-claim retry and guest-credential invalidation mechanics | S4-T09 |
+| OQ-25b | Eligibility-safe cache invalidation | S3-T07, S6-T02 |
+| OQ-58 | Encrypted sensitive preferences in verified owner access and export requests | S4-T10 (with S4-T07, OQ-34) |
+| OQ-59 | Reapplication and resubmission after rejection | S3-T04, S3-T05 |
+| OQ-60 | `question_logs` bucket column composition and low-count suppression threshold (P-D34) | S5-T07 |
+| OQ-61, OQ-62 | Restore and republication workflow; approval-request supersession (P-D43) | S3-T03, S3-T13 |
+| OQ-63 | Tag active state and in-use deletion (P-D43) | S2-T04 |
 
-Domain-specific OQs are listed in each domain document. Proposed identifiers (OQ-24b, OQ-25b, OQ-54, OQ-55a–g, OQ-56…OQ-60) are implementation-readiness blockers awaiting the central register; they are not approved answers.
+Domain-specific OQs are listed in each domain document. Every identifier here is an entry in the canonical [register](../decisions/open-questions-and-risks.md) (P-D30, P-D43), including OQ-24b, OQ-25b, OQ-54, OQ-55a–h and OQ-56…OQ-63; each is an implementation-readiness blocker at its register resolution point, not an approved answer.
 
 ## 13. Related architecture documents
+
+Specifications citing this document (1): [S0-T02](../issues/stage-0/S0-T02-laravel-application-skeleton.md). All specifications: [issue index](../issues/README.md); documentation map: [docs/README.md](../README.md).
 
 - [data-model.md](data-model.md) — canonical database dictionary
 - [identity-and-authorization.md](identity-and-authorization.md)
@@ -387,9 +391,9 @@ Domain-specific OQs are listed in each domain document. Proposed identifiers (OQ
 
 - [SPEC][spec] v1.2: Changes L7–19; §1 L21–44; §2 L46–79; §17 L338–380; §18 L382–403; §19 L405–427.
 - [SUM][sum]: L5–58 (supporting).
-- [TPL][tpl] (current Decision Gate guidelines, D49): PROJECT SETTINGS, §7.1, C3, C7, C8 (workflow). The historical template `decision-gate-template-filament5-boost.md` (blob `517a166`, preserved in Git history) governed Batches 1–4.
+- [TPL][tpl] (current Decision Gate guidelines, P-D49): PROJECT SETTINGS, §7.1, C3, C7, C8 (workflow). The historical template `decision-gate-template-filament5-boost.md` (blob `517a166`, preserved in Git history) governed Batches 1–4.
 - Original decision groups: AG 1–4 through AG 48–51 ([SPEC][spec] L409–421). Explicit individual decisions: AD28, AD29, AD34, AD40, AD41, AD43, AD49, AD50 (L11–18).
-- PRE-003 decisions: P-D1–P-D28; amendments A-01–A-08.
+- PRE-003 decisions: P-D1–P-D55 (P-D52 and P-D53 pending); amendments A-01–A-08.
 
 [spec]: <../BajaTravel — Phase 1 Architecture Specification.2.md>
 [sum]: <../Travel Assistant — Admin Architecture Summary.md>

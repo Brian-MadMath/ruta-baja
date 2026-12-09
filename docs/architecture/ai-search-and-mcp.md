@@ -132,7 +132,7 @@ Events committed before the embedding consumer existed are handled per the outbo
 1. Embed the query with the **same profile** as the live provider's index.
 2. HNSW candidates join eligibility; keyword and vector scores are blended (e.g. reciprocal rank fusion — ranking parameters not chosen).
 3. Missing or stale vectors fall back to **keyword search**, never to the wrong vector space.
-4. Version and eligibility rechecked before returning results — on **every** online retrieval. A response cache or a pending asynchronous invalidation must never return content whose eligibility was lost (suspension, unpublication); the cache mechanism is unresolved (proposed **OQ-25b**, with OQ-43).
+4. Version and eligibility rechecked before returning results — on **every** online retrieval. A response cache or a pending asynchronous invalidation must never return content whose eligibility was lost (suspension, unpublication); the cache mechanism is unresolved (**OQ-25b**, with OQ-43).
 5. **Switching providers** is a config change: cache config, restart workers, verify the other index is ready, else degrade to keyword.
 6. Dual indexing sends approved catalog text to both providers, **never traveler context**.
 7. Every named result is checked against retrieved eligible content; prices and opening status never invented; "no results" is valid. No booking or payment tools in Phase 1.
@@ -141,7 +141,7 @@ Issue S5-T06. Phase 2 AI tools return structured catalog public IDs with evidenc
 
 ## 9. Question analytics
 
-`question_logs` (S5-T07): questions classified transiently into `topic_code` (taxonomy **OQ-11g**); free text discarded; aggregate counts in a UNIQUE bucket (NULLS NOT DISTINCT) whose exact column composition is unresolved (proposed **OQ-60**); no person ID, sensitive tag or precise location; low counts suppressed ([SPEC][spec] L255, L266). Supports the "Answer Intelligence" coverage goal.
+`question_logs` (S5-T07): questions classified transiently into `topic_code` (taxonomy **OQ-11g**); free text discarded; aggregate counts in a UNIQUE bucket (NULLS NOT DISTINCT) whose exact column composition is unresolved (**OQ-60**); no person ID, sensitive tag or precise location; low counts suppressed ([SPEC][spec] L255, L266). Supports the "Answer Intelligence" coverage goal.
 
 ## 10. Widgets
 
@@ -151,7 +151,7 @@ Issue S5-T06. Phase 2 AI tools return structured catalog public IDs with evidenc
 - `public_key` is not a secret; `allowed_origins` are exact HTTPS origins; `theme` uses allowlisted tokens; per-widget rate limits.
 - Origin checks are defense in depth, not authentication; use short-lived scoped session credentials.
 - Widget media: `logo`, `cover` (admin only), under the media publication boundary.
-- **Amendment P-D16:** nullable `widget_id` FKs on `visitors`, `trips`, `conversations` (and `question_logs`) are introduced together in Stage 5 with additive migrations. FK delete behaviour **OQ-49**. Widget associations extend the existing guest-claim, export and erasure contracts (graph: S5-T01 depends on S4-T09, S4-T10, S4-T11).
+- **Amendment P-D16:** S5-T01 creates `widgets` and adds nullable `widget_id` FKs to `visitors`, `trips` and `conversations` with additive migrations; S5-T07 creates `question_logs` with `widget_id` in its initial schema. FK delete behaviour **OQ-49** is resolved at S5-T01 and consumed by S5-T07. Widget associations extend the existing guest-claim, export and erasure contracts (graph: S5-T01 depends on S4-T09, S4-T10, S4-T11).
 - Phase 2 embeds: strict CSP frame-ancestors, CORS, signed initialization — **not enabled in Phase 1**.
 
 ## 11. Admin MCP boundary
@@ -188,9 +188,11 @@ Dual-provider fallback and version-specific index search; providers mocked ([SPE
 
 ## 15. Applicable unresolved decisions
 
-OQ-08, OQ-11g, OQ-15, OQ-16, OQ-17, OQ-18, OQ-33 (Phase 1), OQ-43 (including event mapping for reinstatement and dependent refreshes), OQ-44b-AI, OQ-49, proposed OQ-25b (eligibility-safe cache invalidation), proposed OQ-54, proposed OQ-57 (provider/model provenance boundaries), proposed OQ-60 (question-log bucket composition).
+OQ-08, OQ-11g, OQ-15, OQ-16, OQ-17, OQ-18, OQ-33 (Phase 1), OQ-43 (including event mapping for reinstatement and dependent refreshes), OQ-44b-AI, OQ-49, OQ-25b (eligibility-safe cache invalidation), OQ-54, OQ-57 (provider/model provenance boundaries), OQ-60 (question-log bucket composition).
 
 ## 16. Related documents and sources
+
+Specifications citing this document (12): [S1-T03](../issues/stage-1/S1-T03-super-admin-authority.md), [S3-T12](../issues/stage-3/S3-T12-internal-admin-notes.md), [S5-T01](../issues/stage-5/S5-T01-widgets-and-widget-associations.md), [S5-T02](../issues/stage-5/S5-T02-ai-provider-configuration.md), [S5-T03](../issues/stage-5/S5-T03-published-catalog-ai-projection.md), [S5-T04](../issues/stage-5/S5-T04-full-text-search.md), [S5-T05](../issues/stage-5/S5-T05-dual-provider-embeddings.md), [S5-T06](../issues/stage-5/S5-T06-hybrid-retrieval-and-provider-switching.md), [S5-T07](../issues/stage-5/S5-T07-question-analytics.md), [S5-T08](../issues/stage-5/S5-T08-admin-mcp-server.md), [S6-T02](../issues/stage-6/S6-T02-caching-and-invalidation.md), [S7-T01](../issues/stage-7/S7-T01-authorization-isolation-verification.md). All specifications: [issue index](../issues/README.md); documentation map: [docs/README.md](../README.md).
 
 Related: [overview.md](overview.md) · [data-model.md](data-model.md) · [moderation-and-publication.md](moderation-and-publication.md) · [privacy-and-security.md](privacy-and-security.md) · [infrastructure-and-integrations.md](infrastructure-and-integrations.md) · [travelers-trips-and-sharing.md](travelers-trips-and-sharing.md)
 

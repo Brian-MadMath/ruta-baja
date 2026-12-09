@@ -31,16 +31,16 @@
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S1-T04, S1-T01, S1-T02, S0-T04, S1-T19 |
+| Explicit prerequisites | [S1-T04](S1-T04-panel-providers-and-admission.md), [S1-T01](S1-T01-user-identity.md), [S1-T02](S1-T02-roles-permissions-and-shield.md), [S0-T04](../stage-0/S0-T04-redis-separation-and-queue-topology.md), [S1-T19](S1-T19-transactional-outbox.md) |
 | Own stage entry | STAGE-1-ENTRY |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S1-T07, S1-T08, S1-T09, S1-T10, S1-T11, S1-T13, S3-T04, S4-T09, S4-T11, S7-T04 |
+| Directly blocked issues | [S1-T07](S1-T07-google-sign-in.md), [S1-T08](S1-T08-passkeys.md), [S1-T09](S1-T09-magic-link-sign-in.md), [S1-T10](S1-T10-authentication-event-log.md), [S1-T11](S1-T11-business-registration-and-pending-admission.md), [S1-T13](S1-T13-admin-user-and-role-management.md), [S3-T04](../stage-3/S3-T04-business-signup-approval-and-suspension.md), [S4-T09](../stage-4/S4-T09-guest-data-claim.md), [S4-T11](../stage-4/S4-T11-account-deletion-and-erasure.md), [S7-T04](../stage-7/S7-T04-dependency-and-production-security-review.md) |
 | Direct Class B decisions | OQ-38, OQ-53, OQ-36, OQ-46, OQ-42 |
 | Resolution points | OQ-38: "Ready: S1-T06 (first affected)". OQ-53: "Ready: S0-T02 (first affected)" — consumed here for `password_reset_tokens` and notifications ownership. OQ-36: "Ready: S1-T06 (first affected)". OQ-46: "Ready: S1-T06 (first affected; establishes the mechanism)". OQ-42: "Ready: S1-T06 (first affected)" |
 | Acceptance-only Class C verification | OQ-32 — abuse-protection package privacy behaviour; "Verified before S1-T06 acceptance". Not a readiness blocker |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-16 (Redis session revocation, including failed invalidation), VER-02 (package migrations), VER-01 (package acceptance for `l3aro/filament-turnstile` and `wallacemartinss/filament-security`), VER-11 (manual accessibility of auth pages) |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks; fakes for Turnstile and mail |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks; fakes for Turnstile and mail |
 | Prerequisite changes present in the authorized base | To be confirmed at intake: S1-T01, S1-T02, S1-T04, S1-T19 and S0-T04 changes must be accepted and integrated in the actual authorized base; never assumed from their specifications |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated |
 
@@ -219,8 +219,8 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | Other manual verification | yes | Seeder production-failure behaviour reviewed in a production-configured test environment |
 | Accessibility | yes | VER-11 manual checks on every auth page (AC-16) |
 | Dependency acceptance | yes | `l3aro/filament-turnstile` and `wallacemartinss/filament-security` acceptance (VER-01, VER-02); OQ-32 privacy verification |
-| Filament Blueprint | not required | Filament auth pages and registration are substantively planned; read-only Blueprint planning after the scope freeze, or an explicitly approved P-D25 alternative (OQ-04). Under D49 this is not large UI work: the Blueprint guidelines apply during implementation and no separate Blueprint prompt runs |
-| Security audit | required | High-risk authentication and panel-access work: audit login, registration, reset and verification across the Admin, Business and Account panels, session revocation and recent-authentication boundaries. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
+| Filament Blueprint | not required | Filament auth pages and registration are substantively planned; read-only Blueprint planning after the scope freeze, or an explicitly approved P-D25 alternative (OQ-04). Under P-D49 this is not large UI work: the Blueprint guidelines apply during implementation and no separate Blueprint prompt runs |
+| Security audit | required | High-risk authentication and panel-access work: audit login, registration, reset and verification across the Admin, Business and Account panels, session revocation and recent-authentication boundaries. Run as the last step of the implementation run (P-D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
 Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
@@ -287,8 +287,8 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [identity-and-authorization.md](../../architecture/identity-and-authorization.md); [privacy-and-security.md](../../architecture/privacy-and-security.md); [deployment-and-configuration.md](../../operations/deployment-and-configuration.md) |
 | Stage plan | [stage-1-identity.md](../../plans/stage-1-identity.md) |
-| Related issues | S1-T07, S1-T08, S1-T09, S1-T10 (methods and logging); S1-T13 (revocation consumer); S4-T09 (guest claims); S7-T04, S7-T05 (release) |
-| Related specifications | [S0-T04](../stage-0/S0-T04-redis-separation-and-queue-topology.md); `docs/issues/stage-1/S1-T19-transactional-outbox.md`; [issue index](../README.md) |
+| Related issues | [S1-T07](S1-T07-google-sign-in.md), [S1-T08](S1-T08-passkeys.md), [S1-T09](S1-T09-magic-link-sign-in.md), [S1-T10](S1-T10-authentication-event-log.md) (methods and logging); [S1-T13](S1-T13-admin-user-and-role-management.md) (revocation consumer); [S4-T09](../stage-4/S4-T09-guest-data-claim.md) (guest claims); [S7-T04](../stage-7/S7-T04-dependency-and-production-security-review.md), [S7-T05](../stage-7/S7-T05-release-bootstrap-and-runbook-finalization.md) (release) |
+| Related specifications | [S0-T04](../stage-0/S0-T04-redis-separation-and-queue-topology.md); [`docs/issues/stage-1/S1-T19-transactional-outbox.md`](S1-T19-transactional-outbox.md); [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | [dependencies-and-compatibility.md](../../development/dependencies-and-compatibility.md), as fixed by the scope freeze |
 

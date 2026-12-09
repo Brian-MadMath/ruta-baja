@@ -31,16 +31,16 @@
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S1-T06, S2-T07, S1-T19, S3-T02, S3-T03, S3-T07, S3-T09, S3-T10, S3-T11 |
+| Explicit prerequisites | [S1-T06](../stage-1/S1-T06-core-authentication-and-abuse-protection.md), [S2-T07](../stage-2/S2-T07-business-profiles.md), [S1-T19](../stage-1/S1-T19-transactional-outbox.md), [S3-T02](S3-T02-field-auditing-and-log-surfaces.md), [S3-T03](S3-T03-approval-request-lifecycle.md), [S3-T07](S3-T07-published-catalog-eligibility.md), [S3-T09](S3-T09-storage-staging-promotion-and-cdn-purge.md), [S3-T10](S3-T10-staged-relations-in-approvals.md), [S3-T11](S3-T11-moderation-review-interfaces.md) |
 | Own stage entry | STAGE-3-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S3-T05 |
+| Directly blocked issues | [S3-T05](S3-T05-content-submission-and-first-publication.md) |
 | Direct Class B decisions | OQ-45, OQ-46, OQ-08, OQ-47, OQ-21, OQ-25b, OQ-37, OQ-43, OQ-59 |
 | Resolution points | See the table below; each is quoted from the register |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-16 (Redis session revocation, as a revocation consumer); VER-11 (manual accessibility of the integrated actions) |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | All nine prerequisites accepted and integrated in the authorized base; to be confirmed at intake, never assumed from the existence of their specifications |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -215,8 +215,8 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | Other manual verification | yes | Accessibility of action dialogs (AC-14); OQ-21 review (AC-13) |
 | Accessibility | yes | VER-11 checks on integrated actions (AC-14) |
 | Dependency acceptance | no | No new package |
-| Filament Blueprint | not required | Substantive Filament action integration on Admin review surfaces; if Blueprint cannot run, an explicitly approved alternative workflow is required before acceptance (P-D25). Under D49 this is not large UI work: the Blueprint guidelines apply during implementation and no separate Blueprint prompt runs |
-| Security audit | required | High-risk authorization and panel-access change: audit the Admin approval and business resources' actions (approve, reject, suspend, reinstate), self-review enforcement, Business-panel confinement after suspension and fail-closed session behaviour. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
+| Filament Blueprint | not required | Substantive Filament action integration on Admin review surfaces; if Blueprint cannot run, an explicitly approved alternative workflow is required before acceptance (P-D25). Under P-D49 this is not large UI work: the Blueprint guidelines apply during implementation and no separate Blueprint prompt runs |
+| Security audit | required | High-risk authorization and panel-access change: audit the Admin approval and business resources' actions (approve, reject, suspend, reinstate), self-review enforcement, Business-panel confinement after suspension and fail-closed session behaviour. Run as the last step of the implementation run (P-D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
 Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
@@ -278,8 +278,8 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [moderation-and-publication.md](../../architecture/moderation-and-publication.md); [identity-and-authorization.md](../../architecture/identity-and-authorization.md); [media-and-storage.md](../../architecture/media-and-storage.md#promotion-invariants) |
 | Stage plan | [stage-3-moderation-and-media.md](../../plans/stage-3-moderation-and-media.md) |
-| Related issues | S1-T06, S1-T19, S2-T07 (prerequisites with specifications); S3-T02, S3-T03, S3-T07, S3-T09, S3-T10, S3-T11 (prerequisites); S3-T05 (dependent) |
-| Related specifications | [S1-T06](../stage-1/S1-T06-core-authentication-and-abuse-protection.md); [S1-T19](../stage-1/S1-T19-transactional-outbox.md); [S2-T07](../stage-2/S2-T07-business-profiles.md); `docs/issues/stage-3/S3-T03-approval-request-lifecycle.md`; `docs/issues/stage-3/S3-T11-moderation-review-interfaces.md` |
+| Related issues | [S1-T06](../stage-1/S1-T06-core-authentication-and-abuse-protection.md), [S1-T19](../stage-1/S1-T19-transactional-outbox.md), [S2-T07](../stage-2/S2-T07-business-profiles.md) (prerequisites with specifications); [S3-T02](S3-T02-field-auditing-and-log-surfaces.md), [S3-T03](S3-T03-approval-request-lifecycle.md), [S3-T07](S3-T07-published-catalog-eligibility.md), [S3-T09](S3-T09-storage-staging-promotion-and-cdn-purge.md), [S3-T10](S3-T10-staged-relations-in-approvals.md), [S3-T11](S3-T11-moderation-review-interfaces.md) (prerequisites); [S3-T05](S3-T05-content-submission-and-first-publication.md) (dependent) |
+| Related specifications | [S1-T06](../stage-1/S1-T06-core-authentication-and-abuse-protection.md); [S1-T19](../stage-1/S1-T19-transactional-outbox.md); [S2-T07](../stage-2/S2-T07-business-profiles.md); [`docs/issues/stage-3/S3-T03-approval-request-lifecycle.md`](S3-T03-approval-request-lifecycle.md); [`docs/issues/stage-3/S3-T11-moderation-review-interfaces.md`](S3-T11-moderation-review-interfaces.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None expected beyond recorded OQ answers, as fixed by the scope freeze |
 

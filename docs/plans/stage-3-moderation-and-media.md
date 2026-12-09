@@ -1,6 +1,8 @@
 # Stage 3 — Moderation and Media
 
-> **Status: approved stage plan.** Nothing in this stage is implemented or verified. Individual specifications are planned; their paths are plain text until they exist.
+> **Status: approved stage plan.** Nothing in this stage is implemented or verified. Every issue links its written specification; no issue is Ready.
+
+Navigation: ← [Stage 2 — Catalog and Taxonomy](stage-2-catalog.md) · [Roadmap](README.md) · [Issue index](../issues/README.md) · [Documentation index](../README.md) · [Stage 4 — Travel and Privacy](stage-4-travel-and-privacy.md) →
 
 ## 1. Identity and objective
 
@@ -25,18 +27,18 @@ Excluded: a second revision table; executable actions before their safeguards; n
 <!-- inventory:start -->
 | ID | Title | Class | Type | Risk | Canonical path | Prerequisites | Readiness blockers | Not readiness blockers | Repository issue |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| S3-T02 | Field auditing and log surfaces | M | feature | High-risk | `docs/issues/stage-3/S3-T02-field-auditing-and-log-surfaces.md` | S1-T05, S1-T14, S2-T06, S2-T07 | OQ-20a (own log retention only) | — | Unassigned |
-| S3-T03 | Approval request lifecycle | M | feature | High-risk | `docs/issues/stage-3/S3-T03-approval-request-lifecycle.md` | S1-T14, S1-T15, S1-T18, S2-T06, S1-T19 | OQ-09, OQ-52, OQ-56 (consumes the S2-T06 decision), OQ-44b-MOD | — | Unassigned |
-| S3-T04 | Business signup approval and suspension | M | feature | High-risk | `docs/issues/stage-3/S3-T04-business-signup-approval-and-suspension.md` | S1-T06, S2-T07, S1-T19, S3-T02, S3-T03, S3-T07, S3-T09, S3-T10, S3-T11 | OQ-45, OQ-46, OQ-08, OQ-47, OQ-21, OQ-25b, OQ-37, OQ-43, OQ-59 | — | Unassigned |
-| S3-T05 | Content submission and first publication | M | feature | High-risk | `docs/issues/stage-3/S3-T05-content-submission-and-first-publication.md` | S2-T08, S2-T09, S2-T10, S2-T11, S1-T19, S3-T02, S3-T03, S3-T04, S3-T07, S3-T08, S3-T09, S3-T10, S3-T11 | OQ-09, OQ-14b, OQ-17, OQ-43, OQ-52, OQ-56 (consumes the S2-T06 decision), OQ-59 | — | Unassigned |
-| S3-T06 | Published content updates and instant edits | M | feature | High-risk | `docs/issues/stage-3/S3-T06-published-content-updates-and-instant-edits.md` | S3-T05, S3-T11 | OQ-11a, OQ-14b, OQ-43, OQ-52, OQ-56 (consumes the S2-T06 decision) | — | Unassigned |
-| S3-T07 | Published catalog eligibility | M | feature | High-risk | `docs/issues/stage-3/S3-T07-published-catalog-eligibility.md` | S1-T17, S2-T07, S2-T08, S2-T09, S2-T10, S2-T11 | OQ-08, OQ-11a, OQ-17, OQ-25b | — | Unassigned |
-| S3-T08 | Media library and image processing | M | feature | High-risk | `docs/issues/stage-3/S3-T08-media-library-and-image-processing.md` | S0-T04, S1-T15, S1-T17, S1-T18, S2-T07, S2-T08, S2-T09, S2-T10, S2-T11 | OQ-13 (storage and moderation only; not the S6-T12 outcome), OQ-44b-MED, OQ-55a | — | Unassigned |
-| S3-T09 | Storage staging promotion and CDN purge | M | feature | High-risk | `docs/issues/stage-3/S3-T09-storage-staging-promotion-and-cdn-purge.md` | S1-T19, S3-T08 | OQ-14a, OQ-14b, OQ-52 | — | Unassigned |
-| S3-T10 | Staged relations in approvals | M | feature | High-risk | `docs/issues/stage-3/S3-T10-staged-relations-in-approvals.md` | S2-T04, S2-T05, S3-T03, S3-T09 | OQ-52 | — | Unassigned |
-| S3-T11 | Moderation review interfaces | M | feature | High-risk | `docs/issues/stage-3/S3-T11-moderation-review-interfaces.md` | S1-T05, S3-T03, S3-T10 | — | — | Unassigned |
-| S3-T12 | Internal admin notes | M | feature | High-risk | `docs/issues/stage-3/S3-T12-internal-admin-notes.md` | S1-T05, S2-T07, S2-T08, S2-T09, S2-T10, S2-T11, S3-T02 | OQ-43 | — | Unassigned |
-| S3-T13 | Unpublish archive restore and slug redirects | M | feature | High-risk | `docs/issues/stage-3/S3-T13-unpublish-archive-restore-and-slug-redirects.md` | S3-T05, S3-T06, S3-T09, S3-T11 | OQ-10, OQ-14b, OQ-25b, OQ-43, OQ-56 (consumes the S2-T06 decision), OQ-20b | — | Unassigned |
+| S3-T02 | Field auditing and log surfaces | M | feature | High-risk | [`docs/issues/stage-3/S3-T02-field-auditing-and-log-surfaces.md`](../issues/stage-3/S3-T02-field-auditing-and-log-surfaces.md) | S1-T05, S1-T14, S2-T06, S2-T07 | OQ-20a (own log retention only) | — | Unassigned |
+| S3-T03 | Approval request lifecycle | M | feature | High-risk | [`docs/issues/stage-3/S3-T03-approval-request-lifecycle.md`](../issues/stage-3/S3-T03-approval-request-lifecycle.md) | S1-T14, S1-T15, S1-T18, S2-T06, S1-T19 | OQ-09, OQ-52, OQ-56 (consumes the S2-T06 decision), OQ-44b-MOD, OQ-61, OQ-62 | — | Unassigned |
+| S3-T04 | Business signup approval and suspension | M | feature | High-risk | [`docs/issues/stage-3/S3-T04-business-signup-approval-and-suspension.md`](../issues/stage-3/S3-T04-business-signup-approval-and-suspension.md) | S1-T06, S2-T07, S1-T19, S3-T02, S3-T03, S3-T07, S3-T09, S3-T10, S3-T11 | OQ-45, OQ-46, OQ-08, OQ-47, OQ-21, OQ-25b, OQ-37, OQ-43, OQ-59 | — | Unassigned |
+| S3-T05 | Content submission and first publication | M | feature | High-risk | [`docs/issues/stage-3/S3-T05-content-submission-and-first-publication.md`](../issues/stage-3/S3-T05-content-submission-and-first-publication.md) | S2-T08, S2-T09, S2-T10, S2-T11, S1-T19, S3-T02, S3-T03, S3-T04, S3-T07, S3-T08, S3-T09, S3-T10, S3-T11 | OQ-09, OQ-14b, OQ-17, OQ-43, OQ-52, OQ-56 (consumes the S2-T06 decision), OQ-59 | — | Unassigned |
+| S3-T06 | Published content updates and instant edits | M | feature | High-risk | [`docs/issues/stage-3/S3-T06-published-content-updates-and-instant-edits.md`](../issues/stage-3/S3-T06-published-content-updates-and-instant-edits.md) | S3-T05, S3-T11 | OQ-11a, OQ-14b, OQ-43, OQ-52, OQ-56 (consumes the S2-T06 decision) | — | Unassigned |
+| S3-T07 | Published catalog eligibility | M | feature | High-risk | [`docs/issues/stage-3/S3-T07-published-catalog-eligibility.md`](../issues/stage-3/S3-T07-published-catalog-eligibility.md) | S1-T17, S2-T07, S2-T08, S2-T09, S2-T10, S2-T11 | OQ-08, OQ-11a, OQ-17, OQ-25b | — | Unassigned |
+| S3-T08 | Media library and image processing | M | feature | High-risk | [`docs/issues/stage-3/S3-T08-media-library-and-image-processing.md`](../issues/stage-3/S3-T08-media-library-and-image-processing.md) | S0-T04, S1-T15, S1-T17, S1-T18, S2-T07, S2-T08, S2-T09, S2-T10, S2-T11 | OQ-13 (storage and moderation only; not the S6-T12 outcome), OQ-44b-MED, OQ-55a | — | Unassigned |
+| S3-T09 | Storage staging promotion and CDN purge | M | feature | High-risk | [`docs/issues/stage-3/S3-T09-storage-staging-promotion-and-cdn-purge.md`](../issues/stage-3/S3-T09-storage-staging-promotion-and-cdn-purge.md) | S1-T19, S3-T08 | OQ-14a, OQ-14b, OQ-52 | — | Unassigned |
+| S3-T10 | Staged relations in approvals | M | feature | High-risk | [`docs/issues/stage-3/S3-T10-staged-relations-in-approvals.md`](../issues/stage-3/S3-T10-staged-relations-in-approvals.md) | S2-T04, S2-T05, S3-T03, S3-T09 | OQ-52 | — | Unassigned |
+| S3-T11 | Moderation review interfaces | M | feature | High-risk | [`docs/issues/stage-3/S3-T11-moderation-review-interfaces.md`](../issues/stage-3/S3-T11-moderation-review-interfaces.md) | S1-T05, S3-T03, S3-T10 | — | — | Unassigned |
+| S3-T12 | Internal admin notes | M | feature | High-risk | [`docs/issues/stage-3/S3-T12-internal-admin-notes.md`](../issues/stage-3/S3-T12-internal-admin-notes.md) | S1-T05, S2-T07, S2-T08, S2-T09, S2-T10, S2-T11, S3-T02 | OQ-43 | — | Unassigned |
+| S3-T13 | Unpublish archive restore and slug redirects | M | feature | High-risk | [`docs/issues/stage-3/S3-T13-unpublish-archive-restore-and-slug-redirects.md`](../issues/stage-3/S3-T13-unpublish-archive-restore-and-slug-redirects.md) | S3-T05, S3-T06, S3-T09, S3-T11 | OQ-10, OQ-14b, OQ-25b, OQ-43, OQ-56 (consumes the S2-T06 decision), OQ-20b, OQ-61 | — | Unassigned |
 <!-- inventory:end -->
 
 ## 6. Responsibilities
@@ -89,7 +91,7 @@ None in this stage.
 
 | Category | Requirement |
 | --- | --- |
-| Environments | Automated: PHP 8.3, SQLite in-memory, in-process drivers (D49); storage sandbox only when authorized. Manual: operator PostgreSQL (constraints, concurrency) and Redis (queues, cache) checks after cherry-picking |
+| Environments | Automated: PHP 8.3, SQLite in-memory, in-process drivers (P-D49); storage sandbox only when authorized. Manual: operator PostgreSQL (constraints, concurrency) and Redis (queues, cache) checks after cherry-picking |
 | Deferred verification | VER-08 (S3-T08), VER-09 (S3-T12), VER-12 (S3-T09), VER-15 (S3-T02), VER-02 |
 | Source tests | Publish, reject and concurrent-update tests (L389); no leakage (L398); competing approvals and stale jobs |
 

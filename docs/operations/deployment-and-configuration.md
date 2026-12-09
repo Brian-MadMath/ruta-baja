@@ -144,6 +144,8 @@ Deployment and restore rehearsals (S6-T16, SPEC L392); worker restart and failov
 
 ## 12. Related documents
 
+Specifications citing this document (7): [S0-T03](../issues/stage-0/S0-T03-postgresql-baseline-and-extensions.md), [S0-T04](../issues/stage-0/S0-T04-redis-separation-and-queue-topology.md), [S1-T03](../issues/stage-1/S1-T03-super-admin-authority.md), [S1-T06](../issues/stage-1/S1-T06-core-authentication-and-abuse-protection.md), [S6-T16](../issues/stage-6/S6-T16-deployment-and-recovery-rehearsal.md), [S7-T04](../issues/stage-7/S7-T04-dependency-and-production-security-review.md), [S7-T05](../issues/stage-7/S7-T05-release-bootstrap-and-runbook-finalization.md). All specifications: [issue index](../issues/README.md); documentation map: [docs/README.md](../README.md).
+
 [queues-scheduler-and-monitoring.md](queues-scheduler-and-monitoring.md) · [backup-restore-and-data-lifecycle.md](backup-restore-and-data-lifecycle.md) · [infrastructure-and-integrations.md](../architecture/infrastructure-and-integrations.md) · [open-questions-and-risks.md](../decisions/open-questions-and-risks.md)
 
 [spec]: <../BajaTravel — Phase 1 Architecture Specification.2.md>

@@ -1,6 +1,6 @@
 # Phase 1 Roadmap and Dependency Graph
 
-> **Status: approved planning baseline.** This document plans work; it records no implementation. No issue is Ready, in progress, accepted or integrated. At the accepted repository baseline no application and no resolved application dependency set exist, and no project-specific operational PostgreSQL or Redis service environment has been verified (this records what has been verified, not that local services are absent). Individual issue specifications are written in later documentation batches; their paths below are plain text until the files exist.
+> **Status: approved planning baseline.** This document plans work; it records no implementation. No issue is Ready, in progress, accepted or integrated. At the accepted repository baseline no application and no resolved application dependency set exist, and no project-specific operational PostgreSQL or Redis service environment has been verified (this records what has been verified, not that local services are absent). All 94 issue specifications are written and listed in the [issue index](../issues/README.md); a written specification is not readiness.
 
 ## 1. Purpose and source authority
 
@@ -9,7 +9,7 @@ The canonical Phase 1 roadmap: the stage structure, the stage-gate and readiness
 | Source | Role here |
 | --- | --- |
 | [SPEC][spec] v1.2 §18 (L382–403) | Build sequence and required tests |
-| Approved PRE-003 decisions (P-D1…P-D36), gates, amendments A-01…A-08 | Decomposition, amendments, this batch |
+| Approved PRE-003 decisions (P-D1…P-D55; P-D52 and P-D53 pending), gates, amendments A-01…A-08 | Decomposition, amendments, this batch |
 | Accepted architecture ([overview.md](../architecture/overview.md)) | Domain contracts |
 | [decision-traceability.md](../decisions/decision-traceability.md) | Decision landing points |
 | [open-questions-and-risks.md](../decisions/open-questions-and-risks.md) | **Canonical** open questions, direct question mappings, VER and RISK |
@@ -54,12 +54,12 @@ Issue index: [../issues/README.md](../issues/README.md). Specification template:
 
 ## 5. Planning-baseline amendments P-D33–P-D36
 
-Operator-approved decisions recorded here as a **temporary planning reference**. Their incorporation into [decision-traceability.md](../decisions/decision-traceability.md) is deferred to Batch 6; this section is not a competing decision register.
+Operator-approved decisions summarized here for planning context. Their canonical record is [decision-traceability.md §7.1](../decisions/decision-traceability.md#71-decision-log); this section is not a competing decision register.
 
 | ID | Decision |
 | --- | --- |
 | P-D33 | Batch 2, including its corrective commit, is accepted at `5e8fce9`; the ten decision, development and operations documents are accepted |
-| P-D34 | OQ-60's canonical scope is `question_logs` bucket composition **and** low-count suppression threshold; neither answer is approved. Narrower OQ-60 wording in the architecture documents is reconciled in Batch 6 |
+| P-D34 | OQ-60's canonical scope is `question_logs` bucket composition **and** low-count suppression threshold; neither answer is approved. The architecture documents and the [register](../decisions/open-questions-and-risks.md#36-ai-search-and-integrations) use this scope |
 | P-D35 | The 94-issue, 388-explicit-edge baseline, the conditional activation rules and the 129-file final inventory are preserved |
 | P-D36 | Batch 3 authorized: eleven documentation files, one planned commit |
 
@@ -252,9 +252,6 @@ Optional arguments, appended after the register path, select one scenario and th
 | `--json` | Writes the complete machine-readable representation (all 94 issue objects and the selected scenario) to standard output instead of the summary |
 
 The default scenario has every CI dormant and no optional edge. Redirecting standard output is the operator's choice; no generated file is committed.
-
-<!-- validator:start -->$/,/^<!-- validator:end -->$/p' docs/plans/README.md | sed '1,2d;$d' | sed '$d')
-```
 
 <!-- validator:start -->
 ```python
@@ -471,9 +468,10 @@ The validator does **not** compare the graph with a separately approved historic
 
 Generated representation (in memory, or on standard output with `--json`):
 
-- Per issue: `id`, `stage`, `classification`, `slug`, `path`, `depends_on`, `dependents` (complete reverse mapping), `conditional_dependencies` and `conditional_dependents` (optional edges with their deciding question and whether the scenario establishes them), `activation` (CI: its evaluation and whether active; CE: the CI it activates), `scenario_depends_on` and `scenario_dependents` (including gates and scenario edges), `blocking_decisions`, `acceptance_only` (Class C) and `evaluation_outcomes`.
+- Top level: `question_scope_authority` (the statement below), `scenario` and `issues` (all 94 issue objects).
+- Per issue: `id`, `stage`, `classification`, `slug`, `path`, `depends_on`, `dependents` (complete reverse mapping), `conditional_dependencies` (on the dependent issue: `prerequisite`, `deciding_question` and `active_in_scenario`, whether the selected scenario establishes the optional edge), `conditional_dependents` (on the prerequisite issue: `dependent` and `deciding_question` only; the established state is read from the dependent's `conditional_dependencies`), `activation` (on a CI: `role`, `evaluation`, `when_active_required_by` and `active_in_scenario`; on a CE: `role` and `activates`, with no scenario flag; `null` for M issues), `blocking_decisions`, `acceptance_only` (Class C), `evaluation_outcomes`, and `scenario_depends_on` and `scenario_dependents` (including gates and scenario edges).
 - Each question reference carries the register's class and **resolution point** text. A bare OQ identifier is not sufficient authority for the scope of a multi-part decision; the register's resolution point is, and the register stays the only decision register.
-- Per scenario: activated and dormant CI, established optional edges, gate prerequisites, a deterministic topological order (the lexicographically smallest ready node first) with each node marked `gate`, `issue` or `dormant`, and the executable issue order, which excludes dormant CI while the structural graph keeps them.
+- Per scenario (`scenario`): `activated_ci`, `dormant_ci`, `optional_edges_on`, `nodes`, `gated_edges`, `gates` (each gate's prerequisites), `order` (a deterministic topological order, the lexicographically smallest ready node first, with each node marked `gate`, `issue` or `dormant`) and `executable_issue_order`, which excludes dormant CI while the structural graph keeps them.
 
 Any topological order is one valid order among many; planning-ID order is **not** an execution order.
 
@@ -492,7 +490,7 @@ Results of the procedure above, executed against this document when it was last 
 | Scenarios | All 2^(3+2) = 32 combinations of the three activation flags and two optional edges acyclic |
 | Activation and optional rules | Exactly the 3 approved activation mappings (each evaluation a prerequisite of its CI) and the 2 approved optional edges |
 | Default-scenario order | 91 executable issues (the three dormant CI excluded) in a deterministic order |
-| Register references | Every directly mapped issue exists in the graph; 80 issues have direct blocking decisions |
+| Register references | Every directly mapped issue exists in the graph; 81 issues have direct blocking decisions (S6-T13 maps only its evaluation outcome; Class C entries block acceptance only) |
 | Negative checks | Removing one base edge (387 edges) or remapping an activation (`S6-T17` to `S6-T11`) is rejected with a non-zero exit |
 
 Limitations: acyclicity does not prove that sequencing is functionally sufficient; the stage plans review the actual contracts. Validation results are evidence at the time of writing, not a status.
@@ -599,8 +597,8 @@ Accounting: 85 original identities (84 unchanged IDs + S3-T01 relocated) + 9 int
 
 ## 15. Documentation and implementation boundaries
 
-- Batch 3 produces the roadmap, eight stage plans, the issue index and the specification template. Individual specifications follow in Batches 4 (Stages 0–3, 50 issues) and 5 (Stages 4–7, 44 issues); navigation and cross-link integration in Batch 6.
-- Deferred to Batch 6 reconciliation of accepted documents: P-D33–P-D36 into [decision-traceability.md](../decisions/decision-traceability.md) (§5); the narrower OQ-60 wording in the architecture documents (P-D34); and the accepted architecture wording that groups `question_logs` with the additive Stage 5 widget-association migrations — `question_logs` is created by S5-T07 with `widget_id` in its initial schema, and S5-T01 adds associations only to `visitors`, `trips` and `conversations` ([Stage 5 plan](stage-5-ai-readiness.md#6-responsibilities)).
+- Batch 3 produces the roadmap, eight stage plans, the issue index and the specification template. Individual specifications followed in Batches 4 (Stages 0–3, 50 issues) and 5 (Stages 4–7, 44 issues); Batch 6 completed reconciliation, navigation and the [documentation index](../README.md).
+- Reconciled in Batch 6 (P-D55): P-D33…P-D55 recorded in [decision-traceability.md](../decisions/decision-traceability.md) (P-D52 and P-D53 pending); the OQ-60 scope (P-D34) in the architecture documents; and widget-association ownership — S5-T01 adds `widget_id` to `visitors`, `trips` and `conversations`, while S5-T07 creates `question_logs` with `widget_id` in its initial schema ([data-model.md](../architecture/data-model.md#widgets), [Stage 5 plan](stage-5-ai-readiness.md#6-responsibilities)).
 - No application implementation, dependency installation or service provisioning is authorized. Stage 0 starts only after the complete PRE-003 task is accepted and integrated and the operator authorizes it.
 - External issues, boards and milestones belong to PRE-004.
 

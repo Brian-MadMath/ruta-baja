@@ -31,16 +31,16 @@
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S1-T05, S1-T16, S1-T17, S2-T01, S2-T02 |
+| Explicit prerequisites | [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md), [S1-T16](../stage-1/S1-T16-domain-value-types-and-model-conventions.md), [S1-T17](../stage-1/S1-T17-business-and-category-foundation.md), [S2-T01](S2-T01-money-schedules-and-geospatial-queries.md), [S2-T02](S2-T02-translatable-markdown-and-map-fields.md) |
 | Own stage entry | STAGE-2-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S2-T08, S2-T09, S2-T10, S2-T11, S3-T02, S3-T03 |
+| Directly blocked issues | [S2-T08](S2-T08-places.md), [S2-T09](S2-T09-experiences.md), [S2-T10](S2-T10-events-and-occurrences.md), [S2-T11](S2-T11-offers.md), [S3-T02](../stage-3/S3-T02-field-auditing-and-log-surfaces.md), [S3-T03](../stage-3/S3-T03-approval-request-lifecycle.md) |
 | Direct Class B decisions | OQ-11a, OQ-56, OQ-55a |
 | Resolution points | OQ-11a: "Ready: S2-T06 (first affected)". OQ-56: "Before the first affected issue establishes versioning behaviour: Ready: S2-T06. Stage 7 release verification consumes the approved decision; it does not reopen it". OQ-55a: "Before **any** affected table-owning issue becomes Ready. S1-T19 does not depend on S1-T01, so S1-T01 is not assumed to come first" |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | None direct. VER-11 applies to the consuming resources, not to this foundation |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md), [S1-T16](../stage-1/S1-T16-domain-value-types-and-model-conventions.md), [S1-T17](../stage-1/S1-T17-business-and-category-foundation.md), S2-T01 (money, schedules, geospatial) and S2-T02 (translatable, Markdown, map fields) accepted and integrated in the authorized base; to be confirmed at intake |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -212,7 +212,7 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | Accessibility | no | No page; consuming resources perform VER-11 |
 | Dependency acceptance | no | No new package (sluggable accepted by S1-T17, translatable and states by S1-T16) |
 | Filament Blueprint | not required | No resource, page or action is created; the fragments are planned within the consuming resources' Blueprint runs (S2-T08…S2-T11) |
-| Security audit | required | High-risk tenancy boundary ([testing-and-quality-gates.md §8](../../development/testing-and-quality-gates.md#8-blueprint-security-audit-and-decision-triggers)): audit the shared ownership and actor convention — server-derived `business_id` through BusinessContext, `created_by`/`updated_by`, protected attributes against mass assignment. AC-10 and AC-11 remain the concrete proof; the resources applying it (S2-T08…S2-T11) are audited again where exposed. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
+| Security audit | required | High-risk tenancy boundary ([testing-and-quality-gates.md §8](../../development/testing-and-quality-gates.md#8-blueprint-security-audit-and-decision-triggers)): audit the shared ownership and actor convention — server-derived `business_id` through BusinessContext, `created_by`/`updated_by`, protected attributes against mass assignment. AC-10 and AC-11 remain the concrete proof; the resources applying it (S2-T08…S2-T11) are audited again where exposed. Run as the last step of the implementation run (P-D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
 Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
@@ -275,8 +275,8 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [data-model.md](../../architecture/data-model.md#shared-catalog-content-columns); [catalog-and-taxonomy.md §4.2](../../architecture/catalog-and-taxonomy.md#42-shared-content-fields-and-states); [moderation-and-publication.md §4.3](../../architecture/moderation-and-publication.md#43-moderation-concurrency-and-instant-edits) |
 | Stage plan | [stage-2-catalog.md](../../plans/stage-2-catalog.md) |
-| Related issues | S1-T05, S1-T16, S1-T17, S2-T01, S2-T02 (prerequisites); S2-T08, S2-T09, S2-T10, S2-T11, S3-T02, S3-T03 (dependents); S3-T05, S3-T06, S3-T13 (consume the OQ-56 answer) |
-| Related specifications | [S1-T16](../stage-1/S1-T16-domain-value-types-and-model-conventions.md); `docs/issues/stage-3/S3-T03-approval-request-lifecycle.md`; `docs/issues/stage-3/S3-T06-published-content-updates-and-instant-edits.md`; [issue index](../README.md) |
+| Related issues | [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md), [S1-T16](../stage-1/S1-T16-domain-value-types-and-model-conventions.md), [S1-T17](../stage-1/S1-T17-business-and-category-foundation.md), [S2-T01](S2-T01-money-schedules-and-geospatial-queries.md), [S2-T02](S2-T02-translatable-markdown-and-map-fields.md) (prerequisites); [S2-T08](S2-T08-places.md), [S2-T09](S2-T09-experiences.md), [S2-T10](S2-T10-events-and-occurrences.md), [S2-T11](S2-T11-offers.md), [S3-T02](../stage-3/S3-T02-field-auditing-and-log-surfaces.md), [S3-T03](../stage-3/S3-T03-approval-request-lifecycle.md) (dependents); [S3-T05](../stage-3/S3-T05-content-submission-and-first-publication.md), [S3-T06](../stage-3/S3-T06-published-content-updates-and-instant-edits.md), [S3-T13](../stage-3/S3-T13-unpublish-archive-restore-and-slug-redirects.md) (consume the OQ-56 answer) |
+| Related specifications | [S1-T16](../stage-1/S1-T16-domain-value-types-and-model-conventions.md); [`docs/issues/stage-3/S3-T03-approval-request-lifecycle.md`](../stage-3/S3-T03-approval-request-lifecycle.md); [`docs/issues/stage-3/S3-T06-published-content-updates-and-instant-edits.md`](../stage-3/S3-T06-published-content-updates-and-instant-edits.md); [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | Category-column naming rule and decision references, as fixed by the scope freeze |
 

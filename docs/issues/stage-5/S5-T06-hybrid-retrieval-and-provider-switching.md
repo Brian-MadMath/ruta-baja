@@ -25,13 +25,13 @@
 - **Relevant existing architecture:** [ai-search-and-mcp.md §8](../../architecture/ai-search-and-mcp.md#8-retrieval-and-provider-switching); [§12](../../architecture/ai-search-and-mcp.md#12-failure-and-concurrency).
 - **Source authority:** [SPEC][spec] L272–275 (retrieval, switching, fallback), L391 (no private or pending retrieval), L402 (dual-provider fallback tests).
 - **Behaviour that must be preserved:** vectors from different profiles never compared; eligibility recheck on every online retrieval; no invented ranking weights; no booking or payment tools; "no results" is valid.
-- **Applicable approved decisions:** D49.
+- **Applicable approved decisions:** P-D49.
 
 ## Dependencies and readiness
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S3-T07, S5-T04, S5-T05 |
+| Explicit prerequisites | [S3-T07](../stage-3/S3-T07-published-catalog-eligibility.md), [S5-T04](S5-T04-full-text-search.md), [S5-T05](S5-T05-dual-provider-embeddings.md) |
 | Own stage entry | STAGE-5-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
 | Directly blocked issues | None |
@@ -40,7 +40,7 @@
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | None |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | [S3-T07](../stage-3/S3-T07-published-catalog-eligibility.md), [S5-T04](S5-T04-full-text-search.md), [S5-T05](S5-T05-dual-provider-embeddings.md) accepted and integrated in the authorized base; to be confirmed at intake, never assumed |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -224,7 +224,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [ai-search-and-mcp.md §8](../../architecture/ai-search-and-mcp.md#8-retrieval-and-provider-switching) |
 | Stage plan | [stage-5-ai-readiness.md](../../plans/stage-5-ai-readiness.md) |
-| Related issues | S5-T02, S5-T04, S5-T05, S6-T02, S7-T02 |
+| Related issues | [S5-T02](S5-T02-ai-provider-configuration.md), [S5-T04](S5-T04-full-text-search.md), [S5-T05](S5-T05-dual-provider-embeddings.md), [S6-T02](../stage-6/S6-T02-caching-and-invalidation.md), [S7-T02](../stage-7/S7-T02-privacy-and-data-exposure-verification.md) |
 | Related specifications | [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None pre-authorized |

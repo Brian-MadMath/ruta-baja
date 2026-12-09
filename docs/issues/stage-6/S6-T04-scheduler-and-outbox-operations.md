@@ -25,22 +25,22 @@
 - **Relevant existing architecture:** [infrastructure-and-integrations.md §12](../../architecture/infrastructure-and-integrations.md#12-scheduled-tasks); [queues-scheduler-and-monitoring.md §4](../../operations/queues-scheduler-and-monitoring.md#4-outbox-operations), [§5](../../operations/queues-scheduler-and-monitoring.md#5-scheduled-responsibilities).
 - **Source authority:** [SPEC][spec] L293 (scheduled tasks), L297 (outbox).
 - **Behaviour that must be preserved:** domain jobs keep their own semantics; no event name added; at-least-once processing; no rollup invented beyond OQ-23.
-- **Applicable approved decisions:** P-D15, P-D20, A-01, D49.
+- **Applicable approved decisions:** P-D15, P-D20, A-01, P-D49.
 
 ## Dependencies and readiness
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S1-T19, S3-T09, S4-T08, S4-T12, S5-T05, S6-T03, S6-T07, S6-T08, S6-T09 |
+| Explicit prerequisites | [S1-T19](../stage-1/S1-T19-transactional-outbox.md), [S3-T09](../stage-3/S3-T09-storage-staging-promotion-and-cdn-purge.md), [S4-T08](../stage-4/S4-T08-anonymous-need-statistics.md), [S4-T12](../stage-4/S4-T12-retention-policy-and-purge-jobs.md), [S5-T05](../stage-5/S5-T05-dual-provider-embeddings.md), [S6-T03](S6-T03-queue-workers-and-job-monitoring.md), [S6-T07](S6-T07-backups-and-restore.md), [S6-T08](S6-T08-health-checks-and-environment-indicator.md), [S6-T09](S6-T09-geoip-city-detection.md) |
 | Own stage entry | STAGE-6-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S6-T16 |
+| Directly blocked issues | [S6-T16](S6-T16-deployment-and-recovery-rehearsal.md) |
 | Direct Class B decisions | OQ-43, OQ-23 |
 | Resolution points | OQ-43: "Lifecycle: Ready: S1-T19. Each mapping: Ready of its producer or consumer"; OQ-23: "Ready: S4-T08 (first affected)" |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | None |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | [S1-T19](../stage-1/S1-T19-transactional-outbox.md), [S3-T09](../stage-3/S3-T09-storage-staging-promotion-and-cdn-purge.md), [S4-T08](../stage-4/S4-T08-anonymous-need-statistics.md), [S4-T12](../stage-4/S4-T12-retention-policy-and-purge-jobs.md), [S5-T05](../stage-5/S5-T05-dual-provider-embeddings.md), [S6-T03](S6-T03-queue-workers-and-job-monitoring.md), [S6-T07](S6-T07-backups-and-restore.md), [S6-T08](S6-T08-health-checks-and-environment-indicator.md), [S6-T09](S6-T09-geoip-city-detection.md) accepted and integrated in the authorized base; to be confirmed at intake, never assumed |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -225,7 +225,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [queues-scheduler-and-monitoring.md §5](../../operations/queues-scheduler-and-monitoring.md#5-scheduled-responsibilities) |
 | Stage plan | [stage-6-operations-and-pwa.md](../../plans/stage-6-operations-and-pwa.md) |
-| Related issues | S1-T19, S3-T09, S4-T08, S4-T12, S5-T05, S6-T03, S6-T07, S6-T08, S6-T09 |
+| Related issues | [S1-T19](../stage-1/S1-T19-transactional-outbox.md), [S3-T09](../stage-3/S3-T09-storage-staging-promotion-and-cdn-purge.md), [S4-T08](../stage-4/S4-T08-anonymous-need-statistics.md), [S4-T12](../stage-4/S4-T12-retention-policy-and-purge-jobs.md), [S5-T05](../stage-5/S5-T05-dual-provider-embeddings.md), [S6-T03](S6-T03-queue-workers-and-job-monitoring.md), [S6-T07](S6-T07-backups-and-restore.md), [S6-T08](S6-T08-health-checks-and-environment-indicator.md), [S6-T09](S6-T09-geoip-city-detection.md) |
 | Related specifications | [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None pre-authorized |

@@ -31,16 +31,16 @@
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S1-T01, S1-T02, S1-T17, S0-T05 |
+| Explicit prerequisites | [S1-T01](S1-T01-user-identity.md), [S1-T02](S1-T02-roles-permissions-and-shield.md), [S1-T17](S1-T17-business-and-category-foundation.md), [S0-T05](../stage-0/S0-T05-filament-and-frontend-toolchain.md) |
 | Own stage entry | STAGE-1-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S1-T05, S1-T06, S1-T11, S1-T12 |
+| Directly blocked issues | [S1-T05](S1-T05-base-resources-and-shared-builders.md), [S1-T06](S1-T06-core-authentication-and-abuse-protection.md), [S1-T11](S1-T11-business-registration-and-pending-admission.md), [S1-T12](S1-T12-locale-resolution.md) |
 | Direct Class B decisions | None in the register |
 | Resolution points | Not applicable — no direct decision |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-11 (manual accessibility of panel shells and navigation) |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | To be confirmed at intake: the `users` model (S1-T01), roles and base-role sync (S1-T02), `businesses` with `status` and `BusinessContext` (S1-T17) and the Filament toolchain (S0-T05) must be integrated; never assumed from their specifications |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; their own decisions (for example OQ-55a, OQ-08) are not listed as direct decisions |
 
@@ -198,8 +198,8 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | Other manual verification | yes | Navigation and denial behaviour reviewed in a running panel per panel |
 | Accessibility | yes | VER-11 manual checks of panel shells (AC-12) |
 | Dependency acceptance | no | No new package; Filament was accepted by S0-T05 |
-| Filament Blueprint | required | Substantive Filament panel configuration (providers, access hooks, navigation). Read-only Blueprint planning after the scope freeze; if it cannot run, an explicitly approved alternative workflow is required before acceptance (P-D25, OQ-04). Large UI work under D49: a separate read-only Blueprint prompt |
-| Security audit | required | High-risk panel-access work: audit all three panels' admission, the pending-business guard and direct-route/Livewire enforcement after implementation. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
+| Filament Blueprint | required | Substantive Filament panel configuration (providers, access hooks, navigation). Read-only Blueprint planning after the scope freeze; if it cannot run, an explicitly approved alternative workflow is required before acceptance (P-D25, OQ-04). Large UI work under P-D49: a separate read-only Blueprint prompt |
+| Security audit | required | High-risk panel-access work: audit all three panels' admission, the pending-business guard and direct-route/Livewire enforcement after implementation. Run as the last step of the implementation run (P-D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
 Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
@@ -257,8 +257,8 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [filament-panels-and-resources.md](../../architecture/filament-panels-and-resources.md); [identity-and-authorization.md](../../architecture/identity-and-authorization.md) |
 | Stage plan | [stage-1-identity.md](../../plans/stage-1-identity.md) |
-| Related issues | S1-T01, S1-T02, S1-T17, S0-T05 (prerequisites); S1-T05, S1-T06, S1-T11, S1-T12 (direct dependents); S1-T03 (super-admin bypass); S3-T04 (suspension and rejection behaviour) |
-| Related specifications | [S0-T05](../stage-0/S0-T05-filament-and-frontend-toolchain.md); `docs/issues/stage-1/S1-T17-business-and-category-foundation.md`; `docs/issues/stage-1/S1-T05-base-resources-and-shared-builders.md`; [issue index](../README.md) |
+| Related issues | [S1-T01](S1-T01-user-identity.md), [S1-T02](S1-T02-roles-permissions-and-shield.md), [S1-T17](S1-T17-business-and-category-foundation.md), [S0-T05](../stage-0/S0-T05-filament-and-frontend-toolchain.md) (prerequisites); [S1-T05](S1-T05-base-resources-and-shared-builders.md), [S1-T06](S1-T06-core-authentication-and-abuse-protection.md), [S1-T11](S1-T11-business-registration-and-pending-admission.md), [S1-T12](S1-T12-locale-resolution.md) (direct dependents); [S1-T03](S1-T03-super-admin-authority.md) (super-admin bypass); [S3-T04](../stage-3/S3-T04-business-signup-approval-and-suspension.md) (suspension and rejection behaviour) |
+| Related specifications | [S0-T05](../stage-0/S0-T05-filament-and-frontend-toolchain.md); [`docs/issues/stage-1/S1-T17-business-and-category-foundation.md`](S1-T17-business-and-category-foundation.md); [`docs/issues/stage-1/S1-T05-base-resources-and-shared-builders.md`](S1-T05-base-resources-and-shared-builders.md); [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None expected |
 

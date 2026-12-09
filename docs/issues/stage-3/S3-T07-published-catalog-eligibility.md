@@ -31,16 +31,16 @@
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S1-T17, S2-T07, S2-T08, S2-T09, S2-T10, S2-T11 |
+| Explicit prerequisites | [S1-T17](../stage-1/S1-T17-business-and-category-foundation.md), [S2-T07](../stage-2/S2-T07-business-profiles.md), [S2-T08](../stage-2/S2-T08-places.md), [S2-T09](../stage-2/S2-T09-experiences.md), [S2-T10](../stage-2/S2-T10-events-and-occurrences.md), [S2-T11](../stage-2/S2-T11-offers.md) |
 | Own stage entry | STAGE-3-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S3-T04, S3-T05, S4-T02, S4-T03, S4-T04, S5-T03, S5-T04, S5-T06, S6-T02 |
+| Directly blocked issues | [S3-T04](S3-T04-business-signup-approval-and-suspension.md), [S3-T05](S3-T05-content-submission-and-first-publication.md), [S4-T02](../stage-4/S4-T02-trips-days-and-items.md), [S4-T03](../stage-4/S4-T03-saved-items.md), [S4-T04](../stage-4/S4-T04-trip-sharing.md), [S5-T03](../stage-5/S5-T03-published-catalog-ai-projection.md), [S5-T04](../stage-5/S5-T04-full-text-search.md), [S5-T06](../stage-5/S5-T06-hybrid-retrieval-and-provider-switching.md), [S6-T02](../stage-6/S6-T02-caching-and-invalidation.md) |
 | Direct Class B decisions | OQ-08, OQ-11a, OQ-17, OQ-25b |
-| Resolution points | OQ-08: "Ready: S1-T17 (first affected)" — consumed here for profile eligibility. OQ-11a: "Ready: S2-T06 (first affected)" — consumed here for the availability component of eligibility. OQ-17: "Ready: S3-T07 (first affected)" — including the refined related-record component (approved, register refinement pending Batch 6), resolved before S3-T07 becomes Ready for the affected eligibility behaviour. OQ-25b: "Before the affected eligibility or caching contract is implemented: Ready: S3-T07 (first affected); S7 issues verify" |
+| Resolution points | OQ-08: "Ready: S1-T17 (first affected)" — consumed here for profile eligibility. OQ-11a: "Ready: S2-T06 (first affected)" — consumed here for the availability component of eligibility. OQ-17: "Ready: S3-T07 (first affected)" — including the refined related-record component (refinement P-D43), resolved before S3-T07 becomes Ready for the affected eligibility behaviour. OQ-25b: "Before the affected eligibility or caching contract is implemented: Ready: S3-T07 (first affected); S7 issues verify" |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | None directly; VER-11 not applicable (no UI) |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | The complete catalog and business schemas and their draft behaviour (S1-T17, S2-T07…S2-T11) accepted and integrated; to be confirmed at intake. S3-T09 is **not** a prerequisite |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -50,7 +50,7 @@
 | --- | --- | --- | --- | --- |
 | OQ-08 | Admission status and profile publication are separate and coordinated | The decided `publication_state` values and their coordination with admission, applied to business-profile eligibility | The recorded decision (made at S1-T17) and tests showing profile eligibility follows it | Profile eligibility is not implemented beyond "approved, not suspended, not deleted" until the decision exists; no profile state is invented |
 | OQ-11a | Availability is on the instant-edit allowlist | The decided `availability_status` values (made at S2-T06), as an input to the availability part of eligibility | Decision reference; tests covering each decided value | No availability value is invented; the availability rule is not implemented before the decision |
-| OQ-17 | One eligibility projection for every public reader; no unauthorized related data is ever exposed; no temporary ownership or eligibility bypass | The exact date and availability eligibility rules for each content type (for example offer validity windows, event occurrence dates); and, under the refined scope approved by the gate (P-D43; canonical register refinement pending Batch 6), the behaviour when a related catalog record that was valid when linked later becomes ineligible, keeping four cases distinct: an invalid cross-owner reference at creation or update; a valid reference that later loses eligibility; the eligibility of the parent record; and exposure of the now-ineligible related record | The recorded decision, per-type eligibility tests and related-record tests | The issue cannot become Ready for the affected behaviour; no date or availability rule and no parent-record outcome is chosen here |
+| OQ-17 | One eligibility projection for every public reader; no unauthorized related data is ever exposed; no temporary ownership or eligibility bypass | The exact date and availability eligibility rules for each content type (for example offer validity windows, event occurrence dates); and, under the refined scope approved by the gate (P-D43), the behaviour when a related catalog record that was valid when linked later becomes ineligible, keeping four cases distinct: an invalid cross-owner reference at creation or update; a valid reference that later loses eligibility; the eligibility of the parent record; and exposure of the now-ineligible related record | The recorded decision, per-type eligibility tests and related-record tests | The issue cannot become Ready for the affected behaviour; no date or availability rule and no parent-record outcome is chosen here |
 | OQ-25b | Stale cached results never bypass suspension, unpublication or access restrictions | The eligibility side of the decided mechanism: what the eligibility contract exposes so that caches and indexes honour loss of eligibility immediately | The recorded decision and tests showing a cached eligible result is not served after suspension or unpublication | No caching mechanism, invalidation algorithm or cache package configuration is chosen; S6-T02 owns the caching implementation |
 
 A documented dependency is not a satisfied dependency.
@@ -200,7 +200,7 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | Accessibility | no | No user interface |
 | Dependency acceptance | no | No package introduced |
 | Filament Blueprint | not required | No Filament resource, page, schema, table or action |
-| Security audit | required | High-risk public data-exposure boundary: audit that every public read path uses `PublishedCatalog`, that suspension and unpublication are immediate, and that related records cannot leak other businesses' ineligible content. AC-01…AC-09 remain the concrete proof. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
+| Security audit | required | High-risk public data-exposure boundary: audit that every public read path uses `PublishedCatalog`, that suspension and unpublication are immediate, and that related records cannot leak other businesses' ineligible content. AC-01…AC-09 remain the concrete proof. Run as the last step of the implementation run (P-D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
 Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
@@ -212,7 +212,7 @@ Not applicable — not an evaluation.
 
 | Reference | Class | Resolution point | Mitigation |
 | --- | --- | --- | --- |
-| OQ-17 | B | Ready: S3-T07 (first affected); refined related-record component approved, register refinement pending Batch 6 | No date, availability or parent-record rule invented |
+| OQ-17 | B | Ready: S3-T07 (first affected); refined related-record component refined under P-D43 | No date, availability or parent-record rule invented |
 | OQ-25b | B | Before the affected eligibility or caching contract is implemented: Ready: S3-T07 (first affected); S7 issues verify | Eligibility is read-time over committed data; no cache added |
 | OQ-08 | B | Ready: S1-T17 (first affected) | Consumed; no profile state invented |
 | OQ-11a | B | Ready: S2-T06 (first affected) | Consumed; no availability value invented |
@@ -260,8 +260,8 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [moderation-and-publication.md](../../architecture/moderation-and-publication.md#publishedcatalog-eligibility); [catalog-and-taxonomy.md](../../architecture/catalog-and-taxonomy.md); [infrastructure-and-integrations.md §8](../../architecture/infrastructure-and-integrations.md#8-caching) |
 | Stage plan | [stage-3-moderation-and-media.md](../../plans/stage-3-moderation-and-media.md) |
-| Related issues | Prerequisites [S1-T17](../stage-1/S1-T17-business-and-category-foundation.md), [S2-T07](../stage-2/S2-T07-business-profiles.md), [S2-T08](../stage-2/S2-T08-places.md), [S2-T09](../stage-2/S2-T09-experiences.md), [S2-T10](../stage-2/S2-T10-events-and-occurrences.md), [S2-T11](../stage-2/S2-T11-offers.md); later activation by S3-T04 and S3-T05; caching by S6-T02 |
-| Related specifications | `docs/issues/stage-3/S3-T05-content-submission-and-first-publication.md`; `docs/issues/stage-6/S6-T02-caching-and-invalidation.md` is planned (see the [issue index](../README.md) for its canonical path) |
+| Related issues | Prerequisites [S1-T17](../stage-1/S1-T17-business-and-category-foundation.md), [S2-T07](../stage-2/S2-T07-business-profiles.md), [S2-T08](../stage-2/S2-T08-places.md), [S2-T09](../stage-2/S2-T09-experiences.md), [S2-T10](../stage-2/S2-T10-events-and-occurrences.md), [S2-T11](../stage-2/S2-T11-offers.md); later activation by [S3-T04](S3-T04-business-signup-approval-and-suspension.md) and [S3-T05](S3-T05-content-submission-and-first-publication.md); caching by [S6-T02](../stage-6/S6-T02-caching-and-invalidation.md) |
+| Related specifications | [`docs/issues/stage-3/S3-T05-content-submission-and-first-publication.md`](S3-T05-content-submission-and-first-publication.md); [`docs/issues/stage-6/S6-T02-caching-and-invalidation.md`](../stage-6/S6-T02-caching-and-invalidation.md) |
 | Pull requests | Unassigned |
 | Documentation affected | As fixed by the scope freeze |
 

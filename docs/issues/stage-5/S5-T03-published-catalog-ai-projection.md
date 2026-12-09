@@ -25,22 +25,22 @@
 - **Relevant existing architecture:** [ai-search-and-mcp.md §5](../../architecture/ai-search-and-mcp.md#5-published-catalog-projection), [§7.2](../../architecture/ai-search-and-mcp.md#72-eligibility-events-and-index-lifecycle); [moderation-and-publication.md §4.5](../../architecture/moderation-and-publication.md#45-internal-notes-and-ai-approved-notes).
 - **Source authority:** [SPEC][spec] L270 (projection), L264 (never private or unapproved notes), L204 (second-admin review), L391, L398.
 - **Behaviour that must be preserved:** `PublishedCatalog` is the only eligibility path; a changed note leaves the projection until re-approved; only the five source event names.
-- **Applicable approved decisions:** A-07, D49.
+- **Applicable approved decisions:** A-07, P-D49.
 
 ## Dependencies and readiness
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S2-T03, S2-T04, S2-T05, S3-T07, S3-T12 |
+| Explicit prerequisites | [S2-T03](../stage-2/S2-T03-category-taxonomies.md), [S2-T04](../stage-2/S2-T04-tag-dictionary.md), [S2-T05](../stage-2/S2-T05-accessibility-feature-catalog.md), [S3-T07](../stage-3/S3-T07-published-catalog-eligibility.md), [S3-T12](../stage-3/S3-T12-internal-admin-notes.md) |
 | Own stage entry | STAGE-5-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S5-T04, S5-T05 |
+| Directly blocked issues | [S5-T04](S5-T04-full-text-search.md), [S5-T05](S5-T05-dual-provider-embeddings.md) |
 | Direct Class B decisions | OQ-43 |
 | Resolution points | OQ-43: "Lifecycle: Ready: S1-T19. Each mapping: Ready of its producer or consumer" |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | None |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | [S2-T03](../stage-2/S2-T03-category-taxonomies.md), [S2-T04](../stage-2/S2-T04-tag-dictionary.md), [S2-T05](../stage-2/S2-T05-accessibility-feature-catalog.md), [S3-T07](../stage-3/S3-T07-published-catalog-eligibility.md), [S3-T12](../stage-3/S3-T12-internal-admin-notes.md) accepted and integrated in the authorized base; to be confirmed at intake, never assumed |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -191,7 +191,7 @@ Not applicable — not an evaluation.
 | Reference | Class | Resolution point | Mitigation |
 | --- | --- | --- | --- |
 | OQ-43 | B | Lifecycle: Ready: S1-T19. Each mapping: Ready of its producer or consumer | No event name invented; only source events consumed |
-| OQ-17 (refined by D43, pending Batch 6 integration; related, not a direct blocker) | B | As registered | Related records that become ineligible never contribute data; parent behaviour stays with OQ-17 |
+| OQ-17 (refined by P-D43; related, not a direct blocker) | B | As registered | Related records that become ineligible never contribute data; parent behaviour stays with OQ-17 |
 
 Remaining assumptions: None. An unresolved direct Class B decision component that the register assigns to this issue blocks its readiness until its resolution point; Class C questions block acceptance only. This specification settles no decision.
 
@@ -229,7 +229,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [ai-search-and-mcp.md §5](../../architecture/ai-search-and-mcp.md#5-published-catalog-projection) |
 | Stage plan | [stage-5-ai-readiness.md](../../plans/stage-5-ai-readiness.md) |
-| Related issues | S3-T07, S3-T12, S5-T04, S5-T05 |
+| Related issues | [S3-T07](../stage-3/S3-T07-published-catalog-eligibility.md), [S3-T12](../stage-3/S3-T12-internal-admin-notes.md), [S5-T04](S5-T04-full-text-search.md), [S5-T05](S5-T05-dual-provider-embeddings.md) |
 | Related specifications | [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None pre-authorized |

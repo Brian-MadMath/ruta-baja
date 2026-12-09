@@ -31,16 +31,16 @@
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S1-T01, S1-T15, S1-T04 |
+| Explicit prerequisites | [S1-T01](S1-T01-user-identity.md), [S1-T15](S1-T15-persistent-settings-foundation.md), [S1-T04](S1-T04-panel-providers-and-admission.md) |
 | Own stage entry | STAGE-1-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S1-T11, S4-T02, S6-T01, S6-T06, S6-T14 |
+| Directly blocked issues | [S1-T11](S1-T11-business-registration-and-pending-admission.md), [S4-T02](../stage-4/S4-T02-trips-days-and-items.md), [S6-T01](../stage-6/S6-T01-settings-cluster.md), [S6-T06](../stage-6/S6-T06-notifications-and-mail-log.md), [S6-T14](../stage-6/S6-T14-pwa-shell-and-trip-list.md) |
 | Direct Class B decisions | OQ-44b-LOC — Localization settings fields |
 | Resolution points | OQ-44b-LOC: "Ready: S1-T12 (first affected)" |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-14 (settings package compatibility for this consumer's settings class) |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | To be confirmed at intake: `users.locale` (S1-T01), settings infrastructure (S1-T15) and panels (S1-T04) integrated |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; OQ-55a and other prerequisite decisions are not direct decisions here |
 
@@ -242,8 +242,8 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [localization-geography-and-accessibility.md](../../architecture/localization-geography-and-accessibility.md); [infrastructure-and-integrations.md §6](../../architecture/infrastructure-and-integrations.md#6-persistent-settings) |
 | Stage plan | [stage-1-identity.md](../../plans/stage-1-identity.md) |
-| Related issues | S1-T01, S1-T15, S1-T04 (prerequisites); S1-T11 (adds own Localization fields), S4-T02, S6-T01, S6-T06, S6-T14 (direct dependents); S2-T02 (translatable fields) |
-| Related specifications | `docs/issues/stage-1/S1-T15-persistent-settings-foundation.md`; `docs/issues/stage-1/S1-T01-user-identity.md`; [issue index](../README.md) |
+| Related issues | [S1-T01](S1-T01-user-identity.md), [S1-T15](S1-T15-persistent-settings-foundation.md), [S1-T04](S1-T04-panel-providers-and-admission.md) (prerequisites); [S1-T11](S1-T11-business-registration-and-pending-admission.md) (adds own Localization fields), [S4-T02](../stage-4/S4-T02-trips-days-and-items.md), [S6-T01](../stage-6/S6-T01-settings-cluster.md), [S6-T06](../stage-6/S6-T06-notifications-and-mail-log.md), [S6-T14](../stage-6/S6-T14-pwa-shell-and-trip-list.md) (direct dependents); [S2-T02](../stage-2/S2-T02-translatable-markdown-and-map-fields.md) (translatable fields) |
+| Related specifications | [`docs/issues/stage-1/S1-T15-persistent-settings-foundation.md`](S1-T15-persistent-settings-foundation.md); [`docs/issues/stage-1/S1-T01-user-identity.md`](S1-T01-user-identity.md); [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None expected |
 

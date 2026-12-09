@@ -25,22 +25,22 @@
 - **Relevant existing architecture:** [travelers-trips-and-sharing.md §5](../../architecture/travelers-trips-and-sharing.md#5-trip-sharing); [privacy-and-security.md §4.1a](../../architecture/privacy-and-security.md#41a-caches); [data-model.md — trips](../../architecture/data-model.md#trips); [pwa-and-offline-storage.md §4.2](../../architecture/pwa-and-offline-storage.md#42-cache-eligibility-and-exclusions).
 - **Source authority:** [SPEC][spec] L228 (sharing), L400 (share tests), L295 (response cache exclusions), L258, L303–305; AD28; P-D12.
 - **Behaviour that must be preserved:** hash-only tokens; immediate revocation; no share-page caching anywhere, including offline and the owner's own shares; share pages read through `PublishedCatalog`.
-- **Applicable approved decisions:** AD28, P-D12, A-05, D49.
+- **Applicable approved decisions:** AD28, P-D12, A-05, P-D49.
 
 ## Dependencies and readiness
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S3-T07, S4-T02, S1-T15 |
+| Explicit prerequisites | [S3-T07](../stage-3/S3-T07-published-catalog-eligibility.md), [S4-T02](S4-T02-trips-days-and-items.md), [S1-T15](../stage-1/S1-T15-persistent-settings-foundation.md) |
 | Own stage entry | STAGE-4-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S4-T09, S4-T11, S6-T02, S6-T15 |
+| Directly blocked issues | [S4-T09](S4-T09-guest-data-claim.md), [S4-T11](S4-T11-account-deletion-and-erasure.md), [S6-T02](../stage-6/S6-T02-caching-and-invalidation.md), [S6-T15](../stage-6/S6-T15-offline-trip-caching-and-purge.md) |
 | Direct Class B decisions | OQ-44b-PRV |
 | Resolution points | OQ-44b-PRV: "Ready: S4-T01 (first affected)" |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-19 (service-worker exclusions; verified by S6-T15 — this issue provides the route marking it relies on) |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | [S3-T07](../stage-3/S3-T07-published-catalog-eligibility.md), [S4-T02](S4-T02-trips-days-and-items.md), [S1-T15](../stage-1/S1-T15-persistent-settings-foundation.md) accepted and integrated in the authorized base; to be confirmed at intake, never assumed |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -83,6 +83,7 @@ A documented dependency is not a satisfied dependency.
 | FR-07 | The share page never shows private notes, item notes, conversations or transcripts, owner identity, or budget unless `share_show_budget` is true | [SPEC][spec] L228, L400 |
 | FR-08 | The share page sends `noindex`, is rate limited, and sends headers forbidding shared and browser storage; no server-side, response, CDN or offline cache stores it, including for the owner | [SPEC][spec] L228, L295; P-D12 |
 | FR-09 | Approved sharing Privacy fields, if any, exist with approved defaults and no other field is added | OQ-44b-PRV; A-05 |
+| FR-10 | The Account Trips resource gains the source `shared` filter, the `shared` stat and the share-link relation (share status, expiry and actions; the raw token is shown only once at creation), narrowed to the current owner | [SPEC][spec] L228, L330; [FIL §9.3](../../architecture/filament-panels-and-resources.md#93-account-panel) |
 
 After approval, identifiers are never renumbered or reused; a retired requirement stays listed and is marked **Retired** with its reason and gate reference.
 
@@ -165,6 +166,7 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | AC-07 | Notes, item notes, conversation text, owner name or email, and budget are absent from the HTML; budget appears only with `share_show_budget` true | Automated (PHP 8.3, SQLite in-memory): feature test searching the response body for seeded sentinel values | Response body assertions | FR-07 |
 | AC-08 | The response carries `noindex` and `Cache-Control: no-store`; repeated requests beyond the limit are throttled; a revoked link is not served from any cache in a deployed stack | Automated (PHP 8.3, SQLite in-memory): header and rate-limit tests with in-process drivers. Manual, operator, verification environment after cherry-pick: revoke a share link on a deployed stack with the response cache, proxy or CDN in front and request the link at once; expected: the first request after revocation returns 404 and no cached copy is served; evidence: response log with timestamps and cache headers | Header assertions; operator-recorded deployed check | FR-08 |
 | AC-09 | The Privacy settings class gains only the approved sharing fields | Automated (PHP 8.3, SQLite in-memory): settings test against the decision record | Test output | FR-09 |
+| AC-10 | For owner A the `shared` filter returns only A's shared trips, the `shared` stat counts only them, and the share-link relation shows status and expiry without ever re-displaying a raw token; owner B's shares never appear | Automated (PHP 8.3, SQLite in-memory): Filament tests with shared and unshared trips of two owners | Test output | FR-10 |
 
 A retired criterion stays listed and is marked **Retired**; its identifier is never reused.
 
@@ -234,6 +236,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | AC-07 | Method stated in AC-07 | Not run | — | — | Not yet implemented | Not applicable |
 | AC-08 | Method stated in AC-08 | Not run | — | — | Not yet implemented | Not applicable |
 | AC-09 | Method stated in AC-09 | Not run | — | — | Not yet implemented | Not applicable |
+| AC-10 | Method stated in AC-10 | Not run | — | — | Not yet implemented | Not applicable |
 
 ## Related work
 
@@ -241,7 +244,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [travelers-trips-and-sharing.md §5](../../architecture/travelers-trips-and-sharing.md#5-trip-sharing) |
 | Stage plan | [stage-4-travel-and-privacy.md](../../plans/stage-4-travel-and-privacy.md) |
-| Related issues | S4-T02, S3-T07, S4-T09 (OQ-24 effects), S4-T11 (revocation on deletion), S6-T02 (cache), S6-T15 (offline exclusion), S7-T02 |
+| Related issues | [S4-T02](S4-T02-trips-days-and-items.md), [S3-T07](../stage-3/S3-T07-published-catalog-eligibility.md), [S4-T09](S4-T09-guest-data-claim.md) (OQ-24 effects), [S4-T11](S4-T11-account-deletion-and-erasure.md) (revocation on deletion), [S6-T02](../stage-6/S6-T02-caching-and-invalidation.md) (cache), [S6-T15](../stage-6/S6-T15-offline-trip-caching-and-purge.md) (offline exclusion), [S7-T02](../stage-7/S7-T02-privacy-and-data-exposure-verification.md) |
 | Related specifications | [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None pre-authorized |

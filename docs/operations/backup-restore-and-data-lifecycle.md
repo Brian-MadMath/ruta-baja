@@ -20,7 +20,7 @@ Defines backup confidentiality and retention, the data lifecycle for every perso
 | Key access | Segregated from ordinary application access |
 | Downloads | Least-privilege, explicit permission, recent authentication (OQ-36) |
 | Retention | Bounded; duration **OQ-20a** (no duration is invented) |
-| Restores | Tested in an isolated environment by the operator (VER-10, S6-T16); agents never run real backup, restore, replay, queue, scheduler, migration or Redis recovery commands (D49) |
+| Restores | Tested in an isolated environment by the operator (VER-10, S6-T16); agents never run real backup, restore, replay, queue, scheduler, migration or Redis recovery commands (P-D49) |
 | Deletion replay | Deletions are replayed after restore (**OQ-41**) |
 | Package | shuvroroy/filament-spatie-laravel-backup (S6-T07) |
 | Secrets | No secrets or provider/model selection exposed through backups; provenance treatment **OQ-57** |
@@ -103,6 +103,8 @@ Erasure is designed in Stage 4 so that it survives restoration; this is not disc
 Erasure deletes child rows, invalidates sessions and caches and anonymizes logs (L399); restore with deletion replay (VER-10); log privacy (VER-15); export isolation; share revocation; purge jobs. None has run.
 
 ## 10. Related documents
+
+Specifications citing this document (8): [S3-T13](../issues/stage-3/S3-T13-unpublish-archive-restore-and-slug-redirects.md), [S4-T10](../issues/stage-4/S4-T10-privacy-requests-and-export.md), [S4-T11](../issues/stage-4/S4-T11-account-deletion-and-erasure.md), [S4-T12](../issues/stage-4/S4-T12-retention-policy-and-purge-jobs.md), [S6-T07](../issues/stage-6/S6-T07-backups-and-restore.md), [S6-T15](../issues/stage-6/S6-T15-offline-trip-caching-and-purge.md), [S6-T16](../issues/stage-6/S6-T16-deployment-and-recovery-rehearsal.md), [S7-T02](../issues/stage-7/S7-T02-privacy-and-data-exposure-verification.md). All specifications: [issue index](../issues/README.md); documentation map: [docs/README.md](../README.md).
 
 [deployment-and-configuration.md](deployment-and-configuration.md) · [queues-scheduler-and-monitoring.md](queues-scheduler-and-monitoring.md) · [privacy-and-security.md](../architecture/privacy-and-security.md) · [open-questions-and-risks.md](../decisions/open-questions-and-risks.md)
 

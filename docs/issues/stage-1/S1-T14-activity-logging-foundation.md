@@ -31,16 +31,16 @@
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S0-T06, S1-T01 |
+| Explicit prerequisites | [S0-T06](../stage-0/S0-T06-quality-tooling-and-test-harness.md), [S1-T01](S1-T01-user-identity.md) |
 | Own stage entry | STAGE-1-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Conditional reverse dependency: S1-T11 requires this issue only if **OQ-45** establishes that business registration emits a required activity event. Inactive by default ([roadmap §9](../../plans/README.md#9-conditional-dependency-and-activation-rules)) |
-| Directly blocked issues | S1-T03, S1-T13, S3-T02, S3-T03, S4-T11, S5-T08, S6-T01, S6-T17 |
+| Directly blocked issues | [S1-T03](S1-T03-super-admin-authority.md), [S1-T13](S1-T13-admin-user-and-role-management.md), [S3-T02](../stage-3/S3-T02-field-auditing-and-log-surfaces.md), [S3-T03](../stage-3/S3-T03-approval-request-lifecycle.md), [S4-T11](../stage-4/S4-T11-account-deletion-and-erasure.md), [S5-T08](../stage-5/S5-T08-admin-mcp-server.md), [S6-T01](../stage-6/S6-T01-settings-cluster.md), [S6-T17](../stage-6/S6-T17-administrative-impersonation.md) |
 | Direct Class B decisions | OQ-45, OQ-51, OQ-20a (own activity-log retention only) |
 | Resolution points | OQ-45: "Ready: S1-T14 (first affected). If registration requires an activity event, the optional edge S1-T11 → S1-T14 applies". OQ-51: "Ready: S1-T14 (first affected)". OQ-20a: "**Log retention:** decided per log by its first owner — S1-T14 (activity log) … at that owner's Ready. **Backup retention:** Ready: S6-T07. Backup retention is never a prerequisite of the logging issues" |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-02 (upstream `activity_log` migration), VER-15 (activity-log privacy: no IP or user agent; redaction), VER-01 (package resolution and audit at acceptance) |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | S0-T06 and S1-T01 accepted and integrated in the authorized base; to be confirmed at intake |
 | Inherited blockers | Blocked by inheritance while S0-T06 or S1-T01 is not accepted and integrated |
 
@@ -248,8 +248,8 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [identity-and-authorization.md §4.9](../../architecture/identity-and-authorization.md#49-activity-logging-foundation-amendment); [data-model.md — activity_log](../../architecture/data-model.md#activity_log); [privacy-and-security.md](../../architecture/privacy-and-security.md) |
 | Stage plan | [stage-1-identity.md](../../plans/stage-1-identity.md) |
-| Related issues | S1-T03, S1-T13 (first consumers), S1-T11 (conditional), S3-T02 (surfaces and field auditing), S4-T11 (erasure), S1-T10 (separate authentication log) |
-| Related specifications | `docs/issues/stage-1/S1-T03-super-admin-authority.md`, `docs/issues/stage-3/S3-T02-field-auditing-and-log-surfaces.md`; [issue index](../README.md) |
+| Related issues | [S1-T03](S1-T03-super-admin-authority.md), [S1-T13](S1-T13-admin-user-and-role-management.md) (first consumers), [S1-T11](S1-T11-business-registration-and-pending-admission.md) (conditional), [S3-T02](../stage-3/S3-T02-field-auditing-and-log-surfaces.md) (surfaces and field auditing), [S4-T11](../stage-4/S4-T11-account-deletion-and-erasure.md) (erasure), [S1-T10](S1-T10-authentication-event-log.md) (separate authentication log) |
+| Related specifications | [`docs/issues/stage-1/S1-T03-super-admin-authority.md`](S1-T03-super-admin-authority.md), [`docs/issues/stage-3/S3-T02-field-auditing-and-log-surfaces.md`](../stage-3/S3-T02-field-auditing-and-log-surfaces.md); [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | Catalog and anonymization contract recording, as fixed by the scope freeze |
 

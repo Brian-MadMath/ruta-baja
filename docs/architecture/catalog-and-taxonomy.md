@@ -181,6 +181,8 @@ OQ-06, OQ-08, OQ-09, OQ-10, OQ-11a, OQ-11b, OQ-11c, OQ-11j, OQ-12, OQ-17, OQ-39,
 
 ## 13. Related documents
 
+Specifications citing this document (14): [S1-T17](../issues/stage-1/S1-T17-business-and-category-foundation.md), [S2-T01](../issues/stage-2/S2-T01-money-schedules-and-geospatial-queries.md), [S2-T03](../issues/stage-2/S2-T03-category-taxonomies.md), [S2-T04](../issues/stage-2/S2-T04-tag-dictionary.md), [S2-T05](../issues/stage-2/S2-T05-accessibility-feature-catalog.md), [S2-T06](../issues/stage-2/S2-T06-catalog-content-foundation.md), [S2-T07](../issues/stage-2/S2-T07-business-profiles.md), [S2-T08](../issues/stage-2/S2-T08-places.md), [S2-T09](../issues/stage-2/S2-T09-experiences.md), [S2-T10](../issues/stage-2/S2-T10-events-and-occurrences.md), [S2-T11](../issues/stage-2/S2-T11-offers.md), [S3-T07](../issues/stage-3/S3-T07-published-catalog-eligibility.md), [S3-T10](../issues/stage-3/S3-T10-staged-relations-in-approvals.md), [S3-T13](../issues/stage-3/S3-T13-unpublish-archive-restore-and-slug-redirects.md). All specifications: [issue index](../issues/README.md); documentation map: [docs/README.md](../README.md).
+
 [overview.md](overview.md) · [data-model.md](data-model.md) · [moderation-and-publication.md](moderation-and-publication.md) · [media-and-storage.md](media-and-storage.md) · [localization-geography-and-accessibility.md](localization-geography-and-accessibility.md) · [filament-panels-and-resources.md](filament-panels-and-resources.md)
 
 ## 14. Source references

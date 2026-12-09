@@ -25,13 +25,13 @@
 - **Relevant existing architecture:** [infrastructure-and-integrations.md §15](../../architecture/infrastructure-and-integrations.md#15-conditional-capabilities).
 - **Source authority:** [SPEC][spec] L310 (Watchdog read-only until reviewed); P-D25, A-06.
 - **Behaviour that must be preserved:** read-only by default; inactive unless activated.
-- **Applicable approved decisions:** P-D25, A-06, D49.
+- **Applicable approved decisions:** P-D25, A-06, P-D49.
 
 ## Dependencies and readiness
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S1-T05, S6-T11 |
+| Explicit prerequisites | [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md), [S6-T11](S6-T11-watchdog-security-review.md) |
 | Own stage entry | STAGE-6-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Activated by S6-T11; when active, a prerequisite of S6-T16 and STAGE-6-EXIT ([roadmap §9](../../plans/README.md#9-conditional-dependency-and-activation-rules)) |
 | Directly blocked issues | None |
@@ -40,7 +40,7 @@
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | None |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md), [S6-T11](S6-T11-watchdog-security-review.md) accepted and integrated in the authorized base; to be confirmed at intake, never assumed |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -212,7 +212,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [infrastructure-and-integrations.md §15](../../architecture/infrastructure-and-integrations.md#15-conditional-capabilities) |
 | Stage plan | [stage-6-operations-and-pwa.md](../../plans/stage-6-operations-and-pwa.md) |
-| Related issues | S6-T11, S1-T05, S6-T16 |
+| Related issues | [S6-T11](S6-T11-watchdog-security-review.md), [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md), [S6-T16](S6-T16-deployment-and-recovery-rehearsal.md) |
 | Related specifications | [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None pre-authorized |

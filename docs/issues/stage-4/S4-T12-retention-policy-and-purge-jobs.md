@@ -25,22 +25,22 @@
 - **Relevant existing architecture:** [privacy-and-security.md §7](../../architecture/privacy-and-security.md#7-retention); [backup-restore-and-data-lifecycle.md](../../operations/backup-restore-and-data-lifecycle.md#1-purpose-and-scope).
 - **Source authority:** [SPEC][spec] L248, L249, L254 (retention rules), L256; A-05.
 - **Behaviour that must be preserved:** holds protect records from purge; Stage 6 scheduling is not assumed to exist; S4-T12 is not the first introducer of Privacy settings; immediate online revocation is not changed by purge timing.
-- **Applicable approved decisions:** A-05, A-07, D49.
+- **Applicable approved decisions:** A-05, A-07, P-D49.
 
 ## Dependencies and readiness
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S1-T15, S3-T13, S4-T01, S4-T05, S4-T11 |
+| Explicit prerequisites | [S1-T15](../stage-1/S1-T15-persistent-settings-foundation.md), [S3-T13](../stage-3/S3-T13-unpublish-archive-restore-and-slug-redirects.md), [S4-T01](S4-T01-visitor-identity-and-owner-context.md), [S4-T05](S4-T05-conversations-storage.md), [S4-T11](S4-T11-account-deletion-and-erasure.md) |
 | Own stage entry | STAGE-4-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S6-T01, S6-T04, S7-T02 |
+| Directly blocked issues | [S6-T01](../stage-6/S6-T01-settings-cluster.md), [S6-T04](../stage-6/S6-T04-scheduler-and-outbox-operations.md), [S7-T02](../stage-7/S7-T02-privacy-and-data-exposure-verification.md) |
 | Direct Class B decisions | OQ-20b, OQ-41 |
 | Resolution points | OQ-20b: "Ready: S3-T13 (first affected)"; OQ-41: "Ready: S4-T11 — a Stage 4 erasure-design prerequisite, not deferred to Stage 6" |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | None owned |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | [S1-T15](../stage-1/S1-T15-persistent-settings-foundation.md), [S3-T13](../stage-3/S3-T13-unpublish-archive-restore-and-slug-redirects.md), [S4-T01](S4-T01-visitor-identity-and-owner-context.md), [S4-T05](S4-T05-conversations-storage.md), [S4-T11](S4-T11-account-deletion-and-erasure.md) accepted and integrated in the authorized base; to be confirmed at intake, never assumed |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -233,7 +233,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [privacy-and-security.md §7](../../architecture/privacy-and-security.md#7-retention) |
 | Stage plan | [stage-4-travel-and-privacy.md](../../plans/stage-4-travel-and-privacy.md) |
-| Related issues | S3-T13, S4-T01, S4-T05, S4-T11, S6-T01, S6-T04, S7-T02 |
+| Related issues | [S3-T13](../stage-3/S3-T13-unpublish-archive-restore-and-slug-redirects.md), [S4-T01](S4-T01-visitor-identity-and-owner-context.md), [S4-T05](S4-T05-conversations-storage.md), [S4-T11](S4-T11-account-deletion-and-erasure.md), [S6-T01](../stage-6/S6-T01-settings-cluster.md), [S6-T04](../stage-6/S6-T04-scheduler-and-outbox-operations.md), [S7-T02](../stage-7/S7-T02-privacy-and-data-exposure-verification.md) |
 | Related specifications | [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None pre-authorized |

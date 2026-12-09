@@ -31,7 +31,7 @@
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S1-T06, S1-T07, S1-T08, S1-T09 |
+| Explicit prerequisites | [S1-T06](S1-T06-core-authentication-and-abuse-protection.md), [S1-T07](S1-T07-google-sign-in.md), [S1-T08](S1-T08-passkeys.md), [S1-T09](S1-T09-magic-link-sign-in.md) |
 | Own stage entry | STAGE-1-ENTRY |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
 | Directly blocked issues | None |
@@ -40,7 +40,7 @@
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-15 (authentication-log privacy: no IP or user agent; approved redaction), VER-01, VER-02 (package acceptance and migration review), VER-11 (manual accessibility of the Admin log page) |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | To be confirmed at intake: S1-T06…S1-T09 accepted and integrated |
 | Inherited blockers | Blocked by inheritance while any of S1-T06…S1-T09 is not accepted and integrated |
 
@@ -174,8 +174,8 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | Other manual verification | yes | Schema and configuration review for IP and user-agent exclusion (VER-15) |
 | Accessibility | yes | VER-11 checks of the Admin log page |
 | Dependency acceptance | yes | OQ-05c package (VER-01, VER-02) |
-| Filament Blueprint | not required | An Admin read-only log page with table and filters is planned; read-only Blueprint planning after the scope freeze, or an explicitly approved P-D25 alternative. Under D49 this is not large UI work: the Blueprint guidelines apply during implementation and no separate Blueprint prompt runs |
-| Security audit | required | High-risk: Admin panel log access and the privacy boundary of authentication data across all three panels' flows. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
+| Filament Blueprint | not required | An Admin read-only log page with table and filters is planned; read-only Blueprint planning after the scope freeze, or an explicitly approved P-D25 alternative. Under P-D49 this is not large UI work: the Blueprint guidelines apply during implementation and no separate Blueprint prompt runs |
+| Security audit | required | High-risk: Admin panel log access and the privacy boundary of authentication data across all three panels' flows. Run as the last step of the implementation run (P-D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
 Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
@@ -229,8 +229,8 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [identity-and-authorization.md §4.8](../../architecture/identity-and-authorization.md#48-authentication-event-logging); [privacy-and-security.md](../../architecture/privacy-and-security.md) |
 | Stage plan | [stage-1-identity.md](../../plans/stage-1-identity.md) |
-| Related issues | S1-T06, S1-T07, S1-T08, S1-T09 (prerequisites); S1-T14 (activity log); S3-T02 (field audits and log surfaces); S4-T11 (erasure anonymization); S6-T07 (backup retention) |
-| Related specifications | `docs/issues/stage-1/S1-T06-core-authentication-and-abuse-protection.md`; [issue index](../README.md) |
+| Related issues | [S1-T06](S1-T06-core-authentication-and-abuse-protection.md), [S1-T07](S1-T07-google-sign-in.md), [S1-T08](S1-T08-passkeys.md), [S1-T09](S1-T09-magic-link-sign-in.md) (prerequisites); [S1-T14](S1-T14-activity-logging-foundation.md) (activity log); [S3-T02](../stage-3/S3-T02-field-auditing-and-log-surfaces.md) (field audits and log surfaces); [S4-T11](../stage-4/S4-T11-account-deletion-and-erasure.md) (erasure anonymization); [S6-T07](../stage-6/S6-T07-backups-and-restore.md) (backup retention) |
+| Related specifications | [`docs/issues/stage-1/S1-T06-core-authentication-and-abuse-protection.md`](S1-T06-core-authentication-and-abuse-protection.md); [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | [dependencies-and-compatibility.md](../../development/dependencies-and-compatibility.md), as fixed by the scope freeze |
 

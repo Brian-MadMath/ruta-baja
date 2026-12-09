@@ -31,16 +31,16 @@
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S1-T02, S1-T03, S1-T05, S1-T06, S1-T14 |
+| Explicit prerequisites | [S1-T02](S1-T02-roles-permissions-and-shield.md), [S1-T03](S1-T03-super-admin-authority.md), [S1-T05](S1-T05-base-resources-and-shared-builders.md), [S1-T06](S1-T06-core-authentication-and-abuse-protection.md), [S1-T14](S1-T14-activity-logging-foundation.md) |
 | Own stage entry | STAGE-1-ENTRY (see [roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — this issue has no optional edge. It is a prerequisite of the conditional implementation S6-T17 only through the canonical graph's base edge; nothing here activates S6-T17 |
-| Directly blocked issues | S6-T13, S6-T17, S7-T01 |
+| Directly blocked issues | [S6-T13](../stage-6/S6-T13-administrative-impersonation-decision.md), [S6-T17](../stage-6/S6-T17-administrative-impersonation.md), [S7-T01](../stage-7/S7-T01-authorization-isolation-verification.md) |
 | Direct Class B decisions | OQ-36 (recent-authentication window, as applied to role and type changes); OQ-45 (activity events for user and role changes); OQ-46 (component: this issue invokes revocation for role and type changes); OQ-50 (component: the admin Users surface's support-metadata field set) |
 | Resolution points | OQ-36: "Ready: S1-T06 (first affected)" — consumed here at this issue's Ready. OQ-45: "Ready: S1-T14 (first affected) …" — the entries for user and role changes are needed at this issue's Ready. OQ-46: "Ready: S1-T06 (first affected; establishes the mechanism). S1-T13 (role and type changes) … are direct consumers that invoke revocation; each needs the resolved mechanism at its own Ready". OQ-50: "Ready: each listed issue's admin traveler surface" — here, the Users resource |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-05 and VER-17 are S1-T02's and are relied on; VER-16 (Redis session revocation, including failed invalidation) applies to this issue's revocation calls as a revocation consumer; VER-11 (manual accessibility) for the two resources |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | S1-T02, S1-T03, S1-T05, S1-T06 and S1-T14 accepted and integrated; confirmed at intake |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated |
 
@@ -196,8 +196,8 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | Other manual verification | yes | Accessibility checks and review of OQ-50 field set (AC-12) |
 | Accessibility | yes | VER-11 manual checks on both resources (AC-12) |
 | Dependency acceptance | no | No new package; Shield accepted by S1-T02 |
-| Filament Blueprint | required | Two substantive Admin resources with actions; read-only Blueprint planning after the scope freeze. If it cannot run, an explicitly approved alternative verification workflow is required before acceptance (P-D25, OQ-04). Large UI work under D49: a separate read-only Blueprint prompt |
-| Security audit | required | Admin panel Users and Roles resources, their actions, relation managers, bulk actions and Livewire endpoints; super-admin flag protection; role/type drift; revocation fail-closed behaviour. P-D25 applies if it cannot run. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
+| Filament Blueprint | required | Two substantive Admin resources with actions; read-only Blueprint planning after the scope freeze. If it cannot run, an explicitly approved alternative verification workflow is required before acceptance (P-D25, OQ-04). Large UI work under P-D49: a separate read-only Blueprint prompt |
+| Security audit | required | Admin panel Users and Roles resources, their actions, relation managers, bulk actions and Livewire endpoints; super-admin flag protection; role/type drift; revocation fail-closed behaviour. P-D25 applies if it cannot run. Run as the last step of the implementation run (P-D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
 Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
@@ -257,8 +257,8 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [filament-panels-and-resources.md §9.1](../../architecture/filament-panels-and-resources.md#91-admin-panel); [identity-and-authorization.md](../../architecture/identity-and-authorization.md); [privacy-and-security.md §4.7](../../architecture/privacy-and-security.md#47-support-metadata-and-admin-notes) |
 | Stage plan | [stage-1-identity.md](../../plans/stage-1-identity.md) |
-| Related issues | S1-T02, S1-T03, S1-T05, S1-T06, S1-T14 (prerequisites); S6-T13, S6-T17, S7-T01 (dependents); S4-T01…S4-T05 (later OQ-50 surfaces) |
-| Related specifications | `docs/issues/stage-1/S1-T03-super-admin-authority.md`; `docs/issues/stage-1/S1-T06-core-authentication-and-abuse-protection.md`; [issue index](../README.md) |
+| Related issues | [S1-T02](S1-T02-roles-permissions-and-shield.md), [S1-T03](S1-T03-super-admin-authority.md), [S1-T05](S1-T05-base-resources-and-shared-builders.md), [S1-T06](S1-T06-core-authentication-and-abuse-protection.md), [S1-T14](S1-T14-activity-logging-foundation.md) (prerequisites); [S6-T13](../stage-6/S6-T13-administrative-impersonation-decision.md), [S6-T17](../stage-6/S6-T17-administrative-impersonation.md), [S7-T01](../stage-7/S7-T01-authorization-isolation-verification.md) (dependents); [S4-T01](../stage-4/S4-T01-visitor-identity-and-owner-context.md)…[S4-T05](../stage-4/S4-T05-conversations-storage.md) (later OQ-50 surfaces) |
+| Related specifications | [`docs/issues/stage-1/S1-T03-super-admin-authority.md`](S1-T03-super-admin-authority.md); [`docs/issues/stage-1/S1-T06-core-authentication-and-abuse-protection.md`](S1-T06-core-authentication-and-abuse-protection.md); [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None expected beyond issue-level presentation decisions |
 

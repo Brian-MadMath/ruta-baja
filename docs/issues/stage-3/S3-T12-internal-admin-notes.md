@@ -31,17 +31,17 @@
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S1-T05, S2-T07, S2-T08, S2-T09, S2-T10, S2-T11, S3-T02 |
+| Explicit prerequisites | [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md), [S2-T07](../stage-2/S2-T07-business-profiles.md), [S2-T08](../stage-2/S2-T08-places.md), [S2-T09](../stage-2/S2-T09-experiences.md), [S2-T10](../stage-2/S2-T10-events-and-occurrences.md), [S2-T11](../stage-2/S2-T11-offers.md), [S3-T02](S3-T02-field-auditing-and-log-surfaces.md) |
 | Own stage entry | STAGE-3-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S5-T03 |
+| Directly blocked issues | [S5-T03](../stage-5/S5-T03-published-catalog-ai-projection.md) |
 | Direct Class B decisions | OQ-43 (only the mapping of AI-approved-note approval, change and withdrawal onto source-defined events) |
 | Resolution points | OQ-43: "Lifecycle: Ready: S1-T19. Each mapping: Ready of its producer or consumer" — the note mapping is resolved at this issue's Ready as its producer |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-09 (comments package source review), VER-02 (upstream migration review), VER-11 (manual accessibility of the notes UI) |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks; Blueprint planning available or an explicitly approved alternative (P-D25, OQ-04) |
-| Prerequisite changes present in the authorized base | [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md), [S2-T07](../stage-2/S2-T07-business-profiles.md), [S2-T08](../stage-2/S2-T08-places.md), [S2-T09](../stage-2/S2-T09-experiences.md), [S2-T10](../stage-2/S2-T10-events-and-occurrences.md), [S2-T11](../stage-2/S2-T11-offers.md) and S3-T02 (`docs/issues/stage-3/S3-T02-field-auditing-and-log-surfaces.md`) accepted and integrated in the authorized base; to be confirmed at intake |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks; Blueprint planning available or an explicitly approved alternative (P-D25, OQ-04) |
+| Prerequisite changes present in the authorized base | [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md), [S2-T07](../stage-2/S2-T07-business-profiles.md), [S2-T08](../stage-2/S2-T08-places.md), [S2-T09](../stage-2/S2-T09-experiences.md), [S2-T10](../stage-2/S2-T10-events-and-occurrences.md), [S2-T11](../stage-2/S2-T11-offers.md) and S3-T02 ([`docs/issues/stage-3/S3-T02-field-auditing-and-log-surfaces.md`](S3-T02-field-auditing-and-log-surfaces.md)) accepted and integrated in the authorized base; to be confirmed at intake |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
 **Direct decision — scope for this issue.**
@@ -210,8 +210,8 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | Other manual verification | yes | VER-09 source review record and accessibility checks (AC-01, AC-13) |
 | Accessibility | yes | VER-11 (AC-13) |
 | Dependency acceptance | yes | Package acceptance procedure, `composer audit`, migration review (AC-01, AC-02; VER-02, VER-09) |
-| Filament Blueprint | required | Substantive Admin components and actions on five resources; if Blueprint cannot run, an explicitly approved alternative is required before acceptance (P-D25). Large UI work under D49: a separate read-only Blueprint prompt |
-| Security audit | required | High-risk admin-only data: note access across Admin, Business and Account panels, `Comment` policy, approve-for-AI action, sanitization and projection boundary. Run as the last step of the implementation run (D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
+| Filament Blueprint | required | Substantive Admin components and actions on five resources; if Blueprint cannot run, an explicitly approved alternative is required before acceptance (P-D25). Large UI work under P-D49: a separate read-only Blueprint prompt |
+| Security audit | required | High-risk admin-only data: note access across Admin, Business and Account panels, `Comment` policy, approve-for-AI action, sanitization and projection boundary. Run as the last step of the implementation run (P-D49); the audit changes nothing, and in-scope fixes are folded into the task commit |
 
 Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
 
@@ -226,7 +226,7 @@ Not applicable — not an evaluation.
 | OQ-43 | B | Lifecycle: Ready: S1-T19. Each mapping: Ready of its producer or consumer | No refresh signal or event name invented; Ready waits for the note mapping |
 | OQ-45 (consumed) | B | As decided for S1-T14 | Activity entries use the approved catalog only |
 | RISK-03 | — | — | Source review before adoption; replacement only by approval; blocks acceptance until reviewed |
-| OQ-55h (approved pending Batch 6 register integration; related, not a direct blocker) | B | Before the first affected schema-owning issue becomes Ready | `comments` is a package-owned table with application columns; the application-owned identity-generation answer applies only as far as actual package verification (VER-02) permits, and no representation is imposed on the upstream migration |
+| OQ-55h (related, not a direct blocker) | B | Before the first affected schema-owning issue becomes Ready | `comments` is a package-owned table with application columns; the application-owned identity-generation answer applies only as far as actual package verification (VER-02) permits, and no representation is imposed on the upstream migration |
 | Intake confirmations | — | Scope freeze | Sanitization rules and the rule for notes without an author are recorded at scope freeze; none is assumed |
 
 Remaining assumptions: None. An unresolved direct Class B decision component that the register assigns to this issue blocks its readiness until its resolution point. This specification settles no decision.
@@ -272,8 +272,8 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [moderation-and-publication.md §4.5](../../architecture/moderation-and-publication.md#45-internal-notes-and-ai-approved-notes); [ai-search-and-mcp.md](../../architecture/ai-search-and-mcp.md); [data-model.md — comments](../../architecture/data-model.md#comments) |
 | Stage plan | [stage-3-moderation-and-media.md](../../plans/stage-3-moderation-and-media.md) |
-| Related issues | S3-T02 (audits and log surfaces), S5-T03 (projection consumer), S1-T14 (activity), S1-T19 (outbox), S2-T07…S2-T11 (subjects) |
-| Related specifications | [S2-T02](../stage-2/S2-T02-translatable-markdown-and-map-fields.md); `docs/issues/stage-5/S5-T03-published-catalog-ai-projection.md`; [issue index](../README.md) |
+| Related issues | [S3-T02](S3-T02-field-auditing-and-log-surfaces.md) (audits and log surfaces), [S5-T03](../stage-5/S5-T03-published-catalog-ai-projection.md) (projection consumer), [S1-T14](../stage-1/S1-T14-activity-logging-foundation.md) (activity), [S1-T19](../stage-1/S1-T19-transactional-outbox.md) (outbox), [S2-T07](../stage-2/S2-T07-business-profiles.md)…[S2-T11](../stage-2/S2-T11-offers.md) (subjects) |
+| Related specifications | [S2-T02](../stage-2/S2-T02-translatable-markdown-and-map-fields.md); [`docs/issues/stage-5/S5-T03-published-catalog-ai-projection.md`](../stage-5/S5-T03-published-catalog-ai-projection.md); [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | Compatibility register row for the comments package |
 

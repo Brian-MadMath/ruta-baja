@@ -25,22 +25,22 @@
 - **Relevant existing architecture:** [deployment-and-configuration.md §8](../../operations/deployment-and-configuration.md#8-deployment-and-rollback-contract); [backup-restore-and-data-lifecycle.md §5](../../operations/backup-restore-and-data-lifecycle.md#5-restore-runbook), [§6](../../operations/backup-restore-and-data-lifecycle.md#6-deletion-replay-sequencing).
 - **Source authority:** [SPEC][spec] L310 (tested restores; deletions replayed), L403 (manual backup restore, worker restart, expired tokens, failover); A-07.
 - **Behaviour that must be preserved:** rehearsal on non-production only; no claim of a tested restore before the operator records it; active conditional implementations are included.
-- **Applicable approved decisions:** A-07, D49.
+- **Applicable approved decisions:** A-07, P-D49.
 
 ## Dependencies and readiness
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S6-T01, S6-T02, S6-T03, S6-T04, S6-T05, S6-T06, S6-T07, S6-T08, S6-T09, S6-T10, S6-T14, S6-T15 |
+| Explicit prerequisites | [S6-T01](S6-T01-settings-cluster.md), [S6-T02](S6-T02-caching-and-invalidation.md), [S6-T03](S6-T03-queue-workers-and-job-monitoring.md), [S6-T04](S6-T04-scheduler-and-outbox-operations.md), [S6-T05](S6-T05-outgoing-webhooks.md), [S6-T06](S6-T06-notifications-and-mail-log.md), [S6-T07](S6-T07-backups-and-restore.md), [S6-T08](S6-T08-health-checks-and-environment-indicator.md), [S6-T09](S6-T09-geoip-city-detection.md), [S6-T10](S6-T10-consent-gated-analytics.md), [S6-T14](S6-T14-pwa-shell-and-trip-list.md), [S6-T15](S6-T15-offline-trip-caching-and-purge.md) |
 | Own stage entry | STAGE-6-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S7-T01, S7-T02, S7-T03, S7-T04 |
+| Directly blocked issues | [S7-T01](../stage-7/S7-T01-authorization-isolation-verification.md), [S7-T02](../stage-7/S7-T02-privacy-and-data-exposure-verification.md), [S7-T03](../stage-7/S7-T03-accessibility-conformance-review.md), [S7-T04](../stage-7/S7-T04-dependency-and-production-security-review.md) |
 | Direct Class B decisions | OQ-27, OQ-41 |
 | Resolution points | OQ-27: "Ready: S6-T03 (first affected)"; OQ-41: "Ready: S4-T11 — a Stage 4 erasure-design prerequisite, not deferred to Stage 6" |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-10 (restore and deletion replay — operator evidence); VER-16 |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | [S6-T01](S6-T01-settings-cluster.md), [S6-T02](S6-T02-caching-and-invalidation.md), [S6-T03](S6-T03-queue-workers-and-job-monitoring.md), [S6-T04](S6-T04-scheduler-and-outbox-operations.md), [S6-T05](S6-T05-outgoing-webhooks.md), [S6-T06](S6-T06-notifications-and-mail-log.md), [S6-T07](S6-T07-backups-and-restore.md), [S6-T08](S6-T08-health-checks-and-environment-indicator.md), [S6-T09](S6-T09-geoip-city-detection.md), [S6-T10](S6-T10-consent-gated-analytics.md), [S6-T14](S6-T14-pwa-shell-and-trip-list.md), [S6-T15](S6-T15-offline-trip-caching-and-purge.md) accepted and integrated in the authorized base; to be confirmed at intake, never assumed |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -239,7 +239,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [backup-restore-and-data-lifecycle.md §5](../../operations/backup-restore-and-data-lifecycle.md#5-restore-runbook) |
 | Stage plan | [stage-6-operations-and-pwa.md](../../plans/stage-6-operations-and-pwa.md) |
-| Related issues | S6-T01…S6-T10, S6-T14, S6-T15, S6-T17…S6-T19 (when active), S7-T01…S7-T05 |
+| Related issues | [S6-T01](S6-T01-settings-cluster.md)…[S6-T10](S6-T10-consent-gated-analytics.md), [S6-T14](S6-T14-pwa-shell-and-trip-list.md), [S6-T15](S6-T15-offline-trip-caching-and-purge.md), [S6-T17](S6-T17-administrative-impersonation.md)…[S6-T19](S6-T19-generated-avatars.md) (when active), [S7-T01](../stage-7/S7-T01-authorization-isolation-verification.md)…[S7-T05](../stage-7/S7-T05-release-bootstrap-and-runbook-finalization.md) |
 | Related specifications | [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None pre-authorized |

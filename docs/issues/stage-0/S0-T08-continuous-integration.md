@@ -21,17 +21,17 @@
 
 ## Objective and context
 
-- **Desired outcome:** every change on the repository's integration branches runs a CI pipeline on the approved platform in which each job runs on PHP 8.3 with SQLite in-memory and in-process drivers, runs the S0-T06 effective-configuration preflight, and executes Pint, Larastan, Pest and the applicable `composer audit`; CI never contacts PostgreSQL or Redis (D49) and PostgreSQL-specific tests are reported as skipped; the pipeline fails on any failure, never requires licensed Blueprint, keeps CI credentials separate from every other environment, and deploys nothing. Actual CI-run evidence demonstrates this.
+- **Desired outcome:** every change on the repository's integration branches runs a CI pipeline on the approved platform in which each job runs on PHP 8.3 with SQLite in-memory and in-process drivers, runs the S0-T06 effective-configuration preflight, and executes Pint, Larastan, Pest and the applicable `composer audit`; CI never contacts PostgreSQL or Redis (P-D49) and PostgreSQL-specific tests are reported as skipped; the pipeline fails on any failure, never requires licensed Blueprint, keeps CI credentials separate from every other environment, and deploys nothing. Actual CI-run evidence demonstrates this.
 - **Relevant existing architecture:** [local-environment.md §5](../../development/local-environment.md#5-environment-separation-and-isolation) (CI isolation row) and [§7](../../development/local-environment.md#7-preflight-before-migrations-or-integration-tests); [testing-and-quality-gates.md §5](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules); [infrastructure-and-integrations.md §3](../../architecture/infrastructure-and-integrations.md#3-runtime-stack-and-dependency-status) (Blueprint does not block CI).
-- **Source authority:** [SPEC][spec] §18 L386 (Stage 0 includes CI), §1 L35 (Pest, Larastan, Pint; integration tests on real PostgreSQL — satisfied by the operator's manual checks under D49), L380 (`composer audit`); [TPL][tpl] C7 (CI on PHP 8.3 with SQLite in-memory and in-process drivers), C6 (credentials).
+- **Source authority:** [SPEC][spec] §18 L386 (Stage 0 includes CI), §1 L35 (Pest, Larastan, Pint; integration tests on real PostgreSQL — satisfied by the operator's manual checks under P-D49), L380 (`composer audit`); [TPL][tpl] C7 (CI on PHP 8.3 with SQLite in-memory and in-process drivers), C6 (credentials).
 - **Behaviour that must be preserved:** the S0-T06 harness contract (preflight fails closed; no weakening of tests; pgsql-only tests skip, never pass falsely); the S0-T03 and S0-T04 production service requirements, verified manually by the operator rather than in CI; the absence of any deployment pipeline in Stage 0.
-- **Applicable approved decisions:** P-D5 (PostgreSQL and Redis in production), PRE-001 (TPL C6, C7), A-06 and P-D25 (Blueprint never blocks CI), D49 ([decision-traceability.md §9.1](../../decisions/decision-traceability.md#91-updated-decision-gate-guidelines-d49)).
+- **Applicable approved decisions:** P-D5 (PostgreSQL and Redis in production), PRE-001 (TPL C6, C7), A-06 and P-D25 (Blueprint never blocks CI), P-D49 ([decision-traceability.md §9.1](../../decisions/decision-traceability.md#91-updated-decision-gate-guidelines-p-d49)).
 
 ## Dependencies and readiness
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S0-T06 |
+| Explicit prerequisites | [S0-T06](S0-T06-quality-tooling-and-test-harness.md) |
 | Own stage entry | STAGE-0-ENTRY (see [roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue. S0-T07 is deliberately not a prerequisite |
 | Directly blocked issues | None (STAGE-0-EXIT requires this issue) |
@@ -39,12 +39,12 @@
 | Resolution points | OQ-03: "Ready: S0-T08" ([register §3.1](../../decisions/open-questions-and-risks.md#31-foundation-tooling-and-packages)) |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
-| VER references | VER-04 (Redis test isolation, in CI jobs); VER-01 (applicable `composer audit` step) |
+| VER references | VER-04 (automated part: effective configuration proves no CI job reaches Redis; the Redis isolation check stays manual under P-D49); VER-01 (applicable `composer audit` step) |
 | Other readiness prerequisites | Operator approval of the CI platform, its account and its secret store; an authorized way for the agent to push a branch or otherwise trigger a CI run is a separate operator action (agents never push) |
 | Prerequisite changes present in the authorized base | S0-T06 (and through it S0-T02…S0-T05) must be accepted and present in the actual authorized implementation base; confirmed at intake, never assumed |
 | Inherited blockers | Blocked by inheritance while S0-T06 is not accepted and integrated |
 
-**OQ-03 detail.** Invariant (as updated by D49): automated CI runs on PHP 8.3 with SQLite in-memory and in-process drivers and never contacts PostgreSQL or Redis; PostgreSQL and Redis behaviour stays an operator manual check. Unresolved component: the CI platform. Required future evidence: the operator's recorded platform decision before Ready, then a real CI run on that platform. Boundary pending the decision: no platform-specific configuration is written and the issue cannot become Ready.
+**OQ-03 detail.** Invariant (as updated by P-D49): automated CI runs on PHP 8.3 with SQLite in-memory and in-process drivers and never contacts PostgreSQL or Redis; PostgreSQL and Redis behaviour stays an operator manual check. Unresolved component: the CI platform. Required future evidence: the operator's recorded platform decision before Ready, then a real CI run on that platform. Boundary pending the decision: no platform-specific configuration is written and the issue cannot become Ready.
 
 A documented dependency is not a satisfied dependency.
 
@@ -71,11 +71,11 @@ A documented dependency is not a satisfied dependency.
 | ID | Requirement | Source |
 | --- | --- | --- |
 | FR-01 | CI runs on the platform approved under OQ-03; no platform-specific configuration exists before that decision | OQ-03; [SPEC][spec] L386 |
-| FR-02 | Each job runs on PHP 8.3 with SQLite in-memory and in-process drivers; no job defines or reaches a PostgreSQL, Redis or other database or cache service, and no credential is shared with any other environment | [TPL][tpl] C7; D49; [local-environment.md §5](../../development/local-environment.md#5-environment-separation-and-isolation) |
+| FR-02 | Each job runs on PHP 8.3 with SQLite in-memory and in-process drivers; no job defines or reaches a PostgreSQL, Redis or other database or cache service, and no credential is shared with any other environment | [TPL][tpl] C7; P-D49; [local-environment.md §5](../../development/local-environment.md#5-environment-separation-and-isolation) |
 | FR-03 | Each test job runs the S0-T06 preflight before migrations or tests and fails when it fails | [local-environment.md §7](../../development/local-environment.md#7-preflight-before-migrations-or-integration-tests) |
 | FR-04 | The pipeline runs Pint in check mode, Larastan and the full Pest suite, and fails on any non-zero result | [SPEC][spec] L35 |
 | FR-05 | The pipeline runs `composer audit` against the committed lockfile and fails or reports according to the policy the scope freeze records; it never ignores an advisory silently | [SPEC][spec] L380; VER-01 |
-| FR-06 | CI reports PostgreSQL-specific tests as skipped and never presents a CI pass as PostgreSQL or Redis evidence; the manual (PostgreSQL) and manual (Redis) checks remain the operator's | [TPL][tpl] C7; D49 |
+| FR-06 | CI reports PostgreSQL-specific tests as skipped and never presents a CI pass as PostgreSQL or Redis evidence; the manual (PostgreSQL) and manual (Redis) checks remain the operator's | [TPL][tpl] C7; P-D49 |
 | FR-07 | CI secrets and variables are scoped to CI, never reuse development, staging or production credentials, and are never echoed in logs | [TPL][tpl] C6 |
 | FR-08 | No step requires `filament/blueprint` or licensed credentials, and the pipeline succeeds with Blueprint absent | OQ-04 invariant; A-06 |
 | FR-09 | The pipeline contains no deployment, release or publishing step | [Stage 0 plan §3](../../plans/stage-0-foundation.md#3-delivered-capabilities-and-exclusions) |
@@ -114,7 +114,7 @@ Not applicable — no Filament surface.
 
 ### Events and jobs
 
-Not applicable — queue behaviour is exercised only through the test suite against the per-job Redis.
+Not applicable — queue behaviour is exercised only through the test suite with the synchronous in-process queue driver; no CI job reaches Redis (P-D49).
 
 ### External integrations
 
@@ -127,7 +127,7 @@ Dependency caches, if used, are keyed on the lockfiles and never shared with non
 ### Privacy and security
 
 - Secret values are masked; logs and artefacts are reviewed so that no connection string, token or credential is printed.
-- Per-job services are destroyed at job end; no database dump or Redis persistence file is kept as an artefact.
+- No CI job defines a database or cache service (P-D49); the SQLite in-memory database ends with the job, and no database dump or persistence file is kept as an artefact.
 
 ### Accessibility
 
@@ -197,7 +197,7 @@ Not applicable — not an evaluation.
 | Reference | Class | Resolution point | Mitigation |
 | --- | --- | --- | --- |
 | OQ-03 | B | Ready: S0-T08 | No platform-specific configuration before the decision |
-| OQ-01 (consumed) | B | Ready: S0-T03 | Not used by CI under D49; the PostgreSQL version is verified manually by the operator |
+| OQ-01 (consumed) | B | Ready: S0-T03 | Not used by CI under P-D49; the PostgreSQL version is verified manually by the operator |
 | RISK-02 | — | — | CI never depends on Blueprint |
 
 Remaining assumptions: None. An unresolved direct Class B decision component that the register assigns to this issue blocks its readiness until its resolution point. This specification settles no decision.
@@ -239,7 +239,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [infrastructure-and-integrations.md §3](../../architecture/infrastructure-and-integrations.md#3-runtime-stack-and-dependency-status); [local-environment.md](../../development/local-environment.md); [testing-and-quality-gates.md](../../development/testing-and-quality-gates.md) |
 | Stage plan | [stage-0-foundation.md](../../plans/stage-0-foundation.md) |
-| Related issues | S0-T06 (prerequisite); S0-T07 (independent); S7-T04 (release dependency review) |
+| Related issues | [S0-T06](S0-T06-quality-tooling-and-test-harness.md) (prerequisite); [S0-T07](S0-T07-boost-and-blueprint-tooling.md) (independent); [S7-T04](../stage-7/S7-T04-dependency-and-production-security-review.md) (release dependency review) |
 | Related specifications | [S0-T06](S0-T06-quality-tooling-and-test-harness.md); [S0-T07](S0-T07-boost-and-blueprint-tooling.md); [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | CI notes, as fixed by the scope freeze |

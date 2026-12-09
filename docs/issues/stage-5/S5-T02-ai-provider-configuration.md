@@ -25,22 +25,22 @@
 - **Relevant existing architecture:** [ai-search-and-mcp.md §4](../../architecture/ai-search-and-mcp.md#4-provider-configuration), [§4.1](../../architecture/ai-search-and-mcp.md#41-phase-1-provider-review-oq-33); [infrastructure-and-integrations.md §6](../../architecture/infrastructure-and-integrations.md#6-persistent-settings); [privacy-and-security.md §9](../../architecture/privacy-and-security.md#9-external-provider-boundaries).
 - **Source authority:** [SPEC][spec] L33 (Laravel AI SDK), L279 (selection and secrets in env), L282–285 (variables), L258 (provider review); A-07.
 - **Behaviour that must be preserved:** no provider or model selection or secret in Filament, exports, MCP or backups; provenance fields stay as defined (OQ-57); mocks never establish provider acceptance; no real provider calls in PRE-003 or in automated tests.
-- **Applicable approved decisions:** A-07, D49.
+- **Applicable approved decisions:** A-07, P-D49.
 
 ## Dependencies and readiness
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S0-T02, S1-T15 |
+| Explicit prerequisites | [S0-T02](../stage-0/S0-T02-laravel-application-skeleton.md), [S1-T15](../stage-1/S1-T15-persistent-settings-foundation.md) |
 | Own stage entry | STAGE-5-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S5-T05, S5-T07, S6-T01 |
+| Directly blocked issues | [S5-T05](S5-T05-dual-provider-embeddings.md), [S5-T07](S5-T07-question-analytics.md), [S6-T01](../stage-6/S6-T01-settings-cluster.md) |
 | Direct Class B decisions | OQ-33, OQ-57, OQ-44b-AI |
 | Resolution points | OQ-33: "Recorded by S5-T02; required before any authorized real external processing by S5-T05"; OQ-57: "Ready: S4-T05 (first affected). Release verification (S7-T02, S7-T04) consumes the approved decision; it does not reopen it"; OQ-44b-AI: "Ready: S5-T02" |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-07 (Laravel AI SDK APIs and package migrations); VER-01; VER-14 |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | [S0-T02](../stage-0/S0-T02-laravel-application-skeleton.md), [S1-T15](../stage-1/S1-T15-persistent-settings-foundation.md) accepted and integrated in the authorized base; to be confirmed at intake, never assumed |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -79,7 +79,7 @@ A documented dependency is not a satisfied dependency.
 | FR-01 | `laravel/ai` is installed only after the dependency acceptance procedure, with its APIs and any migrations verified against the installed version | [SPEC][spec] L33; VER-01, VER-07; [DEP §6](../../development/dependencies-and-compatibility.md#6-acceptance-procedure) |
 | FR-02 | Live requests use only the provider named by `AI_PROVIDER` (`openai` or `gemini`); an unset or unknown value fails closed with a clear error | [SPEC][spec] L282–285 |
 | FR-03 | Credentials and model names come only from the environment; no setting, Filament field, export, MCP tool or backup selection exposes or changes them | [SPEC][spec] L279; OQ-44b-AI |
-| FR-04 | Callers use application interfaces; tests run only against fakes; no automated test can reach a real provider | A-07; D49 |
+| FR-04 | Callers use application interfaces; tests run only against fakes; no automated test can reach a real provider | A-07; P-D49 |
 | FR-05 | The provenance helper reports provider and model for records that must store them; display and export follow OQ-57 | [SPEC][spec] L232, L264; OQ-57 |
 | FR-06 | The OQ-33 review for both providers is recorded, and real external processing stays disabled until the operator authorizes it after the review | OQ-33; A-07 |
 | FR-07 | Approved non-secret AI settings fields exist with approved defaults; none selects a provider or model | OQ-44b-AI |
@@ -241,7 +241,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [ai-search-and-mcp.md §4](../../architecture/ai-search-and-mcp.md#4-provider-configuration) |
 | Stage plan | [stage-5-ai-readiness.md](../../plans/stage-5-ai-readiness.md) |
-| Related issues | S5-T05, S5-T06, S5-T07, S6-T01, S7-T02, S7-T04 |
+| Related issues | [S5-T05](S5-T05-dual-provider-embeddings.md), [S5-T06](S5-T06-hybrid-retrieval-and-provider-switching.md), [S5-T07](S5-T07-question-analytics.md), [S6-T01](../stage-6/S6-T01-settings-cluster.md), [S7-T02](../stage-7/S7-T02-privacy-and-data-exposure-verification.md), [S7-T04](../stage-7/S7-T04-dependency-and-production-security-review.md) |
 | Related specifications | [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None pre-authorized |

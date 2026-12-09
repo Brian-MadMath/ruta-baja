@@ -25,22 +25,22 @@
 - **Relevant existing architecture:** [travelers-trips-and-sharing.md §4.5](../../architecture/travelers-trips-and-sharing.md#45-trips), [§4.6](../../architecture/travelers-trips-and-sharing.md#46-catalog-references-and-unavailable-items); [data-model.md — trips](../../architecture/data-model.md#trips), [trip_destinations](../../architecture/data-model.md#trip_destinations), [trip_days](../../architecture/data-model.md#trip_days), [trip_items](../../architecture/data-model.md#trip_items); [filament-panels-and-resources.md §9.3](../../architecture/filament-panels-and-resources.md#93-account-panel).
 - **Source authority:** [SPEC][spec] L96 (Account / Travel navigation), L218 (trips), L220 (destinations), L222 (days), L224 (items, eligibility recheck, snapshots), L210 (owner XOR), L258 (encryption), L330–336 (resource matrix), L397, L399 (isolation; owner XOR).
 - **Behaviour that must be preserved:** owner XOR with exactly one owner; children inherit ownership; references only to eligible published catalog records, rechecked on every read; unavailable items never republished; budget paired with currency; no share columns or `widget_id` behaviour here (S4-T04, S5-T01).
-- **Applicable approved decisions:** AD28 (`trip_destinations`), P-D12, A-07, D49.
+- **Applicable approved decisions:** AD28 (`trip_destinations`), P-D12, A-07, P-D49.
 
 ## Dependencies and readiness
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S1-T05, S1-T12, S2-T08, S2-T09, S2-T10, S2-T11, S3-T07, S4-T01 |
+| Explicit prerequisites | [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md), [S1-T12](../stage-1/S1-T12-locale-resolution.md), [S2-T08](../stage-2/S2-T08-places.md), [S2-T09](../stage-2/S2-T09-experiences.md), [S2-T10](../stage-2/S2-T10-events-and-occurrences.md), [S2-T11](../stage-2/S2-T11-offers.md), [S3-T07](../stage-3/S3-T07-published-catalog-eligibility.md), [S4-T01](S4-T01-visitor-identity-and-owner-context.md) |
 | Own stage entry | STAGE-4-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S4-T04, S4-T05, S4-T09, S4-T10, S5-T01, S6-T14, S7-T01 |
-| Direct Class B decisions | OQ-50, OQ-54, OQ-55a, OQ-55b, OQ-55c, OQ-55g |
-| Resolution points | OQ-50: "Ready: each listed issue's admin traveler surface"; OQ-54: "Ready: S4-T02 (first affected schema owner)"; OQ-55a: "Before **any** affected table-owning issue becomes Ready. S1-T19 does not depend on S1-T01, so S1-T01 is not assumed to come first"; OQ-55b: "Ready: S2-T01 (first affected value-type contract)"; OQ-55c: "Ready: each field's table owner"; OQ-55g: "Ready: S4-T02" |
+| Directly blocked issues | [S4-T04](S4-T04-trip-sharing.md), [S4-T05](S4-T05-conversations-storage.md), [S4-T09](S4-T09-guest-data-claim.md), [S4-T10](S4-T10-privacy-requests-and-export.md), [S5-T01](../stage-5/S5-T01-widgets-and-widget-associations.md), [S6-T14](../stage-6/S6-T14-pwa-shell-and-trip-list.md), [S7-T01](../stage-7/S7-T01-authorization-isolation-verification.md) |
+| Direct Class B decisions | OQ-50, OQ-54, OQ-55a, OQ-55b, OQ-55c, OQ-55g, OQ-55h |
+| Resolution points | OQ-50: "Ready: each listed issue's admin traveler surface"; OQ-54: "Ready: S4-T02 (first affected schema owner)"; OQ-55a: "Before **any** affected table-owning issue becomes Ready. S1-T19 does not depend on S1-T01, so S1-T01 is not assumed to come first"; OQ-55b: "Ready: S2-T01 (first affected value-type contract)"; OQ-55c: "Ready: each field's table owner"; OQ-55g: "Ready: S4-T02". OQ-55h: "Before the first affected schema-owning issue becomes Ready" (consumed here from the earlier Stage 1 decision) |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | None owned |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md), [S1-T12](../stage-1/S1-T12-locale-resolution.md), [S2-T08](../stage-2/S2-T08-places.md), [S2-T09](../stage-2/S2-T09-experiences.md), [S2-T10](../stage-2/S2-T10-events-and-occurrences.md), [S2-T11](../stage-2/S2-T11-offers.md), [S3-T07](../stage-3/S3-T07-published-catalog-eligibility.md), [S4-T01](S4-T01-visitor-identity-and-owner-context.md) accepted and integrated in the authorized base; to be confirmed at intake, never assumed |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -93,7 +93,7 @@ A documented dependency is not a satisfied dependency.
 | FR-11 | Start and end times are stored in the OQ-55g representation and interpreted with the item's IANA `timezone` | OQ-55g |
 | FR-12 | `trips.locale` follows the OQ-54 decision | OQ-54 |
 | FR-13 | Admins see only the OQ-50 trip metadata; notes, item notes and budget details beyond it are never shown; businesses have no access | [SPEC][spec] L121, L330; OQ-50 |
-| FR-14 | The Account Trips resource offers the source groups and filters status, destination, dates and shared, the stats total, upcoming and shared, and the relations days, items, own conversations and share link, all narrowed to the current owner | [SPEC][spec] L330; [FIL §9.3](../../architecture/filament-panels-and-resources.md#93-account-panel) |
+| FR-14 | The Account Trips resource offers the source groups and filters status, destination and dates, the stats total and upcoming, and the days and items relations, all narrowed to the current owner. The source `shared` filter and stat and the share-link relation are completed by S4-T04, and the own-conversations relation by S4-T05, when those capabilities exist; this issue neither stubs nor verifies them | [SPEC][spec] L330; [FIL §9.3](../../architecture/filament-panels-and-resources.md#93-account-panel) |
 
 After approval, identifiers are never renumbered or reused; a retired requirement stays listed and is marked **Retired** with its reason and gate reference.
 
@@ -101,7 +101,7 @@ After approval, identifiers are never renumbered or reused; a retired requiremen
 
 ### Database and migrations
 
-- Application-owned migrations for the four tables per the dictionary; each `id` uses the OQ-55h decision (pending Batch 6 integration).
+- Application-owned migrations for the four tables per the dictionary; each `id` uses the OQ-55h decision.
 - Owner XOR CHECK and the date-order CHECK are PostgreSQL constraints; on SQLite the migration keeps portable equivalents where the driver supports them and driver-guards the rest, never removing them from the PostgreSQL branch.
 - Item-position uniqueness with safe reorder: deferrable constraint or two-phase update, chosen at scope freeze; a deferrable constraint is PostgreSQL-only and driver-guarded.
 
@@ -186,8 +186,8 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | AC-11 | An item with start and end times and a timezone round-trips unchanged in the OQ-55g representation | Automated (PHP 8.3, SQLite in-memory): round-trip test. Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: inspect the column type of the decided field (`\d+`); expected: the type matches the decision record; evidence: redacted schema listing | Test output; operator-recorded column type | FR-11 |
 | AC-12 | `trips.locale` accepts only values valid under the OQ-54 decision | Automated (PHP 8.3, SQLite in-memory): validation test | Test output | FR-12 |
 | AC-13 | A permitted admin sees only OQ-50 trip metadata; notes, item notes and budget beyond it are absent; a business user is denied | Automated (PHP 8.3, SQLite in-memory): Filament tests | Rendered field list | FR-13 |
-| AC-14 | For owner A the Trips list filters by each listed field and shows the three stats counting only A's trips; the relations show only A's days, items, conversations and share link | Automated (PHP 8.3, SQLite in-memory): Filament tests with trips of two owners | Test output | FR-14 |
-| AC-15 | Each application-owned identity column this issue creates (`trips.id`, `trip_destinations.id`, `trip_days.id`, `trip_items.id`) uses exactly the identity generation recorded in the approved OQ-55h decision record (approved pending Batch 6 canonical integration); package-owned tables are not inspected or changed | Migration review: each listed migration declares the identity method the OQ-55h decision record names (SQLite in-memory runs cannot establish PostgreSQL identity behaviour). Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the migrations on an empty verification database and query `information_schema.columns` (`is_identity`, `identity_generation`) and `pg_attribute.attidentity` for the `id` column of `trips`, `trip_destinations`, `trip_days`, `trip_items`; expected: every listed column is an identity column with the generation the OQ-55h decision record names, and none is a plain sequence default; evidence: redacted query output citing the decision record | Review record; operator-recorded identity query output with the OQ-55h decision reference | FR-01; OQ-55h |
+| AC-14 | For owner A the Trips list filters by status, destination and dates, shows the total and upcoming stats counting only A's trips, and the days and items relations show only A's records; no shared, share-link or conversation element is required at this stage | Automated (PHP 8.3, SQLite in-memory): Filament tests with trips of two owners | Test output | FR-14 |
+| AC-15 | Each application-owned identity column this issue creates (`trips.id`, `trip_destinations.id`, `trip_days.id`, `trip_items.id`) uses exactly the identity generation recorded in the approved OQ-55h decision record; package-owned tables are not inspected or changed | Migration review: each listed migration declares the identity method the OQ-55h decision record names (SQLite in-memory runs cannot establish PostgreSQL identity behaviour). Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the migrations on an empty verification database and query `information_schema.columns` (`is_identity`, `identity_generation`) and `pg_attribute.attidentity` for the `id` column of `trips`, `trip_destinations`, `trip_days`, `trip_items`; expected: every listed column is an identity column with the generation the OQ-55h decision record names, and none is a plain sequence default; evidence: redacted query output citing the decision record | Review record; operator-recorded identity query output with the OQ-55h decision reference | FR-01; OQ-55h |
 
 A retired criterion stays listed and is marked **Retired**; its identifier is never reused.
 
@@ -210,7 +210,7 @@ These are this issue's application acceptance criteria, distinct from the PRE-00
 | Other manual verification | yes | Unavailable-item presentation review |
 | Accessibility | yes | Keyboard reorder and relation managers (VER-11) |
 | Dependency acceptance | no | No new package |
-| Filament Blueprint | yes | Large UI work under D49 (Account resource with two relation managers and an Admin view): a separate read-only Blueprint prompt before implementation |
+| Filament Blueprint | yes | Large UI work under P-D49 (Account resource with two relation managers and an Admin view): a separate read-only Blueprint prompt before implementation |
 | Security audit | yes | High-risk ownership boundary across direct routes, Livewire and relation managers; the last step of the implementation run |
 
 Automated verification runs on PHP 8.3 with SQLite in-memory and in-process drivers, after the effective-configuration preflight; agents never connect to PostgreSQL or Redis ([testing-and-quality-gates.md](../../development/testing-and-quality-gates.md#5-isolation-and-baseline-rules)). PostgreSQL-only DDL is driver-guarded and its behaviour is never faked on SQLite. The manual PostgreSQL and Redis checks named above are run by the operator after cherry-picking; the issue is not Done until the required ones have passed. This specification does not authorize an environment; the implementation prompt does. Baseline focused tests run before changes, focused and required broader tests after.
@@ -229,8 +229,8 @@ Not applicable — not an evaluation.
 | OQ-55b | B | Ready: S2-T01 (first affected value-type contract) | No width chosen |
 | OQ-55c | B | Ready: each field's table owner | No width chosen |
 | OQ-55g | B | Ready: S4-T02 | No civil-time type chosen |
-| OQ-55h (approved by D43, pending Batch 6 register integration; not yet a canonical graph blocker) | B (pending) | Before the first affected schema-owning issue becomes Ready — the first of S1-T01, S1-T17, S1-T18 and S1-T19 to become Ready; this issue consumes that earlier answer | This issue owns application bigint identity columns (`trips`, `trip_destinations`, `trip_days`, `trip_items`); it applies the approved identity-generation answer and does not choose `GENERATED ALWAYS` or `GENERATED BY DEFAULT` itself; package-owned tables are not affected. Production identity behaviour is verified manually on PostgreSQL by the identity AC |
-| OQ-17 (refined by D43, pending Batch 6 integration; related, not a direct blocker) | B | As registered | An item whose related catalog record later becomes ineligible exposes no related data; parent-record behaviour stays with OQ-17 |
+| [OQ-55h](../../decisions/open-questions-and-risks.md#38-physical-database-representations) | B | Before the first affected schema-owning issue becomes Ready — in practice one of the Stage 1 schema owners (S1-T01, S1-T17, S1-T18, S1-T19); this issue is a direct owner in the register and consumes that earlier answer | This issue owns application bigint identity columns (`trips`, `trip_destinations`, `trip_days`, `trip_items`); it applies the approved identity-generation answer and does not choose `GENERATED ALWAYS` or `GENERATED BY DEFAULT` itself; package-owned tables are not affected. Production identity behaviour is verified manually on PostgreSQL by the identity AC |
+| OQ-17 (refined by P-D43; related, not a direct blocker) | B | As registered | An item whose related catalog record later becomes ineligible exposes no related data; parent-record behaviour stays with OQ-17 |
 
 Remaining assumptions: None. An unresolved direct Class B decision component that the register assigns to this issue blocks its readiness until its resolution point; Class C questions block acceptance only. This specification settles no decision.
 
@@ -277,7 +277,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [travelers-trips-and-sharing.md §4.5–§4.6](../../architecture/travelers-trips-and-sharing.md#45-trips); [data-model.md — trips](../../architecture/data-model.md#trips) |
 | Stage plan | [stage-4-travel-and-privacy.md](../../plans/stage-4-travel-and-privacy.md) |
-| Related issues | S3-T07 (`PublishedCatalog`), S4-T01, S4-T04 (sharing), S4-T05 (linked conversations), S4-T09, S4-T10, S4-T11, S5-T01, S6-T14, S6-T15, S7-T01 |
+| Related issues | [S3-T07](../stage-3/S3-T07-published-catalog-eligibility.md) (`PublishedCatalog`), [S4-T01](S4-T01-visitor-identity-and-owner-context.md), [S4-T04](S4-T04-trip-sharing.md) (sharing), [S4-T05](S4-T05-conversations-storage.md) (linked conversations), [S4-T09](S4-T09-guest-data-claim.md), [S4-T10](S4-T10-privacy-requests-and-export.md), [S4-T11](S4-T11-account-deletion-and-erasure.md), [S5-T01](../stage-5/S5-T01-widgets-and-widget-associations.md), [S6-T14](../stage-6/S6-T14-pwa-shell-and-trip-list.md), [S6-T15](../stage-6/S6-T15-offline-trip-caching-and-purge.md), [S7-T01](../stage-7/S7-T01-authorization-isolation-verification.md) |
 | Related specifications | [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None pre-authorized |

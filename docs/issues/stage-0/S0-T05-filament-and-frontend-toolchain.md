@@ -25,16 +25,16 @@
 - **Relevant existing architecture:** [infrastructure-and-integrations.md §3](../../architecture/infrastructure-and-integrations.md#3-runtime-stack-and-dependency-status); [local-environment.md §3](../../development/local-environment.md#3-runtime-targets); [dependencies-and-compatibility.md §4.3](../../development/dependencies-and-compatibility.md#43-expected-tooling) and [§5](../../development/dependencies-and-compatibility.md#5-layered-delivery); [repository-conventions.md §11](../../development/repository-conventions.md#11-tooling-ownership).
 - **Source authority:** [SPEC][spec] §1 L29 ("Filament 5, Livewire as resolved by Filament"), §17 L338–380 (manifest status for `filament/filament`, acceptance gates), §18 L386 (Stage 0 lockfile for PHP/Laravel/Filament); [TPL][tpl] §2 (stack check: Filament 5.x, Livewire 4.x, Tailwind CSS 4) and the Filament 5 note (Filament 4 API, Livewire 4, Tailwind 4; no Filament 3 patterns).
 - **Behaviour that must be preserved:** the S0-T01 foundation resolution and the S0-T02 lockfile are not replaced by forced or development-branch versions; Livewire is the version Filament resolves, never pinned independently to force the target; the skeleton's directory structure and strict model configuration are unchanged.
-- **Applicable approved decisions:** P-D5 (no SQLite in production, staging or development configuration, including toolchain defaults; SQLite in-memory only in tests under D49), P-D9, PRE-001 (TPL C3–C5), A-06 (Blueprint is a separate S0-T07 concern).
+- **Applicable approved decisions:** P-D5 (no SQLite in production, staging or development configuration, including toolchain defaults; SQLite in-memory only in tests under P-D49), P-D9, PRE-001 (TPL C3–C5), A-06 (Blueprint is a separate S0-T07 concern).
 
 ## Dependencies and readiness
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S0-T02 |
+| Explicit prerequisites | [S0-T02](S0-T02-laravel-application-skeleton.md) |
 | Own stage entry | STAGE-0-ENTRY (see [roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S0-T06, S0-T07, S1-T02, S1-T04, S2-T02 |
+| Directly blocked issues | [S0-T06](S0-T06-quality-tooling-and-test-harness.md), [S0-T07](S0-T07-boost-and-blueprint-tooling.md), [S1-T02](../stage-1/S1-T02-roles-permissions-and-shield.md), [S1-T04](../stage-1/S1-T04-panel-providers-and-admission.md), [S2-T02](../stage-2/S2-T02-translatable-markdown-and-map-fields.md) |
 | Direct Class B decisions | None in the register |
 | Resolution points | Not applicable — no direct decision. Target constraint `^5` for `filament/filament` is source-defined |
 | Acceptance-only Class C verification | None |
@@ -234,8 +234,8 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [infrastructure-and-integrations.md §3](../../architecture/infrastructure-and-integrations.md#3-runtime-stack-and-dependency-status); [dependencies-and-compatibility.md](../../development/dependencies-and-compatibility.md) |
 | Stage plan | [stage-0-foundation.md](../../plans/stage-0-foundation.md) |
-| Related issues | S0-T02 (prerequisite); S0-T06, S0-T07 (consume the toolchain); S1-T02, S1-T04 (Shield and panel providers); S2-T02 (Filament field plugins) |
-| Related specifications | [S0-T01](S0-T01-dependency-compatibility-register.md); `docs/issues/stage-0/S0-T02-laravel-application-skeleton.md`; `docs/issues/stage-1/S1-T04-panel-providers-and-admission.md`; [issue index](../README.md) |
+| Related issues | [S0-T02](S0-T02-laravel-application-skeleton.md) (prerequisite); [S0-T06](S0-T06-quality-tooling-and-test-harness.md), [S0-T07](S0-T07-boost-and-blueprint-tooling.md) (consume the toolchain); [S1-T02](../stage-1/S1-T02-roles-permissions-and-shield.md), [S1-T04](../stage-1/S1-T04-panel-providers-and-admission.md) (Shield and panel providers); [S2-T02](../stage-2/S2-T02-translatable-markdown-and-map-fields.md) (Filament field plugins) |
+| Related specifications | [S0-T01](S0-T01-dependency-compatibility-register.md); [`docs/issues/stage-0/S0-T02-laravel-application-skeleton.md`](S0-T02-laravel-application-skeleton.md); [`docs/issues/stage-1/S1-T04-panel-providers-and-admission.md`](../stage-1/S1-T04-panel-providers-and-admission.md); [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | The live compatibility register, as fixed by the scope freeze |
 

@@ -25,22 +25,22 @@
 - **Relevant existing architecture:** [travelers-trips-and-sharing.md — Guest claims](../../architecture/travelers-trips-and-sharing.md#guest-claims); [§8](../../architecture/travelers-trips-and-sharing.md#8-failure-and-concurrency); [identity-and-authorization.md](../../architecture/identity-and-authorization.md#1-purpose-and-scope).
 - **Source authority:** [SPEC][spec] L78, L210, L248, L399; A-07 (guest-claim strengthening); P-D26.
 - **Behaviour that must be preserved:** traveler-only claims; owner XOR at every point; S1-T06…S1-T09 authentication works without any claim dependency; only authorized data transfers; no claim journal, visitor field or transfer algorithm preselected (OQ-24b).
-- **Applicable approved decisions:** P-D26, A-07, D49.
+- **Applicable approved decisions:** P-D26, A-07, P-D49.
 
 ## Dependencies and readiness
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S4-T01, S4-T02, S4-T03, S4-T04, S4-T05, S4-T06, S4-T10, S1-T06, S1-T07, S1-T08, S1-T09 |
+| Explicit prerequisites | [S4-T01](S4-T01-visitor-identity-and-owner-context.md), [S4-T02](S4-T02-trips-days-and-items.md), [S4-T03](S4-T03-saved-items.md), [S4-T04](S4-T04-trip-sharing.md), [S4-T05](S4-T05-conversations-storage.md), [S4-T06](S4-T06-consent-ledger.md), [S4-T10](S4-T10-privacy-requests-and-export.md), [S1-T06](../stage-1/S1-T06-core-authentication-and-abuse-protection.md), [S1-T07](../stage-1/S1-T07-google-sign-in.md), [S1-T08](../stage-1/S1-T08-passkeys.md), [S1-T09](../stage-1/S1-T09-magic-link-sign-in.md) |
 | Own stage entry | STAGE-4-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S4-T11, S5-T01, S6-T15, S7-T01 |
+| Directly blocked issues | [S4-T11](S4-T11-account-deletion-and-erasure.md), [S5-T01](../stage-5/S5-T01-widgets-and-widget-associations.md), [S6-T15](../stage-6/S6-T15-offline-trip-caching-and-purge.md), [S7-T01](../stage-7/S7-T01-authorization-isolation-verification.md) |
 | Direct Class B decisions | OQ-22, OQ-24, OQ-24b |
 | Resolution points | OQ-22: "Ready: S4-T10 (first affected)"; OQ-24: "Ready: S4-T09"; OQ-24b: "Ready: S4-T09" |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-16 (fail-closed session handling during credential invalidation, where the decided mechanism touches sessions) |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | [S4-T01](S4-T01-visitor-identity-and-owner-context.md), [S4-T02](S4-T02-trips-days-and-items.md), [S4-T03](S4-T03-saved-items.md), [S4-T04](S4-T04-trip-sharing.md), [S4-T05](S4-T05-conversations-storage.md), [S4-T06](S4-T06-consent-ledger.md), [S4-T10](S4-T10-privacy-requests-and-export.md), [S1-T06](../stage-1/S1-T06-core-authentication-and-abuse-protection.md), [S1-T07](../stage-1/S1-T07-google-sign-in.md), [S1-T08](../stage-1/S1-T08-passkeys.md), [S1-T09](../stage-1/S1-T09-magic-link-sign-in.md) accepted and integrated in the authorized base; to be confirmed at intake, never assumed |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -255,7 +255,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [travelers-trips-and-sharing.md — Guest claims](../../architecture/travelers-trips-and-sharing.md#guest-claims) |
 | Stage plan | [stage-4-travel-and-privacy.md](../../plans/stage-4-travel-and-privacy.md) |
-| Related issues | S1-T06…S1-T09, S4-T01…S4-T06, S4-T10, S5-T01 (widget extension), S6-T15, S7-T01 |
+| Related issues | [S1-T06](../stage-1/S1-T06-core-authentication-and-abuse-protection.md)…[S1-T09](../stage-1/S1-T09-magic-link-sign-in.md), [S4-T01](S4-T01-visitor-identity-and-owner-context.md)…[S4-T06](S4-T06-consent-ledger.md), [S4-T10](S4-T10-privacy-requests-and-export.md), [S5-T01](../stage-5/S5-T01-widgets-and-widget-associations.md) (widget extension), [S6-T15](../stage-6/S6-T15-offline-trip-caching-and-purge.md), [S7-T01](../stage-7/S7-T01-authorization-isolation-verification.md) |
 | Related specifications | [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None pre-authorized |

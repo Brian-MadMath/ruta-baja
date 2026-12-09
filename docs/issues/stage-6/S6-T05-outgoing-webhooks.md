@@ -24,23 +24,23 @@
 - **Desired outcome:** administrators register webhook endpoints on approved HTTPS hosts; committed source events are delivered at least once, signed with HMAC over timestamp, body and event ID, retried with backoff, stripped of secrets and personal data and never sent to private addresses or through unsafe redirects. Plugin signing and host behaviour are verified (OQ-30).
 - **Relevant existing architecture:** [infrastructure-and-integrations.md §9](../../architecture/infrastructure-and-integrations.md#9-outgoing-webhooks); [queues-scheduler-and-monitoring.md §6](../../operations/queues-scheduler-and-monitoring.md#6-notifications-mail-logs-and-webhooks).
 - **Source authority:** [SPEC][spec] L297 (webhooks, signing, SSRF), L366 (plugin status T: verify signing and SSRF).
-- **Behaviour that must be preserved:** at-least-once delivery, never exactly-once; only the five source events; no personal data in deliveries; agents make no real outbound call (D49).
-- **Applicable approved decisions:** D49.
+- **Behaviour that must be preserved:** at-least-once delivery, never exactly-once; only the five source events; no personal data in deliveries; agents make no real outbound call (P-D49).
+- **Applicable approved decisions:** P-D49.
 
 ## Dependencies and readiness
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S1-T05, S1-T19, S6-T03 |
+| Explicit prerequisites | [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md), [S1-T19](../stage-1/S1-T19-transactional-outbox.md), [S6-T03](S6-T03-queue-workers-and-job-monitoring.md) |
 | Own stage entry | STAGE-6-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S6-T16 |
+| Directly blocked issues | [S6-T16](S6-T16-deployment-and-recovery-rehearsal.md) |
 | Direct Class B decisions | OQ-30, OQ-43 |
 | Resolution points | OQ-30: "Ready: S6-T05"; OQ-43: "Lifecycle: Ready: S1-T19. Each mapping: Ready of its producer or consumer" |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | None |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | [S1-T05](../stage-1/S1-T05-base-resources-and-shared-builders.md), [S1-T19](../stage-1/S1-T19-transactional-outbox.md), [S6-T03](S6-T03-queue-workers-and-job-monitoring.md) accepted and integrated in the authorized base; to be confirmed at intake, never assumed |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -234,7 +234,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [infrastructure-and-integrations.md §9](../../architecture/infrastructure-and-integrations.md#9-outgoing-webhooks) |
 | Stage plan | [stage-6-operations-and-pwa.md](../../plans/stage-6-operations-and-pwa.md) |
-| Related issues | S1-T19, S6-T03, S6-T16 |
+| Related issues | [S1-T19](../stage-1/S1-T19-transactional-outbox.md), [S6-T03](S6-T03-queue-workers-and-job-monitoring.md), [S6-T16](S6-T16-deployment-and-recovery-rehearsal.md) |
 | Related specifications | [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None pre-authorized |

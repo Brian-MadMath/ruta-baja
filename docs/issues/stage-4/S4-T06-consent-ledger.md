@@ -25,22 +25,22 @@
 - **Relevant existing architecture:** [privacy-and-security.md §4.3](../../architecture/privacy-and-security.md#43-consent); [data-model.md — consents](../../architecture/data-model.md#consents); [filament-panels-and-resources.md §9.3](../../architecture/filament-panels-and-resources.md#93-account-panel).
 - **Source authority:** [SPEC][spec] L238 (consents, purposes, policy version, owner XOR), L214 (sensitive-preference consent), L355 (cookie-consent package, status T), L279.
 - **Behaviour that must be preserved:** append-only evidence with the A-07 lifecycle exceptions; the ledger never justifies collecting optional fields; consent purposes are exactly the five source values.
-- **Applicable approved decisions:** A-05, A-07, D49.
+- **Applicable approved decisions:** A-05, A-07, P-D49.
 
 ## Dependencies and readiness
 
 | Item | Value |
 | --- | --- |
-| Explicit prerequisites | S1-T01, S4-T01, S1-T15 |
+| Explicit prerequisites | [S1-T01](../stage-1/S1-T01-user-identity.md), [S4-T01](S4-T01-visitor-identity-and-owner-context.md), [S1-T15](../stage-1/S1-T15-persistent-settings-foundation.md) |
 | Own stage entry | STAGE-4-ENTRY ([roadmap §6](../../plans/README.md#6-stage-entry-and-stage-exit-semantics)) |
 | Conditional dependencies and activation | Not applicable — no optional edge or activation rule involves this issue |
-| Directly blocked issues | S4-T07, S4-T08, S4-T09, S4-T10, S6-T10 |
-| Direct Class B decisions | OQ-44b-PRV, OQ-55f |
-| Resolution points | OQ-44b-PRV: "Ready: S4-T01 (first affected)"; OQ-55f: "Ready: S4-T06" |
+| Directly blocked issues | [S4-T07](S4-T07-traveler-profiles-and-sensitive-preferences.md), [S4-T08](S4-T08-anonymous-need-statistics.md), [S4-T09](S4-T09-guest-data-claim.md), [S4-T10](S4-T10-privacy-requests-and-export.md), [S6-T10](../stage-6/S6-T10-consent-gated-analytics.md) |
+| Direct Class B decisions | OQ-44b-PRV, OQ-55f, OQ-55h |
+| Resolution points | OQ-44b-PRV: "Ready: S4-T01 (first affected)"; OQ-55f: "Ready: S4-T06". OQ-55h: "Before the first affected schema-owning issue becomes Ready" (consumed here from the earlier Stage 1 decision) |
 | Acceptance-only Class C verification | None |
 | Evaluation outcomes (not readiness blockers) | Not applicable — not an evaluation |
 | VER references | VER-01 and VER-02 for the consent UI package; VER-14 |
-| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
+| Other readiness prerequisites | Automated verification in the task worktree on PHP 8.3 with SQLite in-memory and in-process drivers (P-D49); no PostgreSQL or Redis service is needed for Ready. After cherry-pick, the operator's PostgreSQL and Redis verification environment for the manual checks |
 | Prerequisite changes present in the authorized base | [S1-T01](../stage-1/S1-T01-user-identity.md), [S4-T01](S4-T01-visitor-identity-and-owner-context.md), [S1-T15](../stage-1/S1-T15-persistent-settings-foundation.md) accepted and integrated in the authorized base; to be confirmed at intake, never assumed |
 | Inherited blockers | Blocked by inheritance while any prerequisite is not accepted and integrated; not listed as direct decisions |
 
@@ -91,7 +91,7 @@ After approval, identifiers are never renumbered or reused; a retired requiremen
 
 ### Database and migrations
 
-- Migration per the dictionary; `id` per OQ-55h (pending Batch 6 integration); indexes (user_id, purpose, recorded_at), (visitor_id, purpose, recorded_at).
+- Migration per the dictionary; `id` per OQ-55h; indexes (user_id, purpose, recorded_at), (visitor_id, purpose, recorded_at).
 
 ### Models and casts
 
@@ -165,7 +165,7 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | AC-07 | Withdrawing `sensitive_preferences` invokes the hook inside the same transaction; a failure in the hook rolls back the withdrawal row | Automated (PHP 8.3, SQLite in-memory): feature test with a failing hook | Row counts | FR-07 |
 | AC-08 | Owner A cannot read or record consent for owner B; an admin sees metadata only with no edit action; a business user is denied | Automated (PHP 8.3, SQLite in-memory): feature and Filament tests | Test output | FR-08 |
 | AC-09 | The consent package acceptance record exists before installation; the Privacy class gains only the approved fields | Review of the acceptance record. Automated (PHP 8.3, SQLite in-memory): settings test | Acceptance record; test output | FR-09; VER-01 |
-| AC-10 | Each application-owned identity column this issue creates (`consents.id`) uses exactly the identity generation recorded in the approved OQ-55h decision record (approved pending Batch 6 canonical integration); package-owned tables are not inspected or changed | Migration review: each listed migration declares the identity method the OQ-55h decision record names (SQLite in-memory runs cannot establish PostgreSQL identity behaviour). Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the migrations on an empty verification database and query `information_schema.columns` (`is_identity`, `identity_generation`) and `pg_attribute.attidentity` for the `id` column of `consents`; expected: every listed column is an identity column with the generation the OQ-55h decision record names, and none is a plain sequence default; evidence: redacted query output citing the decision record | Review record; operator-recorded identity query output with the OQ-55h decision reference | FR-01; OQ-55h |
+| AC-10 | Each application-owned identity column this issue creates (`consents.id`) uses exactly the identity generation recorded in the approved OQ-55h decision record; package-owned tables are not inspected or changed | Migration review: each listed migration declares the identity method the OQ-55h decision record names (SQLite in-memory runs cannot establish PostgreSQL identity behaviour). Manual (PostgreSQL), operator, isolated verification environment after cherry-pick: run the migrations on an empty verification database and query `information_schema.columns` (`is_identity`, `identity_generation`) and `pg_attribute.attidentity` for the `id` column of `consents`; expected: every listed column is an identity column with the generation the OQ-55h decision record names, and none is a plain sequence default; evidence: redacted query output citing the decision record | Review record; operator-recorded identity query output with the OQ-55h decision reference | FR-01; OQ-55h |
 
 A retired criterion stays listed and is marked **Retired**; its identifier is never reused.
 
@@ -203,7 +203,7 @@ Not applicable — not an evaluation.
 | --- | --- | --- | --- |
 | OQ-44b-PRV | B | Ready: S4-T01 (first affected) | Only consent and policy-version fields |
 | OQ-55f | B | Ready: S4-T06 | No representation chosen |
-| OQ-55h (approved by D43, pending Batch 6 register integration; not yet a canonical graph blocker) | B (pending) | Before the first affected schema-owning issue becomes Ready — the first of S1-T01, S1-T17, S1-T18 and S1-T19 to become Ready; this issue consumes that earlier answer | This issue owns application bigint identity columns (`consents.id`); it applies the approved identity-generation answer and does not choose `GENERATED ALWAYS` or `GENERATED BY DEFAULT` itself; package-owned tables are not affected. Production identity behaviour is verified manually on PostgreSQL by the identity AC |
+| [OQ-55h](../../decisions/open-questions-and-risks.md#38-physical-database-representations) | B | Before the first affected schema-owning issue becomes Ready — in practice one of the Stage 1 schema owners (S1-T01, S1-T17, S1-T18, S1-T19); this issue is a direct owner in the register and consumes that earlier answer | This issue owns application bigint identity columns (`consents.id`); it applies the approved identity-generation answer and does not choose `GENERATED ALWAYS` or `GENERATED BY DEFAULT` itself; package-owned tables are not affected. Production identity behaviour is verified manually on PostgreSQL by the identity AC |
 | RISK-03 | — | — | The consent package is status T; acceptance procedure before installation, no replacement without approval |
 
 Remaining assumptions: None. An unresolved direct Class B decision component that the register assigns to this issue blocks its readiness until its resolution point; Class C questions block acceptance only. This specification settles no decision.
@@ -246,7 +246,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | --- | --- |
 | Architecture references | [privacy-and-security.md §4.3](../../architecture/privacy-and-security.md#43-consent) |
 | Stage plan | [stage-4-travel-and-privacy.md](../../plans/stage-4-travel-and-privacy.md) |
-| Related issues | S4-T07 (withdrawal hook), S4-T08, S4-T09 (OQ-24), S4-T10, S4-T11, S4-T12, S6-T10 (analytics gating) |
+| Related issues | [S4-T07](S4-T07-traveler-profiles-and-sensitive-preferences.md) (withdrawal hook), [S4-T08](S4-T08-anonymous-need-statistics.md), [S4-T09](S4-T09-guest-data-claim.md) (OQ-24), [S4-T10](S4-T10-privacy-requests-and-export.md), [S4-T11](S4-T11-account-deletion-and-erasure.md), [S4-T12](S4-T12-retention-policy-and-purge-jobs.md), [S6-T10](../stage-6/S6-T10-consent-gated-analytics.md) (analytics gating) |
 | Related specifications | [issue index](../README.md) |
 | Pull requests | Unassigned |
 | Documentation affected | None pre-authorized |

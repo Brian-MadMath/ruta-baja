@@ -62,7 +62,7 @@ Even in the cacheable itinerary view, private notes are excluded unless a later 
 | Owner switch | Clear previous owner cache |
 | Account deletion | Clear owner cache |
 | Visitor claim | Clear guest cache (data now belongs to the user) |
-| TTL expiry | Expired cache entries discarded |
+| TTL expiry | An entry past its TTL is never displayed: when the application reads it, it is treated as absent and deleted during that execution. A TTL does not delete anything while the application is not running |
 | Local "clear offline data" action | User-initiated clear |
 | Server-side deletion while device offline | Purge **on next connection** |
 
@@ -70,7 +70,15 @@ Purge mechanism and retention expiry: **OQ-48**.
 
 ### 4.5 Disconnected-device limitation
 
-An offline device cannot be remotely and immediately erased. Server-side revocation (share links, sessions, deletion) is immediate **on the server**; a disconnected device keeps its local copy until it reconnects and purges, or until its TTL expires. This limitation is documented for privacy notices (OQ-34) and is not hidden.
+An offline device cannot be remotely and immediately erased. Five effects are distinct:
+
+1. **Immediate online denial.** Server-side revocation (share links, sessions, deletion) is immediate **on the server**: every online request is refused at once.
+2. **Expiry-based denial on access.** An itinerary entry past its TTL is never displayed; the application treats it as absent when it reads it.
+3. **Cleanup at the next application execution.** Expired entries, and the data of an owner deleted or switched while the device was offline, are removed the next time the application runs (with a connection, for server-side changes).
+4. **Eventual physical deletion.** Removal from device storage happens through that cleanup or the local clear action; neither TTL nor server-side revocation deletes data while the application is not running.
+5. **Disconnected-device limitation.** A device that stays offline, or on which the application never runs again, keeps its local copy; no remote wipe exists.
+
+Owner isolation, the cache exclusions (§4.2) and the exclusion of every share page (P-D12) apply throughout. This limitation is documented for privacy notices (OQ-34) and is not hidden.
 
 **Offline catalog staleness.** A disconnected device cannot perform live eligibility checks. Catalog details in a cached itinerary may refer to items that have since been unpublished, suspended or changed. The cached view is a stale snapshot, never a statement of current eligibility. On reconnection the view refreshes with eligibility rechecked through `PublishedCatalog`, and anything that must be purged is purged.
 
@@ -106,6 +114,8 @@ Offline cache purge on owner switch ([SPEC][spec] L402); service-worker exclusio
 OQ-05f (PWA package/approach), OQ-34 (legal review of device limitation notice), OQ-48 (purge mechanism and retention expiry).
 
 ## 11. Related documents and sources
+
+Specifications citing this document (5): [S4-T04](../issues/stage-4/S4-T04-trip-sharing.md), [S4-T09](../issues/stage-4/S4-T09-guest-data-claim.md), [S6-T14](../issues/stage-6/S6-T14-pwa-shell-and-trip-list.md), [S6-T15](../issues/stage-6/S6-T15-offline-trip-caching-and-purge.md), [S7-T02](../issues/stage-7/S7-T02-privacy-and-data-exposure-verification.md). All specifications: [issue index](../issues/README.md); documentation map: [docs/README.md](../README.md).
 
 Related: [overview.md](overview.md) · [travelers-trips-and-sharing.md](travelers-trips-and-sharing.md) · [privacy-and-security.md](privacy-and-security.md) · [infrastructure-and-integrations.md](infrastructure-and-integrations.md) · [localization-geography-and-accessibility.md](localization-geography-and-accessibility.md)
 
