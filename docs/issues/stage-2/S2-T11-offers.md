@@ -90,7 +90,7 @@ A documented dependency is not a satisfied dependency.
 | FR-08 | An offer has no location or timezone columns; its effective location and timezone are derived from its target, or from its business when business-wide, and are displayed accordingly | [SPEC][spec] L146 |
 | FR-09 | Category (active offer category) and tags (existing dictionary) are validated server-side | [SPEC][spec] L154, L156 |
 | FR-10 | Offers stay non-public; no submit, publish, archive or state-edit action | [CAT §7](../../architecture/catalog-and-taxonomy.md#7-workflow-responsibilities-by-stage); A-03 |
-| FR-11 | Lists provide groups and filters for state, destination, dates and currency and stats total, active and pending, scoped per panel; relation surfaces for target and tags are scoped by parent and policy | [SPEC][spec] L324; [FIL §9](../../architecture/filament-panels-and-resources.md#9-resource-matrix) |
+| FR-11 | Lists provide groups and filters for state, destination, dates and currency and stats total, active and pending, scoped per panel; relation surfaces for target and tags are scoped by parent and policy | [SPEC][spec] L323; [FIL §9](../../architecture/filament-panels-and-resources.md#9-resource-matrix) |
 | FR-12 | Business A cannot view, edit, attach or bulk-act on Business B's offers, or target Business B's records, through any vector; pending, rejected and suspended businesses cannot reach the resource | [SPEC][spec] L77, L397 |
 
 After approval, identifiers are never renumbered or reused; a retired requirement stays listed and is marked **Retired** with its reason and gate reference.

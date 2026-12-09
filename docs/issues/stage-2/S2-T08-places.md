@@ -93,7 +93,7 @@ A documented dependency is not a satisfied dependency.
 | FR-10 | Tags are selected from the existing dictionary only, through the S2-T04 contract; new IDs, free text and invalid types are rejected server-side | [SPEC][spec] L156 |
 | FR-11 | Accessibility assignments use the S2-T05 contract; an assignment edit clears verification as that contract defines | [LOC §6](../../architecture/localization-geography-and-accessibility.md#6-venue-accessibility) |
 | FR-12 | Every place created or edited in this issue stays in a non-public state; no submit, approve, publish, archive, restore or direct state-editing action is exposed | [CAT §7](../../architecture/catalog-and-taxonomy.md#7-workflow-responsibilities-by-stage); A-03 |
-| FR-13 | Admin Places list: groups and filters for destination, category, state and business; stats total, published and pending; Business Places list: the same narrowed to own records without the business filter | [SPEC][spec] L322; [FIL §9](../../architecture/filament-panels-and-resources.md#9-resource-matrix) |
+| FR-13 | Admin Places list: groups and filters for destination, category, state and business; stats total, published and pending; Business Places list: the same narrowed to own records without the business filter | [SPEC][spec] L321; [FIL §9](../../architecture/filament-panels-and-resources.md#9-resource-matrix) |
 | FR-14 | Every query, select option, global search result, stat aggregate and relation surface is scoped server-side; direct routes and Livewire requests are authorized independently of navigation | [FIL §7](../../architecture/filament-panels-and-resources.md#7-authorization-in-panels); L397 |
 | FR-15 | A pending, rejected or suspended business cannot reach the Places resource | [SPEC][spec] L77; S1-T04 |
 

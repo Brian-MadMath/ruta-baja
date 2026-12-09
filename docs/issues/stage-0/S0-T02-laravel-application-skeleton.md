@@ -161,7 +161,7 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 
 | ID | Observable expected result | Verification method | Required evidence | References |
 | --- | --- | --- | --- | --- |
-| AC-01 | `composer.lock` pins `laravel/framework` at a stable `^13` version and `php -v` in the environment reports 8.4 | Lockfile and runtime inspection | Lockfile excerpt; PHP version output; framework version command output | FR-01 |
+| AC-01 | `composer.lock` pins `laravel/framework` at a stable `^13` version and `php -v` in the agent environment reports 8.3.x (P-D49), and `composer.json` declares a PHP requirement that admits 8.3 | Lockfile and runtime inspection | Lockfile excerpt; PHP version output; framework version command output | FR-01 |
 | AC-02 | The approved directories exist and contain no domain classes | Repository listing review | Directory listing compared with [overview.md §3.3](../../architecture/overview.md#33-planned-application-directory-structure) | FR-02 |
 | AC-03 | Accessing an undefined attribute or lazy-loading a relation on a model raises the strict-mode exception | Configuration review plus a one-off check in the authorized worktree that needs no S0-T06 harness | Configuration excerpt and the check's command output; the permanent test is S0-T06's | FR-03 |
 | AC-04 | The template contains no secret value; `git check-ignore` confirms each real environment file pattern is ignored | Template review; `git check-ignore` | Template diff; `git check-ignore` output | FR-04 |

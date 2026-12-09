@@ -96,6 +96,7 @@ A documented dependency is not a satisfied dependency.
 | FR-14 | Until S3-T09 is integrated, no Business upload action and no file-serving route (public or private) is exposed; the Admin library shows metadata without serving file content | A-03; [MOD §6](../../architecture/moderation-and-publication.md#6-ownership-and-action-sequencing) |
 | FR-15 | Deleting or retiring a media record referenced by live data is refused | [MED §5.3](../../architecture/media-and-storage.md#53-deletion) |
 | FR-16 | The `avatar` collection follows the OQ-13 storage and moderation decision and is never placed in a public path without that approved rule | OQ-13; [MED §4.5](../../architecture/media-and-storage.md#45-avatars) |
+| FR-17 | The Admin Media library provides groups and filters for collection, status and owner, the three scoped stats (total, processing, storage used) from authorized aggregates, and the owner, subject and approval relations; stats and relations never include media outside the viewer's permission scope | [SPEC][spec] L101, L316, L328; [FIL §9.1](../../architecture/filament-panels-and-resources.md#91-admin-panel) |
 
 After approval, identifiers are never renumbered or reused; a retired requirement stays listed and is marked **Retired** with its reason and gate reference.
 
@@ -193,6 +194,7 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | AC-13 | Before S3-T09 is integrated, no Business upload action and no route serving file content exists; route listing and resource inspection confirm it | Route listing; Filament tests | Route list; test output | FR-14; A-03 |
 | AC-14 | Avatar storage follows the decided OQ-13 rule and no avatar is reachable by a public path | Feature test | Test output | FR-16 |
 | AC-15 | Media resources pass manual keyboard, screen-reader, label and status-indicator checks | Manual accessibility verification | Per-surface checklist | FR-13; VER-11 |
+| AC-16 | The Admin Media list offers collection, status and owner groups or filters; its three stats show total, processing and storage used for the authorized scope; a media record's view shows its owner, subject and approval; an admin without the media permission, a business user and a traveler are denied the list, stats and relations | Automated (PHP 8.3, SQLite in-memory): Filament and Livewire tests with fixture media in each status | Test output | FR-17 |
 
 A retired criterion stays listed and is marked **Retired**; its identifier is never reused.
 
@@ -273,6 +275,7 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 | AC-13 | Method stated in AC-13 | Not run | — | — | Not yet implemented | Not applicable |
 | AC-14 | Method stated in AC-14 | Not run | — | — | Not yet implemented | Not applicable |
 | AC-15 | Method stated in AC-15 | Not run | — | — | Not yet implemented | Not applicable |
+| AC-16 | Method stated in AC-16 | Not run | — | — | Not yet implemented | Not applicable |
 
 ## Related work
 

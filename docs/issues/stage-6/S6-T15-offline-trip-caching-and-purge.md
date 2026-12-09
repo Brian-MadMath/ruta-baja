@@ -17,7 +17,7 @@
 | Specification approval status | Draft |
 | Activation decision (CI only) | Not applicable — mandatory implementation |
 | Affected panels | PWA (owner's minimal offline itinerary view; local "clear offline data" action) |
-| Affected application areas and layers | Owner-isolated minimal itinerary cache on the owner's device; purge on logout, owner switch, account deletion, guest claim, TTL expiry, local clear and server-side deletion on reconnection (OQ-48); stale-snapshot labelling and eligibility refresh on reconnection |
+| Affected application areas and layers | Owner-isolated minimal itinerary cache on the owner's device; purge on logout, owner switch, account deletion, guest claim, TTL expiry, local clear and, for server-side deletion, denial and cleanup when the application next executes with a connection (OQ-48); stale-snapshot labelling and eligibility refresh on reconnection |
 
 ## Objective and context
 
@@ -48,7 +48,7 @@
 
 | OQ | Invariant | Component this issue needs | Required future evidence | Boundary pending the decision |
 | --- | --- | --- | --- | --- |
-| OQ-48 | Purge on logout, owner switch, deletion and claim; TTL; purge on reconnection | Purge and expiry mechanism, including TTL and reconnection purge | Decision; purge tests | No itinerary cached |
+| OQ-48 | Purge on logout, owner switch, deletion and claim; TTL; server-side deletion applied when the application next executes with a connection (SPEC "next connection") | Purge and expiry mechanism, including TTL and the deletion check run when the application executes with a connection | Decision; purge tests | No itinerary cached |
 
 A documented dependency is not a satisfied dependency.
 
@@ -58,7 +58,7 @@ A documented dependency is not a satisfied dependency.
   - Minimal itinerary payload: trips, days, items with published catalog details; no private notes, sensitive fields or tokens.
   - Owner-partitioned storage and owner-switch handling.
   - Purges for every trigger, including the S4-T09 claim signal and S4-T11 deletion.
-  - TTL per OQ-48; reconnection check that purges deleted owners' data.
+  - TTL per OQ-48; a check, when the application executes with a connection, that denies and then removes deleted owners' data.
   - Stale-snapshot label and eligibility refresh on reconnection.
 - **Explicitly excluded:**
   - Caching share pages or any excluded route.
@@ -76,7 +76,7 @@ A documented dependency is not a satisfied dependency.
 | FR-02 | The cached payload excludes private notes, sensitive preferences and every token | [PWA §4.2](../../architecture/pwa-and-offline-storage.md#42-cache-eligibility-and-exclusions) |
 | FR-03 | Cache data is partitioned by owner; a different owner on the same device never reads it | [PWA §4.3](../../architecture/pwa-and-offline-storage.md#43-owner-isolation) |
 | FR-04 | Logout, owner switch, guest claim, account deletion and the local clear action each purge the owner's cache when they occur in the application; an entry past its TTL is never displayed and is deleted during the next application execution | [SPEC][spec] L305; OQ-48; [PWA §4.4](../../architecture/pwa-and-offline-storage.md#44-purge-triggers) |
-| FR-05 | After server-side deletion while offline, the cache is purged on the next connection | [SPEC][spec] L305 |
+| FR-05 | After server-side deletion while the device was offline: online access stays refused on the server at once; when the application next executes with a connection and learns of the deletion, it stops displaying the deleted owner's itinerary immediately and physically removes that data during the same execution's cleanup. A network connection alone is not assumed to run application code, no background execution is required, and no deletion is claimed for a device that stays offline or never runs the application again | [SPEC][spec] L305; [PWA §4.4](../../architecture/pwa-and-offline-storage.md#44-purge-triggers), [§4.5](../../architecture/pwa-and-offline-storage.md#45-disconnected-device-limitation) |
 | FR-06 | No `/t/{token}` page is ever stored, including the owner's own shares | P-D12 |
 | FR-07 | The offline view is labelled as a snapshot; on reconnection it refreshes with eligibility rechecked | [PWA §4.5](../../architecture/pwa-and-offline-storage.md#45-disconnected-device-limitation) |
 
@@ -141,7 +141,7 @@ Not applicable.
 1. Confirm OQ-48.
 2. Implement the minimal payload endpoint (FR-01, FR-02).
 3. Implement owner partitioning (FR-03).
-4. Implement purge triggers and reconnection purge (FR-04, FR-05).
+4. Implement purge triggers and the denial-then-cleanup check run when the application executes with a connection (FR-04, FR-05).
 5. Verify share exclusion (FR-06).
 6. Implement snapshot labelling and refresh (FR-07).
 7. Add tests and manual checks; run the security audit last.
@@ -156,7 +156,7 @@ Tasks describe outcomes in prerequisite order; they do not prescribe an algorith
 | AC-02 | The minimal payload contains no private-note, sensitive or token sentinel | Automated (PHP 8.3, SQLite in-memory): endpoint test | Payload assertions | FR-02 |
 | AC-03 | After owner switch on one browser, owner B cannot read owner A's cached itinerary | Manual (browser), operator, verification environment over HTTPS after cherry-pick: cache owner A's itinerary, sign out, sign in as owner B and go offline; expected: B cannot read A's itinerary and A's cache partition is gone; evidence: Cache Storage listings and screenshots | Operator record | FR-03 |
 | AC-04 | Each in-application trigger (logout, switch, claim, deletion, clear) leaves no cached itinerary for the owner; with the verification build's shortened TTL, reopening the application after expiry shows no itinerary and leaves none in storage | Automated (PHP 8.3, SQLite in-memory): unit tests of the purge module, including expiry evaluation on read. Manual (browser), operator, verification environment over HTTPS after cherry-pick: trigger each purge in turn, then let the shortened TTL pass with the application closed and reopen it offline; expected: no cached itinerary after each trigger; after expiry, nothing is displayed and the entry is gone after that execution; evidence: Cache Storage listing per trigger and before and after the reopen | Operator record; test output | FR-04 |
-| AC-05 | A device offline during account deletion purges on its first connection | Manual (browser), operator, verification environment over HTTPS after cherry-pick: keep a device offline while the account is deleted, then reconnect; expected: the cache is purged on the first connection; evidence: Cache Storage listings before and after | Operator record | FR-05 |
+| AC-05 | For a device offline during account deletion, access denial and physical deletion are verified separately: online requests for the deleted owner are refused at once; when the application is next opened with a connection it does not display the deleted owner's itinerary; after that execution completes, device storage holds none of that owner's itinerary data. The record states that reconnection without the application executing is not claimed to delete anything | Automated (PHP 8.3, SQLite in-memory): endpoint tests that a deleted owner's itinerary requests are refused, and unit tests of the purge module that a deletion signal hides the entries before removing them. Manual (browser), operator, verification environment over HTTPS after cherry-pick: keep a device offline while the account is deleted, reconnect, then open the application; expected: the itinerary is not displayed, and after the execution completes Cache Storage holds none of it; evidence: screenshot after opening, and Cache Storage listings before and after | Test output; operator record | FR-05 |
 | AC-06 | After viewing an own share page, Cache Storage holds no `/t/` entry | Manual (browser), operator, verification environment over HTTPS after cherry-pick: view an own share page and list Cache Storage; expected: no `/t/` entry exists; evidence: Cache Storage listing | Operator-recorded cache listing | FR-06 |
 | AC-07 | The offline view shows the snapshot label; after reconnection an unpublished item is no longer shown as available | Manual (browser), operator, verification environment over HTTPS after cherry-pick: view the itinerary offline, unpublish one item, then reconnect; expected: the offline view shows the snapshot label; after reconnection the item is no longer shown as available; evidence: screenshots. Automated (PHP 8.3, SQLite in-memory): endpoint eligibility test | Operator record; test output | FR-07 |
 

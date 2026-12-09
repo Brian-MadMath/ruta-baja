@@ -92,7 +92,7 @@ A documented dependency is not a satisfied dependency.
 | FR-09 | `location` follows the geography rules (longitude first, bounds, typed entry without dragging) | [SPEC][spec] L158 |
 | FR-10 | Category (active event category), tags (existing dictionary) and accessibility assignments (S2-T05 contract) are validated server-side | [SPEC][spec] L154, L156 |
 | FR-11 | Events and occurrences stay non-public; no submit, publish, archive or state-edit action, and no booking or inventory field | [CAT §7](../../architecture/catalog-and-taxonomy.md#7-workflow-responsibilities-by-stage); L150 |
-| FR-12 | Lists provide groups and filters for state, destination, category and date and stats total, upcoming and pending, scoped per panel; relation surfaces for venue, occurrences, accessibility and tags are scoped by parent and policy | [SPEC][spec] L325; [FIL §9](../../architecture/filament-panels-and-resources.md#9-resource-matrix) |
+| FR-12 | Lists provide groups and filters for state, destination, category and date and stats total, upcoming and pending, scoped per panel; relation surfaces for venue, occurrences, accessibility and tags are scoped by parent and policy | [SPEC][spec] L324; [FIL §9](../../architecture/filament-panels-and-resources.md#9-resource-matrix) |
 | FR-13 | Business A cannot view, edit, attach or bulk-act on Business B's events or occurrences through any vector; pending, rejected and suspended businesses cannot reach the resource | [SPEC][spec] L77, L397 |
 
 After approval, identifiers are never renumbered or reused; a retired requirement stays listed and is marked **Retired** with its reason and gate reference.

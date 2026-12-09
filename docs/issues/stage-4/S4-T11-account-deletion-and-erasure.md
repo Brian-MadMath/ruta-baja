@@ -69,7 +69,7 @@ A documented dependency is not a satisfied dependency.
   - Business account closure (OQ-21).
   - Backup infrastructure and actual restore/replay (S6-T07, S6-T16).
   - Visitor purge (S4-T12).
-  - Offline device purge (S6-T15 acts on the next connection).
+  - Offline device purge (S6-T15 denies and removes the data when the application next executes with a connection).
 - **Preserved behaviour:** S1-T06 revocation mechanism; S1-T14 activity entries; S3-T02 audits.
 - **Expected deliverables:** actions, scheduling hook for final erasure, design record, tests, manual check list, security-audit record.
 - **Authorized documentation changes:** to be fixed by this issue's scope freeze. No architecture change is pre-authorized.
@@ -233,7 +233,7 @@ Remaining assumptions: None. An unresolved direct Class B decision component tha
 | Environment and configuration | Grace period per OQ-20d |
 | Cache and configuration refresh | Invalidation retried |
 | Workers and scheduler | Erasure jobs need running workers; scheduling by S6-T04 if a schedule is used |
-| External side-effect recovery | Media deletion retried; offline devices purge on reconnection (S6-T15) |
+| External side-effect recovery | Media deletion retried; offline devices deny and remove the data when the application next executes with a connection (S6-T15) |
 | Safe rollback boundary | Requests within the grace can be cancelled; completed erasure is irreversible by design |
 | Manual operational verification | Operator runs the Redis and PostgreSQL checks of AC-02, AC-03, AC-06, AC-09 |
 

@@ -64,7 +64,7 @@ Even in the cacheable itinerary view, private notes are excluded unless a later 
 | Visitor claim | Clear guest cache (data now belongs to the user) |
 | TTL expiry | An entry past its TTL is never displayed: when the application reads it, it is treated as absent and deleted during that execution. A TTL does not delete anything while the application is not running |
 | Local "clear offline data" action | User-initiated clear |
-| Server-side deletion while device offline | Purge **on next connection** |
+| Server-side deletion while device offline | Online access is refused on the server at once. The device's copy is denied — no longer displayed — as soon as the application, running with a connection, learns of the deletion, and it is physically removed during that execution's cleanup. This is how SPEC's "next connection" is met: a network connection alone does not run application code, so no deletion is claimed until the application executes |
 
 Purge mechanism and retention expiry: **OQ-48**.
 
@@ -74,7 +74,7 @@ An offline device cannot be remotely and immediately erased. Five effects are di
 
 1. **Immediate online denial.** Server-side revocation (share links, sessions, deletion) is immediate **on the server**: every online request is refused at once.
 2. **Expiry-based denial on access.** An itinerary entry past its TTL is never displayed; the application treats it as absent when it reads it.
-3. **Cleanup at the next application execution.** Expired entries, and the data of an owner deleted or switched while the device was offline, are removed the next time the application runs (with a connection, for server-side changes).
+3. **Denial and cleanup at the next application execution.** Revoked or invalid data is denied — not displayed — when the running application learns of the invalidation, and expired entries when it reads them. Physical removal of expired entries, and of the data of an owner deleted or switched while the device was offline, happens when the application or its applicable cleanup mechanism next executes under the necessary conditions (with a connection, for server-side changes). A network connection alone does not guarantee that application code executes, and no background execution is assumed.
 4. **Eventual physical deletion.** Removal from device storage happens through that cleanup or the local clear action; neither TTL nor server-side revocation deletes data while the application is not running.
 5. **Disconnected-device limitation.** A device that stays offline, or on which the application never runs again, keeps its local copy; no remote wipe exists.
 

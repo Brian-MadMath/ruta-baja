@@ -92,7 +92,7 @@ A documented dependency is not a satisfied dependency.
 | FR-09 | `price_basis` accepts only the OQ-11b values | OQ-11b |
 | FR-10 | Category (active experience category only), tags (existing dictionary only) and accessibility assignments (S2-T05 contract) are validated server-side | [SPEC][spec] L154, L156 |
 | FR-11 | Every experience stays non-public: no submit, publish, archive, restore or state-edit action | [CAT §7](../../architecture/catalog-and-taxonomy.md#7-workflow-responsibilities-by-stage); A-03 |
-| FR-12 | Admin and Business lists provide groups and filters for destination, category, state and availability and stats total, published and pending, scoped per panel; relation surfaces for Place, accessibility and tags are scoped by parent and policy | [SPEC][spec] L323; [FIL §9](../../architecture/filament-panels-and-resources.md#9-resource-matrix) |
+| FR-12 | Admin and Business lists provide groups and filters for destination, category, state and availability and stats total, published and pending, scoped per panel; relation surfaces for Place, accessibility and tags are scoped by parent and policy | [SPEC][spec] L322; [FIL §9](../../architecture/filament-panels-and-resources.md#9-resource-matrix) |
 | FR-13 | Business A cannot view, edit, attach or bulk-act on Business B's experiences through any vector; pending, rejected and suspended businesses cannot reach the resource | [SPEC][spec] L77, L397 |
 
 After approval, identifiers are never renumbered or reused; a retired requirement stays listed and is marked **Retired** with its reason and gate reference.
