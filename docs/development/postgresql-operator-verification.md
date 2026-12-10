@@ -241,7 +241,7 @@ php vendor/bin/pest --group=pgsql
 
 `RUTABAJA_OPERATOR_PGSQL_TARGET` must equal `DB_HOST` and `DB_DATABASE` joined by `/`. The run refuses before any test if the group is not selected exclusively, the target does not match, `DB_URL` is set, or any non-database driver is not in-process. Redis, migrations and destructive commands stay refused in this mode.
 
-**Expected:** 4 passed, 0 skipped:
+**Expected:** 4 passed, 0 skipped for the S0-T06 tests below (11 passed in total once S1-T01 is integrated, §8.5):
 
 | Test | Proves | Criterion |
 | --- | --- | --- |
@@ -252,6 +252,75 @@ php vendor/bin/pest --group=pgsql
 
 **Evidence:** test names and results, the PostgreSQL version (§1.1) and the redacted target identity. A run that reports any test as skipped did not reach PostgreSQL and proves nothing.
 
+## 8. User identity (S1-T01)
+
+Manual (PostgreSQL) checks for [S1-T01](../issues/stage-1/S1-T01-user-identity.md) (AC-01…AC-04, AC-06, AC-08; D52, D53, D54). Run them after cherry-picking S1-T01, on the operator-approved disposable verification database, never on a shared or production database.
+
+### 8.1 Pre-migration check (before running the S1-T01 migration on any existing database)
+
+The migration `2026_12_10_000000_add_identity_columns_to_users_table.php` is additive and assumes an **empty** `users` table. No backfill of `public_id`, `type` or `locale`, no email normalization of existing rows and no type assignment is authorized. On a table with rows the migration fails when it makes those columns NOT NULL, and PostgreSQL rolls the whole migration back.
+
+```sql
+SELECT count(*) AS user_rows FROM users;                               -- expected: 0
+SELECT pg_get_serial_sequence('users', 'id') AS id_sequence;           -- expected: the skeleton sequence (users_id_seq)
+SELECT is_identity FROM information_schema.columns
+ WHERE table_schema = current_schema() AND table_name = 'users' AND column_name = 'id';  -- expected: NO
+```
+
+If `user_rows` is not 0, stop: rows need a decision (normalization conflicts, type and locale assignment, public ID backfill) before this migration may run. Record the redacted output.
+
+**Migration order:** after the Stage 0 baseline (S0-T02, S0-T03, S0-T04 migrations); before the S1-T02, S1-T14 and S1-T17 migrations. The migration runs in one transaction.
+
+### 8.2 Schema inspection (AC-08; D52, D53)
+
+```sql
+\d+ users
+SELECT conname, pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid = 'users'::regclass ORDER BY conname;
+SELECT indexname, indexdef FROM pg_indexes WHERE schemaname = current_schema() AND tablename = 'users' ORDER BY indexname;
+SELECT column_name, is_identity, identity_generation, column_default
+  FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'users' AND column_name = 'id';
+```
+
+Expected: the columns, types and nullability of [data-model.md — users](../architecture/data-model.md#users) (`text` for email, name, password, type, locale, remember_token; `timestamptz` for every timestamp; `char(26)` public_id; `boolean NOT NULL DEFAULT false` is_super_admin; no column default on `locale` or `type`); constraints `users_type_check`, `users_locale_check`, `users_public_id_format_check`, `users_email_unique`, `users_public_id_unique`; index `users_type_disabled_at_index` on `(type, disabled_at)`; no partial index; no `deleted_at` and no legal-name column; `id` with `is_identity = YES`, `identity_generation = BY DEFAULT` and no column default.
+
+### 8.3 Constraint behaviour (AC-01…AC-04, AC-06)
+
+Inside `BEGIN; … ROLLBACK;`, insert directly with SQL (each statement in its own transaction or after a `SAVEPOINT`, because a failed statement aborts the transaction):
+
+| Write | Expected |
+| --- | --- |
+| `type` = `'superuser'`; `type` NULL | SQLSTATE 23514 (`users_type_check`); 23502 |
+| each of `admin`, `business`, `user` | accepted |
+| `locale` = `'pt_BR'`, `'ES'`, `'es-MX'`; `locale` NULL; row without `locale` | 23514 (`users_locale_check`); 23502; 23502 (no default) |
+| each of `es`, `es_MX`, `es_419`, `en`, `en_US`, `fr`, `fr_FR` | accepted |
+| two rows with email `'dup@example.test'` | second row: 23505 naming `users_email_unique` |
+| two rows with the same `public_id`; `public_id` uppercase, starting with `8`, containing `u`, or short; NULL | 23505 naming `users_public_id_unique`; 23514 (`users_public_id_format_check`); 23502 |
+| row without `is_super_admin` | stored value `false` |
+
+### 8.4 Concurrency (S1-T01 verification plan)
+
+From two `psql` sessions: both `BEGIN`; both insert a valid row with email `'race@example.test'` (session B blocks on the unique index); session A `COMMIT`s; session B then fails with 23505 naming `users_email_unique`; `ROLLBACK` B. Expected: exactly one row. Delete it afterwards (disposable verification database only). Evidence: the interleaving transcript and the final row count.
+
+### 8.5 pgsql group
+
+The §7 command now also runs `tests/PostgreSql/UserIdentityConstraintTest.php`. **Expected:** 11 passed, 0 skipped (the four S0-T06 tests and these seven):
+
+| Test | Proves | Criterion |
+| --- | --- | --- |
+| it rejects an invalid or NULL type and accepts every canonical type | 23514 / 23502; three values accepted | S1-T01 AC-01 |
+| it rejects an invalid or NULL locale, has no locale default and accepts every canonical locale | 23514 / 23502; no default; seven values accepted | S1-T01 AC-02 |
+| it rejects a duplicate normalized email on users_email_unique | 23505 naming the constraint | S1-T01 AC-03 |
+| it rejects a duplicate, malformed or NULL public_id | 23505 / 23514 / 23502 | S1-T01 AC-04 |
+| it defaults is_super_admin to false when the column is omitted | DB default `false` | S1-T01 AC-06 |
+| it uses GENERATED BY DEFAULT identity for id and the canonical column types | identity flavour, column types | S1-T01 AC-08; D53 |
+| it has the canonical constraints and indexes | constraint and index names, no partial index | S1-T01 AC-08 |
+
+All writes run inside rolled-back transactions. The group needs the §2 migrations, including S1-T01's, to have run on the target.
+
+### 8.6 Rollback
+
+`down()` refuses (RuntimeException, nothing changed) while `users` contains any row: it would drop `public_id`, `type`, `is_super_admin`, `locale`, `disabled_at` and `deletion_requested_at` and lose their values, and it could not restore the skeleton NOT NULL `name` and `password`. Before any dependent table exists and while `users` is empty, `php artisan migrate:rollback --step=1` on the verification database restores the skeleton shape: the `bigserial` sequence default on `id`, `timestamp(0)` columns (values converted at UTC), `varchar` columns and NOT NULL `name` and `password`; already-normalized emails stay lowercase. Once dependents or real users exist, a change is a forward fix, never a rollback.
+
 ## Related
 
-- [local-environment.md](local-environment.md) · [S0-T03 specification](../issues/stage-0/S0-T03-postgresql-baseline-and-extensions.md) · VER-03 · VER-13
+- [local-environment.md](local-environment.md) · [S1-T01 specification](../issues/stage-1/S1-T01-user-identity.md) · [S0-T03 specification](../issues/stage-0/S0-T03-postgresql-baseline-and-extensions.md) · VER-03 · VER-13

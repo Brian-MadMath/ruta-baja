@@ -221,13 +221,13 @@ Remaining assumptions: None. An unresolved direct Class B decision component tha
 | --- | --- |
 | Migration ordering | After the Stage 0 baseline; before S1-T02, S1-T14 and S1-T17 migrations |
 | Additive changes | New table in an empty application database; no existing data |
-| Backfills | Not applicable — no existing users |
+| Backfills | Not applicable — no existing users. Implemented precondition: the migration fails, and PostgreSQL rolls it back, on a `users` table with rows; operator pre-migration check in [postgresql-operator-verification.md §8.1](../../development/postgresql-operator-verification.md#81-pre-migration-check-before-running-the-s1-t01-migration-on-any-existing-database) |
 | Data integrity | Constraints enforced from the first insert; no relaxed interim constraint |
 | Environment and configuration | None |
 | Cache and configuration refresh | Not applicable |
 | Workers and scheduler | Not applicable |
 | External side-effect recovery | Not applicable |
-| Safe rollback boundary | Before any dependent table exists, the migration may be rolled back in the operator's verification environment; once dependents or real users exist, rollback is a forward fix, never a table drop |
+| Safe rollback boundary | Before any dependent table exists, the migration may be rolled back in the operator's verification environment; once dependents or real users exist, rollback is a forward fix, never a table drop. Implemented: `down()` refuses while `users` has any row, so the values of the added columns cannot be lost by accident ([§8.6](../../development/postgresql-operator-verification.md#86-rollback)) |
 | Manual operational verification | Schema inspection after migration in the target environment |
 
 ## Verification evidence
@@ -236,15 +236,15 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Method stated in AC-01 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-02 | Method stated in AC-02 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-03 | Method stated in AC-03 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-04 | Method stated in AC-04 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-05 | Method stated in AC-05 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-06 | Method stated in AC-06 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-07 | Method stated in AC-07 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-08 | Method stated in AC-08 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-09 | Method stated in AC-09 | Not run | — | — | Not yet implemented | Not applicable |
+| AC-01 | Automated: `composer quality` (Pest); `tests/Feature/UserIdentityTest.php` (enum cast refuses unknown type; NOT NULL type). Manual: [postgresql-operator-verification.md §8.3, §8.5](../../development/postgresql-operator-verification.md#83-constraint-behaviour-ac-01ac-04-ac-06) | Passed (automated part); manual (PostgreSQL) | Unknown `type` refused by the `UserType` cast (`ValueError`); NULL `type` refused (NOT NULL). `users_type_check` test skipped on SQLite | S1-T01 implementation report (PHP 8.3.37, SQLite `:memory:`) | CHECK behaviour not exercised on SQLite | Operator manual check after cherry-pick |
+| AC-02 | Automated: `UserIdentityMigrationTest` (no `locale` default), `UserIdentityTest` (NOT NULL locale). Manual: §8.3, §8.5 | Passed (automated part); manual (PostgreSQL) | NULL `locale` refused; no column default (OQ-44b-LOC boundary). `users_locale_check` test skipped on SQLite | S1-T01 implementation report (PHP 8.3.37, SQLite `:memory:`) | CHECK behaviour not exercised on SQLite | Operator manual check after cherry-pick |
+| AC-03 | Automated: `UserIdentityTest` (normalized storage, update normalization, collision on `users_email_unique`), `tests/Unit/EmailNormalizerTest.php`. Manual: §8.3, §8.4 (concurrency), §8.5 | Passed (automated part); manual (PostgreSQL) | Rule D54 recorded in [data-model.md — users](../../architecture/data-model.md#users); `' ANA.Ruiz@Example.com '` collides with `ana.ruiz@example.com` (`UniqueConstraintViolationException`) | S1-T01 implementation report (PHP 8.3.37, SQLite `:memory:`) | PostgreSQL unique-violation naming and two-session race not exercised on SQLite | Operator manual check after cherry-pick |
+| AC-04 | Automated: `UserIdentityTest` (lowercase ULID at insert, distinct values, duplicate refused, immutability on save / `saveQuietly` / partial model, route binding). Manual: §8.3, §8.5 | Passed (automated part); manual (PostgreSQL) | `public_id` matches `^[0-7][0-9a-hjkmnp-tv-z]{25}$` (D52); a change raises `LogicException` and the stored value is unchanged; duplicate insert fails on the unique index. `users_public_id_format_check` test skipped on SQLite | S1-T01 implementation report (PHP 8.3.37, SQLite `:memory:`) | Format CHECK and constraint naming not exercised on SQLite; query-builder writes bypass the model guard (audit finding L-02) | Operator manual check after cherry-pick |
+| AC-05 | Automated: `UserIdentityTest` (forged `is_super_admin`, `type`, `public_id`, `disabled_at` on create and update; strict mode relaxed), `tests/Architecture/UserProtectedAttributesTest.php` | Passed | Strict mode raises `MassAssignmentException` with nothing stored or changed; with discarding allowed the forged values are dropped and both stay unchanged | S1-T01 implementation report (PHP 8.3.37, SQLite `:memory:`) | None | Not applicable |
+| AC-06 | Automated: `UserIdentityTest` (model default and direct insert without the column). Manual: §8.3, §8.5 | Passed (automated part); manual (PostgreSQL) | `is_super_admin` is `false` on a new model, after save, and on a direct insert that omits it | S1-T01 implementation report (PHP 8.3.37, SQLite `:memory:`) | PostgreSQL default not exercised on SQLite | Operator manual check after cherry-pick |
+| AC-07 | Automated: `UserIdentityTest` (hashed password, passwordless user) | Passed | Stored value differs from the plain value and verifies with `Hash::check`; NULL password stored | S1-T01 implementation report (PHP 8.3.37, SQLite `:memory:`) | None | Not applicable |
+| AC-08 | Automated: `UserIdentityMigrationTest` (column set, nullability, unique and composite indexes, no `deleted_at` or legal-name column). Manual: [§8.2](../../development/postgresql-operator-verification.md#82-schema-inspection-ac-08-d52-d53), §8.5 | Passed (automated part); manual (PostgreSQL) | SQLite schema matches the dictionary's columns and indexes. `timestamptz`, `text` types and `GENERATED BY DEFAULT AS IDENTITY` (D53) are PostgreSQL-only | S1-T01 implementation report (PHP 8.3.37, SQLite `:memory:`) | Types and identity generation not exercised on SQLite | Operator manual check after cherry-pick |
+| AC-09 | Automated: `UserIdentityMigrationTest` (exactly one migration creates `users`; the S1-T01 migration creates and drops no table), `SkeletonMigrationSchemaTest` (table set unchanged) | Passed | Only `0001_01_01_000000_create_users_table.php` creates `users` (D16); S1-T01 adds `2026_12_10_000000_add_identity_columns_to_users_table.php`, an additive alteration approved by D50; tables remain `failed_jobs`, `migrations`, `password_reset_tokens`, `users` | S1-T01 implementation report (PHP 8.3.37, SQLite `:memory:`) | None | Not applicable |
 
 ## Related work
 
