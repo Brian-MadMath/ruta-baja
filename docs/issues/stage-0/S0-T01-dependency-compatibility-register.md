@@ -227,16 +227,16 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Method stated in AC-01 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-02 | Method stated in AC-02 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-03 | Method stated in AC-03 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-04 | Method stated in AC-04 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-05 | Method stated in AC-05 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-06 | Method stated in AC-06 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-07 | Method stated in AC-07 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-08 | Method stated in AC-08 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-09 | Method stated in AC-09 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-10 | Method stated in AC-10 | Not run | — | — | Not yet implemented | Not applicable |
+| AC-01 | Row-by-row comparison [DEP §11.12](../../development/dependencies-and-compatibility.md#1112-inventory-row-by-row-comparison-ac-01-ac-10) vs §4 | Passed | 45 + 6 + 7 = 58 rows; no duplicates/omissions | [DEP §10–§11.12](../../development/dependencies-and-compatibility.md#10-live-compatibility-register-s0-t01) | — | Not applicable |
+| AC-02 | Field audit of all §10 rows | Passed | Resolved vs source/installation/verification separated; foundation lockfile evidence attached | [DEP §10](../../development/dependencies-and-compatibility.md#10-live-compatibility-register-s0-t01) | — | Not applicable |
+| AC-03 | Composer resolution in disposable project (PHP 8.3) | Passed | Joint foundation lockfile; exit 0 — [§11.3](../../development/dependencies-and-compatibility.md#113-foundation-composer-resolution-fr-03-ac-03-b01) | [§11.3](../../development/dependencies-and-compatibility.md#113-foundation-composer-resolution-fr-03-ac-03-b01) | Lockfile-only (`--no-install`) | Not applicable |
+| AC-04 | Stability of resolved foundation versions | Passed | All resolved foundation versions stable (no dev/RC) — [§11.3](../../development/dependencies-and-compatibility.md#113-foundation-composer-resolution-fr-03-ac-03-b01) | [§11.3](../../development/dependencies-and-compatibility.md#113-foundation-composer-resolution-fr-03-ac-03-b01) | — | Not applicable |
+| AC-05 | Conflict / `why-not` evidence | Passed | Resolution completed without conflict; `why-not` N/A — [§11.4](../../development/dependencies-and-compatibility.md#114-constraint-conflicts-and-why-not-fr-04-ac-05-b02) | [§11.4](../../development/dependencies-and-compatibility.md#114-constraint-conflicts-and-why-not-fr-04-ac-05-b02) | — | Not applicable |
+| AC-06 | Livewire vs 4.x target | Passed | Resolved **v4.4.12** via Filament graph — [§11.7](../../development/dependencies-and-compatibility.md#117-livewire-and-ver-06-input-ac-06-b08) | [§11.7](../../development/dependencies-and-compatibility.md#117-livewire-and-ver-06-input-ac-06-b08) | VER-06 build not run (S0-T05) | Not applicable |
+| AC-07 | Reviews and `composer audit` | Passed | Composer foundation §11.5–§11.6; Tailwind maintenance + npm resolver excerpts §11.8 | [§11.5–§11.6](../../development/dependencies-and-compatibility.md#115-foundation-package-acceptance-evidence-fr-06-ac-07-b03), [§11.8](../../development/dependencies-and-compatibility.md#118-tailwind-css-resolution-and-review-b08) | Lockfile-only | Not applicable |
+| AC-08 | Restricted licensed install attempt | Passed | Repo `https://packages.filamentphp.com/composer`; constraint `filament/blueprint:^2.0`; HTTP **401** authentication required; no `auth.json` / `COMPOSER_AUTH` — [§11.9](../../development/dependencies-and-compatibility.md#119-licensed-filamentblueprint-attempt-fr-07-ac-08-b07) | [§11.9](../../development/dependencies-and-compatibility.md#119-licensed-filamentblueprint-attempt-fr-07-ac-08-b07) | Blueprint unavailable without licensed credentials (OQ-04; S0-T07 installs) | Not applicable |
+| AC-09 | Foundation independent of Blueprint | Passed | Separate disposable projects; foundation resolved first — [§11.9](../../development/dependencies-and-compatibility.md#119-licensed-filamentblueprint-attempt-fr-07-ac-08-b07) | [§11.9](../../development/dependencies-and-compatibility.md#119-licensed-filamentblueprint-attempt-fr-07-ac-08-b07) | — | Not applicable |
+| AC-10 | Conditional / deferred / never-install | Passed | Row comparison §11.12; `parallax/*` excluded | [DEP §10](../../development/dependencies-and-compatibility.md#10-live-compatibility-register-s0-t01), [§11.12](../../development/dependencies-and-compatibility.md#1112-inventory-row-by-row-comparison-ac-01-ac-10) | — | Not applicable |
 
 ## Related work
 

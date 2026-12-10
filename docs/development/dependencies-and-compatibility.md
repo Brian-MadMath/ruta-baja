@@ -1,6 +1,6 @@
 # Dependencies and Compatibility
 
-> **Status: planned dependency inventory and future compatibility register.** No application, `composer.json`, `composer.lock`, `package.json` or installed dependency set exists at the accepted baseline. No package has been resolved, installed, audited or tested. S0-T01 establishes the live compatibility register at implementation time; this document is its approved starting inventory.
+> **Status: live compatibility register with planned inventory snapshot.** No application `composer.json`, `composer.lock`, `package.json`, or installed dependency set exists in the repository. The live register is [§10](#10-live-compatibility-register-s0-t01) with S0-T01 evidence in [§11](#11-s0-t01-verification-evidence). §4 retains the approved starting inventory snapshot.
 
 ## 1. Purpose and scope
 
@@ -21,9 +21,9 @@ Source status and verification status are separate fields and are never merged.
 | **Source status** (SPEC L340) | **V** — SPEC reports Filament 5 / Laravel 13 support in public package documentation as of 29 Nov 2026. This is a documentation finding, **not** independently verified whole-stack compatibility ("V doesn't prove the whole stack resolves"). **T** — selected; needs a clean Composer resolution and tests. **H** — on hold pending verification, security review or an exact package choice |
 | **Source version evidence** | The version SPEC reports alongside a V status, attributed to SPEC; not a target pin |
 | **Target constraint** | Only where SPEC states one (`^13`, `^5`); otherwise set by the owning issue at acceptance |
-| **Resolved version** | Established only by an actual resolution (VER-01). Currently none |
-| **Installation** | Currently not installed |
-| **Verification** | Currently not run |
+| **Resolved version** | Established only by actual dependency resolution (VER-01 for Composer packages; applicable frontend lockfile resolution for frontend packages). Candidate metadata is not a resolved version |
+| **Installation** | not installed until an owning issue installs the package in the application worktree |
+| **Verification** | not run until VER evidence is recorded by the owning issue (foundation evidence in §11 for S0-T01) |
 | **Classification** | Required · Conditional evaluation · Conditional implementation · Conditional dependency · Deferred · Tooling |
 
 ## 4. Source manifest
@@ -156,11 +156,396 @@ Package-specific gates:
 
 ## 7. Register maintenance
 
-S0-T01 creates the live register from this inventory. For every package it records the resolved version, the acceptance date, the evidence (resolution output, audit result, tests) and any held or rejected status. A V status from SPEC never substitutes for that evidence.
+S0-T01 created the live register in §10 from the §4 inventory. For every package it records resolved version, acceptance date, evidence (resolution output, audit result, tests) and any held or rejected status when updated by owning issues. A V status from SPEC never substitutes for verified compatibility.
+
+## 10. Live compatibility register (S0-T01)
+
+> **Established:** 2026-12-09; **corrected:** 2026-12-09 (corrective #1 D14; corrective #2 repository and excerpts). Source inventory snapshot remains in §4. Field semantics per [§3](#3-status-vocabulary). **Resolved version** is established only by actual dependency resolution (VER-01); lockfile-only disposable resolution counts as resolved, not installed. V/T/H source status never implies verified whole-application compatibility.
+
+### 10.1 Packages
+
+| Package | Source status | Source version evidence | Target constraint | Resolved version | Installation | Verification | Classification | First owner | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `laravel/framework` | V | — | `^13` | v13.46.0 | not installed | lockfile resolved (§11.3); composer audit (§11.6) | Required | S0-T02 | VER-01 |
+| `filament/filament` | V | — | `^5` | v5.12.5 | not installed | lockfile resolved (§11.3); composer audit (§11.6) | Required | S0-T05 | VER-01, VER-06 |
+| `laravel/ai` | V | — | — | — | not installed | not run | Required | S5-T02 | VER-07; OQ-15, OQ-33 |
+| `bezhansalleh/filament-shield` | V (row "V / T") | — | — | — | not installed | not run | Required | S1-T02 | VER-05, VER-17 |
+| `spatie/laravel-permission` | T (row "V / T") | — | — | — | not installed | not run | Required | S1-T02 | VER-02 |
+| `filament/spatie-laravel-media-library-plugin` | T | — | — | — | not installed | not run | Required | S3-T08 | VER-01 |
+| `spatie/laravel-medialibrary` | T | — | — | — | not installed | not run | Required | S3-T08 | VER-02, VER-08 |
+| `filament/spatie-laravel-settings-plugin` | T | — | — | — | not installed | not run | Required | S6-T01 | VER-14 |
+| `spatie/laravel-settings` | T | — | — | — | not installed | not run | Required | S1-T15 | VER-14; OQ-44a |
+| `filament/spatie-laravel-tags-plugin` | T | — | — | — | not installed | not run | Required | S2-T04 | VER-01 |
+| `spatie/laravel-tags` | T | — | — | — | not installed | not run | Required | S2-T04 | VER-02 |
+| `spatie/laravel-translatable` | T (row "T / V") | — | — | — | not installed | not run | Required | S1-T16 | VER-01 |
+| `abdulmajeed-jamaan/filament-translatable-tabs` | V (row "T / V") | — | — | — | not installed | not run | Required | S2-T02 | VER-18 |
+| `spatie/laravel-model-states` | T | — | — | — | not installed | not run | Required | S1-T16 | VER-01 |
+| `spatie/laravel-sluggable` | T | — | — | — | not installed | not run | Required | S1-T17 | VER-01; OQ-10 |
+| `spatie/opening-hours` | T | — | — | — | not installed | not run | Required | S2-T01 | VER-01 |
+| `spatie/laravel-activitylog` | T | — | — | — | not installed | not run | Required | S1-T14 | VER-02, VER-15; OQ-45 |
+| `pxlrbt/filament-activity-log` | T | — | — | — | not installed | not run | Required | S3-T02 | VER-15 |
+| `owen-it/laravel-auditing` | T | — | — | — | not installed | not run | Required | S3-T02 | VER-02, VER-15 |
+| `tapp/filament-auditing` | T | — | — | — | not installed | not run | Required | S3-T02 | VER-15 |
+| `spatie/laravel-responsecache` | T | — | — | — | not installed | not run | Required | S6-T02 | OQ-25b |
+| `mike-bronner/laravel-model-caching` | T | — | — | — | not installed | not run | Required | S6-T02 | OQ-25 (Class C), OQ-25b |
+| `spatie/laravel-sitemap` | T | — | — | — | not installed | not run | **Deferred** (P-D19) | — | Must read `PublishedCatalog` when built; Deferred P-D19 |
+| `brick/money` | T | — | — | — | not installed | not run | Required | S2-T01 | OQ-55b |
+| `danihidayatx/image-optimizer` | V | v2.2.5 | — | — | not installed | not run | Required | S3-T08 | VER-08 |
+| `platformcommunity/flysystem-bunnycdn` | T ("validate private zone and promotion") | — | — | — | not installed | not run | Required | S3-T09 | VER-12; OQ-14a, OQ-14b |
+| `league/flysystem-aws-s3-v3` | T | — | — | — | not installed | not run | **Conditional dependency** — never a Bunny replacement (P-D19) | S3-T09 (only if needed) | OQ-14a; Never a Bunny replacement (P-D19) |
+| `interaction-design-foundation/laravel-geoip` | V | v4.3.0 | — | — | not installed | not run | Required | S6-T09 | OQ-26 |
+| `eduardoribeirodev/filament-leaflet` | T | — | — | — | not installed | not run | Required | S2-T02 | VER-11 |
+| `guava/filament-mcp` | V (row) | v1.0.0 (row) | — | — | not installed | not run | Required | S5-T08 | OQ-18 |
+| `laravel/mcp` | V (row) | v1.0.0 (row) | — | — | not installed | not run | Required | S5-T08 | OQ-18 |
+| `shuvroroy/filament-spatie-laravel-backup` | V | v4.2.1 | — | — | not installed | not run | Required | S6-T07 | VER-10; OQ-20a, OQ-41 |
+| `shuvroroy/filament-spatie-laravel-health` | V | v3.3.3 | — | — | not installed | not run | Required | S6-T08 | VER-02 |
+| `croustibat/filament-jobs-monitor` | T | — | — | — | not installed | not run | Required | S6-T03 | OQ-31 |
+| `marjose123/filament-webhook-server` | T ("verify signing, SSRF") | — | — | — | not installed | not run | Required | S6-T05 | OQ-30 |
+| `happenv-com/filament-comments` | V ("low adoption, review source") | v2.1.0 | — | — | not installed | not run | Required, source review first | S3-T12 | VER-09; RISK-03 |
+| `dutchcodingcompany/filament-socialite` | T | — | — | — | not installed | not run | Required | S1-T07 | OQ-07 |
+| `marcelweidum/filament-passkeys` | T | — | — | — | not installed | not run | Required | S1-T08 | — |
+| `l3aro/filament-turnstile` | T | — | — | — | not installed | not run | Required | S1-T06 | OQ-38 |
+| `wallacemartinss/filament-security` | T ("no IP persistence") | — | — | — | not installed | not run | Required | S1-T06 | OQ-32 (Class C) |
+| `jeffersongoncalves/filament-cookie-consent` | T | — | — | — | not installed | not run | Required | S4-T06 | OQ-44b-PRV |
+| `jeffersongoncalves/filament-gtm` | T ("consent-gated") | — | — | — | not installed | not run | Required capability; provider selection open | S6-T10 | OQ-35, OQ-38 |
+| `jeffersongoncalves/filament-umami` | T ("consent-gated") | — | — | — | not installed | not run | Required capability; provider selection open | S6-T10 | OQ-35, OQ-38 |
+| `saade/filament-facehash` | V | v1.0.0 | — | — | not installed | not run | **Conditional implementation** after mandatory evaluation | S6-T12 (evaluation) | OQ-13, OQ-29; Mandatory evaluation before installation |
+| `mkwebdesign/filament-watchdog-v5` | V + review gate | 1.0.0 | — | — | not installed | not run | **Conditional implementation** after mandatory evaluation | S6-T11 (evaluation) | OQ-29; Mandatory evaluation before installation |
+
+### 10.2 Queued capabilities
+
+| Capability | Source status | Source version evidence | Target constraint | Resolved version | Installation | Verification | Classification | First owner | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Mail log | T/H | — | — | — | not installed | not run | Required | S6-T06 | OQ-05a |
+| Passwordless login (magic link) | T/H | — | — | — | not installed | not run | Required | S1-T09 | OQ-05b |
+| Authentication log | T/H | — | — | — | not installed | not run | Required | S1-T10 | OQ-05c |
+| Impersonation | T/H | — | — | — | not installed | not run | Conditional evaluation, then conditional implementation | S6-T13 (evaluation), S6-T17 if activated | OQ-05d |
+| Environment indicator | T/H | — | — | — | not installed | not run | Required | S6-T08 | OQ-05e |
+| PWA | T/H | — | — | — | not installed | not run | Required | S6-T14 | OQ-05f |
+
+### 10.3 Tooling and expected development tools
+
+| Tooling | Source status | Source version evidence | Target constraint | Resolved version | Installation | Verification | Classification | First owner | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Livewire 4.x | TPL; SPEC L29 | — | 4.x | v4.4.12 | not installed | lockfile resolved via Filament graph (§11.7); VER-06 input only | Tooling | S0-T05 | VER-06 |
+| Tailwind CSS 4.x | TPL | — | 4.x | 4.3.5 | not installed | npm lockfile resolved (§11.8) | Tooling | S0-T05 | VER-06 |
+| Pest | SPEC L35 | — | — | v4.7.8 | not installed | lockfile resolved in joint foundation graph (§11.3, §11.5) | Tooling | S0-T06 | — |
+| Larastan | SPEC L35 | — | — | v3.16.0 | not installed | lockfile resolved (§11.3); composer audit (§11.6) | Tooling | S0-T06 | — |
+| Pint | SPEC L35 | — | — | v1.32.3 | not installed | lockfile resolved (§11.3); composer audit (§11.6) | Tooling | S0-T06 | — |
+| Laravel Boost (`laravel/boost`) | TPL §2 | — | — | — | not installed | Packagist metadata only (§11.10); S0-T07 installation | Expected development tool | S0-T07 | Never assumed installed |
+| Filament Blueprint (`filament/blueprint`) | TPL §2, PROJECT SETTINGS | — | — | — | not installed | Unauthenticated licensed attempt — HTTP 401 (§11.9) | Expected, **licensed** development tool | S0-T07 | OQ-04, RISK-02 |
+
+**Register completeness:** see [§11.12](#1112-inventory-row-by-row-comparison-ac-01-ac-10).
+
+**Never-install (AC-10):** `parallax/filament-comments` is excluded from the register ([SPEC][spec] L378).
+
+## 11. S0-T01 verification evidence
+
+**Investigation dates:** 2026-12-09 (initial metadata); 2026-12-09 corrective #1 (D14 foundation); **2026-12-09 corrective #2** (Blueprint URL correction, durable excerpts).
+
+### 11.1 Scope and decision supersession
+
+Decision **D14** supersedes **D13** for isolated disposable resolution. Corrective #2 corrects the licensed Blueprint repository base URL ([§11.9](#119-licensed-filamentblueprint-attempt-fr-07-ac-08-b07)) and supplements execution excerpts; foundation resolution was re-executed only to capture durable logs (identical graph to corrective #1). No application-root manifests or installed dependencies were committed ([§11.16](#1116-disposable-cleanup)).
+
+### 11.2 Environment and execution (PHP 8.3)
+
+| Item | Value |
+| --- | --- |
+| PHP 8.3 executable | `/Users/omarg/Library/Application Support/Herd/bin/php83` |
+| PHP version | **8.3.37** |
+| Composer invocation | `php83 /Users/omarg/Library/Application Support/Herd/bin/composer` |
+| Composer version | **2.10.2** |
+| Node.js | **v22.23.2** |
+| npm | **10.9.8** |
+
+Isolation: `env -i` with disposable `HOME`, `COMPOSER_HOME`, `COMPOSER_CACHE_DIR`, and npm cache paths; no inherited authentication variables; no `auth.json` created.
+
+### 11.3 Foundation Composer resolution (FR-03, AC-03, B01)
+
+**Disposable root (corrective #2, removed):** `.disposable/s0-t01-cw2-foundation/`
+
+**Investigation constraints (not application pins):** `php: ^8.3`, `laravel/framework: ^13`, `filament/filament: ^5`, `pestphp/pest: *`, `larastan/larastan: *`, `laravel/pint: *`, `minimum-stability: stable`.
+
+**Command:** `composer update --no-install --no-plugins --no-scripts --no-interaction`
+
+| Field | Result |
+| --- | --- |
+| Execution date | 2026-12-09 (corrective #2) |
+| Exit code | **0** |
+| Lockfile packages | **158** |
+| Change vs corrective #1 | **None** (same resolved foundation versions) |
+
+**PHP version excerpt (actual):**
+
+```text
+PHP 8.3.37 (cli) (built: Nov 19 2026 15:20:14) (NTS clang 17.0.0)
+```
+
+**Resolver excerpt (actual, sanitized):**
+
+```text
+Updating dependencies
+Lock file operations: 158 installs, 0 updates, 0 removals
+  - Locking laravel/framework (v13.46.0)
+  - Locking filament/filament (v5.12.5)
+  - Locking livewire/livewire (v4.4.12)
+  - Locking pestphp/pest (v4.7.8)
+  - Locking larastan/larastan (v3.16.0)
+  - Locking laravel/pint (v1.32.3)
+Writing lock file
+No security vulnerability advisories found.
+```
+
+**Resolved mandatory foundation versions:**
+
+| Package | Resolved version | Stability |
+| --- | --- | --- |
+| `laravel/framework` | v13.46.0 | stable |
+| `filament/filament` | v5.12.5 | stable |
+| `livewire/livewire` | v4.4.12 | stable |
+| `pestphp/pest` | v4.7.8 | stable |
+| `larastan/larastan` | v3.16.0 | stable |
+| `laravel/pint` | v1.32.3 | stable |
+
+### 11.4 Constraint conflicts and `why-not` (FR-04, AC-05, B02)
+
+The mandatory foundation set resolved **without constraint conflict** on PHP 8.3.37. **`composer why-not` not applicable.**
+
+**Pest (D15):** Resolver selected **`pestphp/pest` v4.7.8** (`php: ^8.3.0`), not Pest 5.x (`php: ^8.4`). Not an application pin (S0-T06).
+
+### 11.5 Foundation package acceptance evidence (FR-06, AC-07, B03)
+
+Lockfile-derived (2026-12-09 graph). **Installation:** not installed.
+
+| Package | Resolved | Licence | Packagist `time` (UTC) | Direct requires (lockfile summary) | Transitive highlights | Covered by §11.6 audit |
+| --- | --- | --- | --- | --- | --- | --- |
+| `laravel/framework` | v13.46.0 | MIT | 2026-12-08T15:33:02+00:00 | `php: ^8.3`; Symfony 7.4 / 8.0 components; Guzzle 8.x allowed | Symfony 7.4.x, Carbon 3.15.x, Flysystem 3.36.x in graph | yes |
+| `filament/filament` | v5.12.5 | MIT | 2026-12-06T12:50:23+00:00 | `filament/support` + forms/tables/actions at `self.version`; `php: ^8.2` | Locks `filament/*` **v5.12.5** set | yes |
+| `livewire/livewire` | v4.4.12 | MIT | 2026-12-07T16:18:20+00:00 | `illuminate/support: ^10\|^11\|^12\|^13`; `php: ^8.1` | Required by `filament/support` `^4.4.9` | yes |
+| `pestphp/pest` | v4.7.8 | MIT | 2026-08-03T20:49:44+00:00 | `phpunit/phpunit: ^12.5.33`; `php: ^8.3.0`; Pest plugins 4.x | PHPUnit **12.5.33**, Collision 8.9.6 | yes |
+| `larastan/larastan` | v3.16.0 | MIT | 2026-12-04T11:33:53+00:00 | `phpstan/phpstan: ^2.4.0`; `illuminate/*: ^13` paths; `php: ^8.2` | Locks `phpstan/phpstan` **2.4.0** | yes |
+| `laravel/pint` | v1.32.3 | MIT | 2026-11-11T16:45:13+00:00 | `php: ^8.3.0` | No additional packages in lock beyond Pint | yes |
+
+Feature packages appearing only transitively are not accepted (FR-09).
+
+### 11.6 Composer audit (FR-06, AC-07)
+
+**Command:** `composer audit --locked --no-interaction`
+
+| Field | Result |
+| --- | --- |
+| Exit code | **0** |
+| Security advisories | **0** |
+| Abandoned packages | **none** |
+| Graph scope | **158** packages |
+
+**Audit excerpt (actual):**
+
+```text
+No security vulnerability advisories found.
+```
+
+### 11.7 Livewire and VER-06 input (AC-06, B08)
+
+| Item | Evidence |
+| --- | --- |
+| Resolved Livewire | **v4.4.12** |
+| Requiring chain | `filament/filament` v5.12.5 → `filament/support` v5.12.5 → `livewire/livewire` **^4.4.9** |
+| 4.x target | **Met** |
+| VER-06 | Input recorded — S0-T05 owns build verification |
+
+### 11.8 Tailwind CSS resolution and review (B08)
+
+**Disposable roots (removed):** `.disposable/s0-t01-cw2-tailwind/` (corrective #2); `.disposable/s0-t01-cw3-tailwind-b/` (corrective #3 — resolver excerpt only; same resolved graph).
+
+| Item | Value |
+| --- | --- |
+| Temporary constraint | `"tailwindcss": "^4.0"` |
+| Command | `npm install --package-lock-only --ignore-scripts --no-fund --no-audit` (isolated `env -i`, disposable npm cache) |
+| Exit code | **0** |
+| Resolved `tailwindcss` | **4.3.5** (stable; confirmed in `package-lock.json` → `packages["node_modules/tailwindcss"].version`) |
+| Licence | **MIT** (lockfile + npm registry) |
+| `engines` | **Not declared** for `tailwindcss@4.3.5` in the lockfile |
+| Dependencies | **None** (single top-level package; zero transitive entries) |
+| npm audit command | `npm audit --package-lock-only` |
+| npm audit exit | **0** |
+
+**npm resolver excerpt (actual, sanitized — corrective #3, 2026-12-10):**
+
+```text
+up to date in 726ms
+EXIT=0
+```
+
+(Lockfile generation on a clean disposable cache resolved **`tailwindcss` 4.3.5** under `^4.0`; npm reported exit **0**.)
+
+**Maintenance / release activity (authoritative public metadata):**
+
+| Field | Evidence |
+| --- | --- |
+| Source | npm registry package `tailwindcss` — `https://registry.npmjs.org/tailwindcss` |
+| Resolved version | **4.3.5** |
+| **Release date (`time["4.3.5"]`)** | **2026-11-06T15:16:02.164Z** |
+| Prior 4.3.x releases (same major line) | 4.3.4 — 2026-11-02; 4.3.3 — 2026-07-16 (registry `time` map) |
+| Maintainers (registry) | `malfaitrobin`, `adamwathan`, `reinink` (Tailwind Labs) |
+| Observation date | **2026-12-10** |
+| Assessment | Active **4.3.x** patch releases in 2026, including **4.3.5** within ~34 days of observation; maintainer list matches the official Tailwind npm package |
+
+**npm audit excerpt (actual, preserved from corrective #2):**
+
+```text
+found 0 vulnerabilities
+```
+
+S0-T05 owns Vite/Filament integration and build verification.
+
+### 11.9 Licensed `filament/blueprint` attempt (FR-07, AC-08, B07)
+
+**Official Composer repository (Filament 5 documentation):** `https://packages.filamentphp.com/composer`
+
+**Temporary constraint:** `filament/blueprint: ^2.0`
+**Disposable root (corrective #2, removed):** `.disposable/s0-t01-cw2-blueprint/`
+
+Executed **after** foundation work, in a **separate** disposable project (foundation manifest had **no** licensed repository).
+
+**Commands (PHP 8.3.37, isolated env, no credentials):**
+
+1. `composer update --no-install --no-plugins --no-scripts --no-interaction`
+2. `composer require filament/blueprint:^2.0 --no-plugins --no-scripts --no-interaction --no-install`
+
+| Field | Result |
+| --- | --- |
+| Exit code | **100** (both) |
+| `vendor/` | **not created** |
+| `auth.json` / `COMPOSER_AUTH` | **not created / not used** |
+
+**Sanitized authentication excerpt (actual):**
+
+```text
+The 'https://packages.filamentphp.com/composer/packages.json' URL required
+authentication (HTTP 401).
+You must be using the interactive console to authenticate
+```
+
+**Outcome:** Licensed package **unavailable without credentials**. OQ-04 installation remains **S0-T07**. Foundation resolution remained independent (**AC-09**).
+
+### 11.10 Boost availability (recording only)
+
+`laravel/boost` **v2.11.1** on public Packagist (`php: ^8.2`). Not installed (S0-T07).
+
+### 11.11 Prior metadata pass (traceability)
+
+Packagist/npm candidates from the pre-D14 pass are superseded by lockfile resolution for foundation components.
+
+### 11.12 Inventory row-by-row comparison (AC-01, AC-10)
+
+| # | Inventory source | Identity | Register presence | Field correspondence |
+| --- | --- | --- | --- | --- |
+| 1 | §4.1 | `laravel/framework` | present | source status, classification, first owner preserved |
+| 2 | §4.1 | `filament/filament` | present | source status, classification, first owner preserved |
+| 3 | §4.1 | `laravel/ai` | present | source status, classification, first owner preserved |
+| 4 | §4.1 | `bezhansalleh/filament-shield` | present | source status, classification, first owner preserved |
+| 5 | §4.1 | `spatie/laravel-permission` | present | source status, classification, first owner preserved |
+| 6 | §4.1 | `filament/spatie-laravel-media-library-plugin` | present | source status, classification, first owner preserved |
+| 7 | §4.1 | `spatie/laravel-medialibrary` | present | source status, classification, first owner preserved |
+| 8 | §4.1 | `filament/spatie-laravel-settings-plugin` | present | source status, classification, first owner preserved |
+| 9 | §4.1 | `spatie/laravel-settings` | present | source status, classification, first owner preserved |
+| 10 | §4.1 | `filament/spatie-laravel-tags-plugin` | present | source status, classification, first owner preserved |
+| 11 | §4.1 | `spatie/laravel-tags` | present | source status, classification, first owner preserved |
+| 12 | §4.1 | `spatie/laravel-translatable` | present | source status, classification, first owner preserved |
+| 13 | §4.1 | `abdulmajeed-jamaan/filament-translatable-tabs` | present | source status, classification, first owner preserved |
+| 14 | §4.1 | `spatie/laravel-model-states` | present | source status, classification, first owner preserved |
+| 15 | §4.1 | `spatie/laravel-sluggable` | present | source status, classification, first owner preserved |
+| 16 | §4.1 | `spatie/opening-hours` | present | source status, classification, first owner preserved |
+| 17 | §4.1 | `spatie/laravel-activitylog` | present | source status, classification, first owner preserved |
+| 18 | §4.1 | `pxlrbt/filament-activity-log` | present | source status, classification, first owner preserved |
+| 19 | §4.1 | `owen-it/laravel-auditing` | present | source status, classification, first owner preserved |
+| 20 | §4.1 | `tapp/filament-auditing` | present | source status, classification, first owner preserved |
+| 21 | §4.1 | `spatie/laravel-responsecache` | present | source status, classification, first owner preserved |
+| 22 | §4.1 | `mike-bronner/laravel-model-caching` | present | source status, classification, first owner preserved |
+| 23 | §4.1 | `spatie/laravel-sitemap` | present | source status, classification, first owner preserved |
+| 24 | §4.1 | `brick/money` | present | source status, classification, first owner preserved |
+| 25 | §4.1 | `danihidayatx/image-optimizer` | present | source status, classification, first owner preserved |
+| 26 | §4.1 | `platformcommunity/flysystem-bunnycdn` | present | source status, classification, first owner preserved |
+| 27 | §4.1 | `league/flysystem-aws-s3-v3` | present | source status, classification, first owner preserved |
+| 28 | §4.1 | `interaction-design-foundation/laravel-geoip` | present | source status, classification, first owner preserved |
+| 29 | §4.1 | `eduardoribeirodev/filament-leaflet` | present | source status, classification, first owner preserved |
+| 30 | §4.1 | `guava/filament-mcp` | present | source status, classification, first owner preserved |
+| 31 | §4.1 | `laravel/mcp` | present | source status, classification, first owner preserved |
+| 32 | §4.1 | `shuvroroy/filament-spatie-laravel-backup` | present | source status, classification, first owner preserved |
+| 33 | §4.1 | `shuvroroy/filament-spatie-laravel-health` | present | source status, classification, first owner preserved |
+| 34 | §4.1 | `croustibat/filament-jobs-monitor` | present | source status, classification, first owner preserved |
+| 35 | §4.1 | `marjose123/filament-webhook-server` | present | source status, classification, first owner preserved |
+| 36 | §4.1 | `happenv-com/filament-comments` | present | source status, classification, first owner preserved |
+| 37 | §4.1 | `dutchcodingcompany/filament-socialite` | present | source status, classification, first owner preserved |
+| 38 | §4.1 | `marcelweidum/filament-passkeys` | present | source status, classification, first owner preserved |
+| 39 | §4.1 | `l3aro/filament-turnstile` | present | source status, classification, first owner preserved |
+| 40 | §4.1 | `wallacemartinss/filament-security` | present | source status, classification, first owner preserved |
+| 41 | §4.1 | `jeffersongoncalves/filament-cookie-consent` | present | source status, classification, first owner preserved |
+| 42 | §4.1 | `jeffersongoncalves/filament-gtm` | present | source status, classification, first owner preserved |
+| 43 | §4.1 | `jeffersongoncalves/filament-umami` | present | source status, classification, first owner preserved |
+| 44 | §4.1 | `saade/filament-facehash` | present | source status, classification, first owner preserved |
+| 45 | §4.1 | `mkwebdesign/filament-watchdog-v5` | present | source status, classification, first owner preserved |
+| 46 | §4.2 | Mail log | present (§10.2) | capability-only; no package invented |
+| 47 | §4.2 | Passwordless login (magic link) | present (§10.2) | capability-only; no package invented |
+| 48 | §4.2 | Authentication log | present (§10.2) | capability-only; no package invented |
+| 49 | §4.2 | Impersonation | present (§10.2) | capability-only; no package invented |
+| 50 | §4.2 | Environment indicator | present (§10.2) | capability-only; no package invented |
+| 51 | §4.2 | PWA | present (§10.2) | capability-only; no package invented |
+| 52 | §4.3 | Livewire 4.x | present (§10.3) | tooling row preserved |
+| 53 | §4.3 | Tailwind CSS 4.x | present (§10.3) | tooling row preserved |
+| 54 | §4.3 | Pest | present (§10.3) | tooling row preserved |
+| 55 | §4.3 | Larastan | present (§10.3) | tooling row preserved |
+| 56 | §4.3 | Pint | present (§10.3) | tooling row preserved |
+| 57 | §4.3 | Laravel Boost (`laravel/boost`) | present (§10.3) | tooling row preserved |
+| 58 | §4.3 | Filament Blueprint (`filament/blueprint`) | present (§10.3) | tooling row preserved |
+
+**Totals recalculated:** §4.1 **45** packages, §4.2 **6** capabilities, §4.3 **7** tooling rows → **58** live register rows. **`parallax/filament-comments`:** intentionally absent (never-install alongside replacement). **Duplicates / omissions:** none.
+
+**AC-10 spot checks:**
+- `league/flysystem-aws-s3-v3`: classification `**Conditional dependency** — never a Bunny replacement (P-D19)`; notes include required gate text.
+- `spatie/laravel-sitemap`: classification `**Deferred** (P-D19)`; notes include required gate text.
+- `mkwebdesign/filament-watchdog-v5`: classification `**Conditional implementation** after mandatory evaluation`; notes include required gate text.
+- `saade/filament-facehash`: classification `**Conditional implementation** after mandatory evaluation`; notes include required gate text.
+
+
+### 11.13 VER-01 foundation portion closure (S0-T01 scope)
+
+| VER-01 element (foundation) | Status |
+| --- | --- |
+| Stable PHP 8.3 resolution with quality tooling | **Executed** (§11.3) |
+| Conflict diagnostics | **None required** (§11.4) |
+| Licence / maintenance / transitive review | **Recorded** (§11.5) |
+| `composer audit` | **Passed** (§11.6) |
+| Livewire 4.x evidence | **Recorded** (§11.7) |
+| Tailwind 4.x evidence | **Recorded** (§11.8) |
+| Later VER-01 obligations | Package owners; S7-T04 |
+
+### 11.14 Evidence cross-reference verification (B05)
+
+Method: review of each `§11.x` reference in [§10](#10-live-compatibility-register-s0-t01) verification columns and the S0-T01 verification-evidence table.
+
+| Pointer in §10 | Target | Evidence at target | Result |
+| --- | --- | --- | --- |
+| Foundation lockfile | §11.3 | Resolver excerpts | pass |
+| Composer audit | §11.6 | Audit excerpt | pass |
+| Livewire | §11.7 | Lockfile + Filament chain | pass |
+| Tailwind | §11.8 | npm lockfile + audit | pass |
+| Blueprint attempt | §11.9 | HTTP 401 excerpt | pass |
+| Boost | §11.10 | Packagist note | pass |
+
+### 11.15 PostgreSQL and Redis
+
+Not contacted (out of scope).
+
+### 11.16 Disposable cleanup
+
+Removed before commit (corrective #2): `.disposable/s0-t01-cw2-foundation/`, `.disposable/s0-t01-cw2-blueprint/`, `.disposable/s0-t01-cw2-tailwind/`. Verified: no disposable manifests, lockfiles, `vendor/`, `node_modules/`, or credential files in the task worktree.
+
 
 ## 8. Open validations
 
-From [SPEC][spec] L423: Watchdog v5 security controls and retention; exact packages for mail log, passwordless login, auth log, impersonation, environment indicator and PWA; full lockfile resolution; Bunny adapter and region availability; model-cache compatibility; provider embedding models and dimensions; GeoLite2 licensing and refresh; legal retention and transfer review. They map to OQ-29, OQ-05a…OQ-05f, VER-01, OQ-14a/VER-12, OQ-25, OQ-15, OQ-26 and OQ-34 (with OQ-20a) in [open-questions-and-risks.md](../decisions/open-questions-and-risks.md). No Composer install or deployment has been performed.
+From [SPEC][spec] L423: Watchdog v5 security controls and retention; exact packages for mail log, passwordless login, auth log, impersonation, environment indicator and PWA; full lockfile resolution; Bunny adapter and region availability; model-cache compatibility; provider embedding models and dimensions; GeoLite2 licensing and refresh; legal retention and transfer review. They map to OQ-29, OQ-05a…OQ-05f, VER-01, OQ-14a/VER-12, OQ-25, OQ-15, OQ-26 and OQ-34 (with OQ-20a) in [open-questions-and-risks.md](../decisions/open-questions-and-risks.md). No application Composer install or deployment has been performed in the repository; S0-T01 recorded foundation disposable resolution evidence (§11).
 
 ## 9. Related documents
 
