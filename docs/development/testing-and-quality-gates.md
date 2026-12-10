@@ -257,7 +257,7 @@ From [TPL][tpl] §5, §8.5, §8.6, §10 (updated guidelines, P-D49):
 | A required check cannot run | Verification limitation; the issue cannot be accepted unless the operator explicitly accepts the limitation (TPL §11). Acceptance does not establish that the untested behaviour works |
 | Required Blueprint planning or audit cannot run (OQ-04) | Specific rule (P-D25): an **explicitly approved alternative verification workflow** is required before the affected work is accepted. A generic acceptance of a limitation is not a silent waiver of this requirement |
 
-No Blueprint command is prescribed here: its installed version and skill names are verified by S0-T07.
+No Blueprint command is prescribed here. **S0-T07 outcome (D42):** `filament/blueprint` is **not installed** — its licensed repository requires authentication and no approved anonymous channel exists ([dependencies-and-compatibility.md §11.21](dependencies-and-compatibility.md#1121-boost-and-blueprint-tooling-acceptance-s0-t07)). Its planning guidelines and the name of its security-audit skill are therefore not available or verified, and Boost-generated guidance does not replace them. Every issue whose scope freeze requires Blueprint planning or a Blueprint security audit needs an **explicitly approved alternative verification workflow** before acceptance (P-D25, OQ-04); no Blueprint-required verification is satisfied by S0-T07. A plan produced through the Decision Gate's ordinary blueprint workflow (TPL §8.5) is not execution of Filament Blueprint. When the operator activates a licence, a separately approved task installs the package and records the installed skill names here.
 
 ## 9. Release gate
 
