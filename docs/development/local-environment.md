@@ -42,7 +42,7 @@ These are architectural targets, not installed or verified versions (TPL PROJECT
 
 PostgreSQL application baseline: **18.x** with extensions **postgis**, **vector**, **unaccent** (**OQ-01** resolved at S0-T03 / D23). Live server version and extension verification remain operator manual checks ([postgresql-operator-verification.md](postgresql-operator-verification.md)).
 
-Unresolved: Redis version and client (**OQ-02**), failed-job persistence (**OQ-31**), hosting and supervision (**OQ-27**). Skeleton migration disposition (**OQ-53**) resolved at S0-T02 / D16.
+Redis baseline: **8.2.x** with **PhpRedis** (non-clustered logical databases **0–3** for queue, cache, session and permission cache) — **OQ-02** resolved at S0-T04 / **D27**; operator manual checks in [redis-operator-verification.md](redis-operator-verification.md). Failed-job persistence: PostgreSQL `failed_jobs` with `database-uuids` provider — **OQ-31** resolved at S0-T04 / **D28** (job monitor UI remains S6-T03). Hosting and supervision (**OQ-27**) remains open.
 
 No database-backed substitute is introduced for a Redis-required production service. The in-process test drivers are not production substitutes.
 

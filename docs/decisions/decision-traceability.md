@@ -351,6 +351,24 @@ These corrections clarified ambiguities in the derived architecture. None select
 | OQ-52 refinement | Five independently timed components, each resolved before its own first consumer | [§3.4](open-questions-and-risks.md#34-moderation-media-and-eligibility) |
 | P-D44 ownership | Sluggable S1-T16 / S1-T17; failed jobs S0-T04 / S6-T03; strict Eloquent S0-T02 / S0-T06; identity generation at the first affected schema owner | [overview.md](../architecture/overview.md); the owning specifications |
 
+### 8.17 OQ-31 failed-job persistence (D28, S0-T04)
+
+**Decision:** Operator session decision **D28** — PostgreSQL stores failed jobs via Laravel's standard **`database-uuids`** provider and migration `failed_jobs`. Croustibat Filament Jobs Monitor (package migrations and UI) remains **S6-T03**.
+
+**Implementation:** `config/queue.php` failed provider; `database/migrations/0001_01_01_000001_create_failed_jobs_table.php`; `AppServiceProvider::registerSyncFailedJobPersistence()` (sync driver only; workers use `WorkCommand::logFailedJob()`); synthetic verification job for automated contract tests.
+
+**Failure records:** Payloads must not contain secrets or unnecessary personal data; access restricted to authorized operators; retention/pruning owned by later operations issues (no invented retention period at S0-T04).
+
+**Verification boundary:** Automated tests on `sync` with SQLite in-memory only (P-D49). Live worker retry behaviour and PostgreSQL row inspection are **manual** checks ([redis-operator-verification.md](../development/redis-operator-verification.md), [postgresql-operator-verification.md](../development/postgresql-operator-verification.md)).
+
+### 8.16 OQ-02 Redis baseline (D27, S0-T04)
+
+**Decision:** Operator session decision **D27** — **Redis 8.2.x** with **PhpRedis** on PHP 8.3; non-clustered deployment with logical databases **0** (queue), **1** (cache), **2** (session), **3** (permission); environment-qualified prefixes.
+
+**Implementation:** `config/database.php` Redis connections; `config/cache.php` (`permission` store); `config/session.php`; `config/queue.php` and `config/redis-topology.php`; `config/permission.php` cache store binding for S1-T02.
+
+**Verification boundary:** Configuration tests without Redis contact (P-D49). Live separation and queue placement are **manual (Redis)** ([redis-operator-verification.md](../development/redis-operator-verification.md), VER-04).
+
 ### 8.15 OQ-01 PostgreSQL baseline (D23, S0-T03)
 
 **Decision:** Operator session decision **D23** (PostgreSQL **18.x** as the application database target with PostGIS, pgvector (`vector`), and unaccent). Historical PostgreSQL 15 remains the documented minimum capability floor for `NULLS NOT DISTINCT` (VER-13); it is not the selected baseline.

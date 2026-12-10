@@ -93,6 +93,18 @@ Operational capabilities are activated in this order. Acceptance of an earlier s
 - Migrations are additive and sequenced so the running code and the new schema stay compatible during deployment ([repository-conventions.md](../development/repository-conventions.md#7-database-conventions)). Lock-sensitive or long-running migrations are flagged in their issue.
 - Redis databases and prefixes for cache, queue, session and permission cache are separated per environment with no cross-environment collision (L293).
 
+### 7.1 S0-T04 Redis and failed-job rollout (documentation only)
+
+1. Confirm approved **PHP 8.3 + PhpRedis**, **Redis 8.2.x**, and PostgreSQL baselines on the target environment.
+2. Apply the **`failed_jobs` migration** on PostgreSQL **before** activating workers that persist failures.
+3. Deploy configuration with four Redis logical databases and environment-qualified prefixes without `FLUSHDB` / `FLUSHALL`.
+4. When changing prefixes or database numbers on a live instance, plan a drain/transition — do not orphan existing queued jobs or sessions.
+5. Refresh framework configuration caches through the approved deployment procedure.
+6. Run [redis-operator-verification.md](../development/redis-operator-verification.md) and applicable [postgresql-operator-verification.md](../development/postgresql-operator-verification.md) checks.
+7. Start supervised workers only through **S6-T03**, using `queue:work --timeout=60` (or the environment's configured `QUEUE_WORKER_TIMEOUT`) with `retry_after` **90** on the Redis connection.
+
+Rollback must **not** drop populated `failed_jobs`, discard active queue payloads, or flush session data. The `failed_jobs` migration `down()` refuses removal while rows remain.
+
 ## 8. Deployment and rollback contract
 
 | Phase | Requirement |

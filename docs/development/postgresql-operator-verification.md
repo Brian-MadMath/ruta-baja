@@ -123,13 +123,16 @@ WHERE schemaname = 'public'
 ORDER BY tablename;
 ```
 
-**Expected application-owned skeleton tables only:**
+**Expected application-owned tables after S0-T04:**
 
 | Table |
 | --- |
 | `migrations` |
+| `failed_jobs` |
 | `password_reset_tokens` |
 | `users` |
+
+**Must not exist:** `sessions`, `cache`, `cache_locks`, `jobs`, `job_batches` (Redis-backed cache, queue and sessions per OQ-53 / D16).
 
 **Extension-owned or PostGIS catalog objects** (for example **`spatial_ref_sys`**, topology tables, or other extension-created relations) may appear and are **not** application domain tables — list them separately in evidence and do not fail the check solely because they exist.
 

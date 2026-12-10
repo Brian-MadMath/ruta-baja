@@ -1,5 +1,7 @@
 <?php
 
+$topology = require __DIR__.'/redis-topology.php';
+
 return [
 
     /*
@@ -57,9 +59,9 @@ return [
 
         'redis' => [
             'driver' => 'redis',
-            'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
+            'connection' => env('REDIS_QUEUE_CONNECTION', 'queue'),
             'queue' => env('REDIS_QUEUE', 'default'),
-            'retry_after' => (int) env('REDIS_QUEUE_RETRY_AFTER', 90),
+            'retry_after' => $topology['retry_after_seconds'],
             'block_for' => null,
             'after_commit' => false,
         ],
@@ -86,10 +88,23 @@ return [
     */
 
     'batching' => [
-        // Provisional stock Laravel settings; not operationally accepted until S0-T04 defines queue persistence.
         'database' => env('DB_CONNECTION', 'pgsql'),
         'table' => 'job_batches',
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Source queue map
+    |--------------------------------------------------------------------------
+    |
+    | All five queues share the queue Redis logical database (S0-T04).
+    | Dispatchers select a queue name; workers are owned by S6-T03.
+    |
+    */
+
+    'source_queues' => array_keys($topology['source_queues']),
+
+    'worker' => $topology['worker'],
 
     /*
     |--------------------------------------------------------------------------
@@ -105,9 +120,8 @@ return [
     */
 
     'failed' => [
-        // Provisional stock Laravel settings; failed-job persistence contract is OQ-31 / S0-T04 — no tables in S0-T02.
         'driver' => env('QUEUE_FAILED_DRIVER', 'database-uuids'),
-        'database' => env('DB_CONNECTION', 'pgsql'),
+        'database' => env('QUEUE_FAILED_DATABASE', env('DB_CONNECTION', 'pgsql')),
         'table' => 'failed_jobs',
     ],
 

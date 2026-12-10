@@ -575,6 +575,17 @@ Removed before commit (corrective #2): `.disposable/s0-t01-cw2-foundation/`, `.d
 
 **Difference from S0-T01 foundation graph:** The skeleton lockfile contains **107** locked packages (78 runtime + 29 dev, after corrective #1), not the full Stage 0 foundation graph that included Filament, Pest, Larastan, and Pint. `laravel/pint` remains owned by **S0-T06** and is not installed in the skeleton. Later owners add their packages under the acceptance procedure (§6).
 
+### 11.18 Redis PhpRedis runtime acceptance (S0-T04, OQ-02 / D27)
+
+**Target:** Redis server **8.2.x** (operator-provisioned); PHP **8.3** extension **`redis`** (PhpRedis), not Predis.
+
+| Check | Agent run (configuration / extension inspect only) | Live server |
+| --- | --- | --- |
+| PhpRedis loaded | `php -m \| grep redis` on PHP **8.3.37** (`/Users/omarg/Library/Application Support/Herd/bin/php83`) — **passed** | — |
+| Application client config | `database.redis.client=phpredis` in production-style configuration probe | Manual `PING` via [redis-operator-verification.md](redis-operator-verification.md) §1 |
+| Redis server version | Not claimed (no server contact) | Manual `INFO server` |
+
+Predis is not a Composer dependency; cluster mode is disabled in application configuration (`REDIS_CLUSTER=false`).
 
 ## 8. Open validations
 

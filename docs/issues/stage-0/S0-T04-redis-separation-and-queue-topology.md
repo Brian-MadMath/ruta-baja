@@ -242,16 +242,16 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Method stated in AC-01 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-02 | Method stated in AC-02 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-03 | Method stated in AC-03 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-04 | Method stated in AC-04 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-05 | Method stated in AC-05 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-06 | Method stated in AC-06 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-07 | Method stated in AC-07 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-08 | Method stated in AC-08 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-09 | Method stated in AC-09 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-10 | Method stated in AC-10 | Not run | — | — | Not yet implemented | Not applicable |
+| AC-01 | `RedisConfigurationProbeTest`; PhpRedis inspection without connect | Passed (automated config) | `database.redis.client=phpredis` | S0-T04 implementation report · command log | Live PING/version: manual (Redis) | Operator runs [redis-operator-verification.md](../../development/redis-operator-verification.md) |
+| AC-02 | `RedisConfigurationProbeTest` (isolated probes) | Passed | Four DB numbers and distinct prefixes | Implementation report · probe JSON | — | — |
+| AC-03 | Manual procedure §2 | manual (Redis) | — | [redis-operator-verification.md](../../development/redis-operator-verification.md) §2 | Not executed by agent | Pending operator |
+| AC-04 | Manual procedure §4 (`cache:clear` on disposable instance) | manual (Redis) | — | [redis-operator-verification.md](../../development/redis-operator-verification.md) §4 | Mandatory disposable instance; not executed by agent | Pending operator |
+| AC-05 | `RedisConfigurationProbeTest` (queue map); manual §3 | Passed (config) | Five source queues in snapshot | Implementation report · probe JSON; operator §3 | Live UUID placement: manual (Redis) | Pending operator |
+| AC-06 | Configuration review; `RedisConfigurationProbeTest` timing fields | Passed | timeout 60 &lt; retry_after 90 | `config/redis-topology.php`; probe snapshot | — | — |
+| AC-07 | Migration/schema tests; `RedisConfigurationProbeTest` drivers | Passed (automated) | `failed_jobs` present; no sessions/jobs tables | Implementation report command log | Live PostgreSQL/Redis: manual | Pending operator |
+| AC-08 | `FailedJobPersistenceTest`, `FailedJobsMigrationTest` | Passed (sync contract) | One `failed_jobs` row on synthetic failure | Report command log | Supervised worker: manual (Redis/PostgreSQL) | Pending operator |
+| AC-09 | Procedure review | Passed | [redis-operator-verification.md](../../development/redis-operator-verification.md) committed | Procedure file | Live record: manual (Redis) | Pending operator |
+| AC-10 | Agent command log | Passed | No Redis/PostgreSQL connections; no FLUSH | Report command log | — | — |
 
 ## Related work
 

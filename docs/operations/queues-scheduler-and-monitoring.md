@@ -19,7 +19,7 @@ Operational contracts for Redis queues and workers, the transactional outbox at 
 | Queues | `default`, `webhooks`, `media`, `ai`, `maintenance` |
 | Separation | Queue, cache, session and permission cache each use their own Redis database and prefix; no cross-environment collision |
 | Supervision | Supervised workers; supervisor product **OQ-27** |
-| Timeouts | Worker timeouts shorter than `retry_after`. This **reduces** the risk that a job is retried while still running; it does not guarantee that two workers never execute the same job, so idempotency remains required |
+| Timeouts | Default worker timeout **60** seconds; Redis `retry_after` **90** seconds (`config/redis-topology.php`, `config/queue.php`). Worker timeout must stay **strictly shorter** than `retry_after`. This **reduces** duplicate concurrent execution risk; it does not guarantee exactly-once delivery, so idempotency remains required |
 | Retries | Retry with backoff |
 | Failures | Visible failures and alerts; failed-job and job-monitor persistence **OQ-31** (croustibat/filament-jobs-monitor) |
 | Idempotency | Every job is idempotent; delivery is at-least-once. Jobs acting on versioned records (for example embedding, index or CDN refresh) check the record's `content_version`; jobs keyed on content compare `source_hash` for equality and treat a mismatch as stale. A stale job is a no-op. No universal version requirement is imposed on unversioned jobs |

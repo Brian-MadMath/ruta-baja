@@ -861,7 +861,7 @@ marjose123/filament-webhook-server endpoint and delivery-log tables, "the plugin
 | --- | --- | --- | --- |
 | Mail log | OQ-05a | S6-T06 | metadata only, no sensitive bodies |
 | Job monitor | croustibat/filament-jobs-monitor | S6-T03 | OQ-31 |
-| Failed jobs | Laravel | S0-T04 (persistence contract); S6-T03 (operational monitoring, P-D44) | OQ-31, OQ-53 |
+| Failed jobs (`failed_jobs`, Laravel `database-uuids`) | Laravel | S0-T04 (schema + persistence contract); S6-T03 (operational monitoring, P-D44) | OQ-31 resolved (failed-job component); OQ-53 |
 | Health results | filament-spatie-laravel-health | S6-T08 | VER-02 |
 | Backups | spatie backup (files in private storage, no table expected) | S6-T07 | OQ-20a |
 
