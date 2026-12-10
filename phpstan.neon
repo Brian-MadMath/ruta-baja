@@ -1,0 +1,31 @@
+# Larastan static analysis (S0-T06). Run: composer analyse
+# Level 5 approved by the operator at the S0-T06 Decision Gate (D39);
+# see docs/development/testing-and-quality-gates.md §5.6.
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: 5
+    phpVersion: 80300
+    paths:
+        - app
+        - bootstrap/app.php
+        - bootstrap/providers.php
+        - config
+        - database
+        - routes
+    # D39: exactly two exceptions, each limited to one rule, one file and the existing number of occurrences.
+    # A new env() call in either file, or anywhere else, is reported; an ignore that stops matching is reported too.
+    ignoreErrors:
+        # Accepted S0-T04 code. RedisConnectionDefinitions::configure() is called only from config/database.php
+        # while configuration loads, so its 17 env() reads are captured by `config:cache` like any config file.
+        -
+            identifier: larastan.noEnvCallsOutsideOfConfig
+            path: app/Support/RedisConnectionDefinitions.php
+            count: 17
+        # Accepted S0-T04 code. env('APP_NAME') is only the fallback of config('app.name'), which config/app.php
+        # always defines; with cached configuration the configured value is used. One occurrence.
+        -
+            identifier: larastan.noEnvCallsOutsideOfConfig
+            path: app/Support/RedisRuntimeConfigurationPolicy.php
+            count: 1

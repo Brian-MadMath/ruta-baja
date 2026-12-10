@@ -23,7 +23,7 @@ return new class extends Migration
     public function down(): void
     {
         if (Schema::hasTable('failed_jobs') && DB::table('failed_jobs')->exists()) {
-            throw new \RuntimeException(
+            throw new RuntimeException(
                 'Refusing to drop failed_jobs while rows remain. Quiesce writers and archive or prune records through an authorized operational procedure before rollback.'
             );
         }

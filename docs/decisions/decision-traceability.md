@@ -351,6 +351,21 @@ These corrections clarified ambiguities in the derived architecture. None select
 | OQ-52 refinement | Five independently timed components, each resolved before its own first consumer | [§3.4](open-questions-and-risks.md#34-moderation-media-and-eligibility) |
 | P-D44 ownership | Sluggable S1-T16 / S1-T17; failed jobs S0-T04 / S6-T03; strict Eloquent S0-T02 / S0-T06; identity generation at the first affected schema owner | [overview.md](../architecture/overview.md); the owning specifications |
 
+### 8.18 Static analysis level, formatting preset and normalization (D39, D40, S0-T06)
+
+**Decision D39:** Operator session decision at the S0-T06 Decision Gate. Larastan runs at **level 5**; Pint uses the **`laravel`** preset. Exactly two analysis exceptions are approved, both for `larastan.noEnvCallsOutsideOfConfig` in accepted S0-T04 code that runs only while configuration loads:
+
+- `app/Support/RedisConnectionDefinitions.php`: count 17 (`configure()` is called only from `config/database.php`).
+- `app/Support/RedisRuntimeConfigurationPolicy.php`: count 1 (the `env('APP_NAME')` fallback of `config('app.name')`).
+
+Each exception is limited to that rule, that file and that count. No baseline file or wildcard is used.
+
+**Decision D40:** Operator session decision at the S0-T06 Decision Gate. A one-time, formatting-only Pint normalization of the 28 files in accepted S0-T02…S0-T05 code that failed the `laravel` preset is made inside S0-T06's squashed commit. This is a specific exception to TPL C9's rule against formatting files a task does not otherwise change.
+
+**Implementation:** `phpstan.neon`, `pint.json`; normalization inventory and review in the S0-T06 implementation report ([testing-and-quality-gates.md §5.6](../development/testing-and-quality-gates.md#56-quality-gates-and-run-procedure-s0-t06)).
+
+**Verification boundary:** `composer analyse`, `composer lint` and `composer quality` on PHP 8.3 with SQLite in-memory and in-process drivers ([S0-T06 verification evidence](../issues/stage-0/S0-T06-quality-tooling-and-test-harness.md#verification-evidence)). Raising the level or adding an exception needs a new decision.
+
 ### 8.17 OQ-31 failed-job persistence (D28, S0-T04)
 
 **Decision:** Operator session decision **D28** — PostgreSQL stores failed jobs via Laravel's standard **`database-uuids`** provider and migration `failed_jobs`. Croustibat Filament Jobs Monitor (package migrations and UI) remains **S6-T03**.

@@ -119,7 +119,7 @@ Detail: [filament-panels-and-resources.md](../architecture/filament-panels-and-r
 | Secrets | Environment only; never committed, logged, exported or placed in settings | SPEC L279; TPL C6 |
 | Log redaction | Prompts, payloads, secrets, precise location, raw IP and user agent kept out of logs wherever configurable | SPEC L258 |
 
-Precise style rules beyond Pint's configured preset, and the exact Larastan level, are decided by S0-T06.
+Precise style rules beyond Pint's configured preset, and the exact Larastan level, are decided by S0-T06: Pint preset `laravel` (`pint.json`) and Larastan level 5 (`phpstan.neon`), approved by the operator as D39 ([testing-and-quality-gates.md §5.6](testing-and-quality-gates.md#56-quality-gates-and-run-procedure-s0-t06)).
 
 ## 9. Documentation
 
@@ -182,7 +182,7 @@ Never committed: real environment files, credentials, database dumps or data, Re
 | Model conventions, value types, morph aliases | S1-T16 |
 | Base resources and shared builders | S1-T05 |
 
-None of this tooling exists or has been verified.
+The dependency register (S0-T01), the skeleton with strict model mode (S0-T02), the Filament toolchain (S0-T05) and the Pest, Larastan, Pint and test-harness tooling (S0-T06) exist. Boost, Blueprint, CI, model conventions and base resources do not.
 
 ## 12. Related documents
 

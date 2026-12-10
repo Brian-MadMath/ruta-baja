@@ -318,6 +318,10 @@ Delete **only** keys matching your `rutabaja-verify-*` probe patterns using `DEL
 
 ---
 
+## S0-T06 coverage boundary
+
+S0-T06 asserts the production-style configuration automatically, without connecting: four database and prefix pairs, the five source queues on the queue connection, routing, and a worker timeout shorter than `retry_after` (`tests/Feature/ProductionQueueTopologyTest.php`, `tests/Feature/RedisConfigurationProbeTest.php`). Automated tests refuse to resolve Redis at all ([testing-and-quality-gates.md §5.5](testing-and-quality-gates.md#55-test-harness-and-postgresql-only-test-group-s0-t06)). Live separation, the S0-T06 AC-08 manual (Redis) part, remains §2 (key placement per database and prefix) and §3 (queue placement) of this procedure. No Redis test group exists.
+
 ## Related
 
 - [postgresql-operator-verification.md](postgresql-operator-verification.md) — table inventory including `failed_jobs`

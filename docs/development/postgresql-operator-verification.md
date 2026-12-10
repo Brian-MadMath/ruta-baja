@@ -223,6 +223,35 @@ Map redacted outputs to [S0-T03 verification evidence](../issues/stage-0/S0-T03-
 
 Mark live outcomes in the external tracker only. Do not mark manual (PostgreSQL) checks **Passed** in Markdown until the operator records them.
 
+---
+
+## 7. pgsql-only test group (S0-T06)
+
+The S0-T06 harness turns the §1.1, §1.4, §3 and §5 capabilities into the Pest group `pgsql` (`tests/PostgreSql`), which agents only ever see skipped on SQLite ([testing-and-quality-gates.md §5.5](testing-and-quality-gates.md#55-test-harness-and-postgresql-only-test-group-s0-t06)). It does not replace §1–§5: it re-runs their capability checks through the application's own connection.
+
+**Preconditions:** the §1 preflight passed for the target; the §2 migrations ran on it; the target is the operator-approved disposable verification database; PHP 8.3 with `pdo_pgsql`; run from the integrated checkout after `composer install`, with no cached configuration. Supply credentials from the operator's own secret store; never commit or paste them into evidence.
+
+```bash
+RUTABAJA_OPERATOR_PGSQL_VERIFICATION=1 \
+RUTABAJA_OPERATOR_PGSQL_TARGET='<host>/<database>' \
+DB_CONNECTION=pgsql DB_HOST='<host>' DB_PORT='<port>' DB_DATABASE='<database>' \
+DB_USERNAME='<user>' DB_PASSWORD='<password>' \
+php vendor/bin/pest --group=pgsql
+```
+
+`RUTABAJA_OPERATOR_PGSQL_TARGET` must equal `DB_HOST` and `DB_DATABASE` joined by `/`. The run refuses before any test if the group is not selected exclusively, the target does not match, `DB_URL` is set, or any non-database driver is not in-process. Redis, migrations and destructive commands stay refused in this mode.
+
+**Expected:** 4 passed, 0 skipped:
+
+| Test | Proves | Criterion |
+| --- | --- | --- |
+| it runs on the approved PostgreSQL major version | `server_version_num` major is 18 (`PostgresVersionPolicy`) | S0-T06 AC-06, AC-07; S0-T03 AC-01 |
+| it has the PostGIS, vector and unaccent extensions installed | `pg_extension` contains `postgis`, `vector`, `unaccent` | S0-T06 AC-07; VER-03 |
+| it evaluates PostGIS, vector and unaccent functions | `ST_DWithin` on geography, `vector` distance, `unaccent` | S0-T06 AC-07; VER-03 |
+| it rejects a second row with the same null-bearing bucket under NULLS NOT DISTINCT | SQLSTATE `23505` on a temporary table in a rolled-back transaction | S0-T06 AC-07; VER-13 |
+
+**Evidence:** test names and results, the PostgreSQL version (§1.1) and the redacted target identity. A run that reports any test as skipped did not reach PostgreSQL and proves nothing.
+
 ## Related
 
 - [local-environment.md](local-environment.md) · [S0-T03 specification](../issues/stage-0/S0-T03-postgresql-baseline-and-extensions.md) · VER-03 · VER-13

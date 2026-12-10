@@ -229,9 +229,9 @@ S0-T01 created the live register in §10 from the §4 inventory. For every packa
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Livewire 4.x | TPL; SPEC L29 | — | 4.x | v4.4.12 | installed (S0-T05; transitive via `filament/support` `^4.4.9`, no direct constraint) | lockfile resolved via Filament graph (§11.7); application lockfile (§11.19); VER-06 verified | Tooling | S0-T05 | VER-06 |
 | Tailwind CSS 4.x | TPL | — | 4.x | 4.3.5 | installed (S0-T05; with `@tailwindcss/vite` 4.3.5, Vite 8.4.2) | npm lockfile resolved (§11.8); application `package-lock.json`, `npm ci`, production build (§11.19); VER-06 verified | Tooling | S0-T05 | VER-06 |
-| Pest | SPEC L35 | — | — | v4.7.8 | not installed | lockfile resolved in joint foundation graph (§11.3, §11.5) | Tooling | S0-T06 | — |
-| Larastan | SPEC L35 | — | — | v3.16.0 | not installed | lockfile resolved (§11.3); composer audit (§11.6) | Tooling | S0-T06 | — |
-| Pint | SPEC L35 | — | — | v1.32.3 | not installed | lockfile resolved (§11.3); composer audit (§11.6) | Tooling | S0-T06 | — |
+| Pest | SPEC L35 | — | `^4.7.8` | v4.7.8 | installed (S0-T06; `require-dev` `pestphp/pest`; PHPUnit locked at 12.5.33) | lockfile resolved in joint foundation graph (§11.3, §11.5); application lockfile, audit and suite run (§11.20) | Tooling | S0-T06 | Pest 5.x requires PHP 8.4 (D15) |
+| Larastan | SPEC L35 | — | `^3.16.0` | v3.16.0 | installed (S0-T06; `require-dev` `larastan/larastan`; PHPStan 2.4.0) | lockfile resolved (§11.3); application lockfile, audit and analysis run (§11.20) | Tooling | S0-T06 | — |
+| Pint | SPEC L35 | — | `^1.32.3` | v1.32.3 | installed (S0-T06; `require-dev` `laravel/pint`) | lockfile resolved (§11.3); application lockfile, audit and `pint --test` run (§11.20) | Tooling | S0-T06 | — |
 | Laravel Boost (`laravel/boost`) | TPL §2 | — | — | — | not installed | Packagist metadata only (§11.10); S0-T07 installation | Expected development tool | S0-T07 | Never assumed installed |
 | Filament Blueprint (`filament/blueprint`) | TPL §2, PROJECT SETTINGS | — | — | — | not installed | Unauthenticated licensed attempt — HTTP 401 (§11.9) | Expected, **licensed** development tool | S0-T07 | OQ-04, RISK-02 |
 
@@ -633,6 +633,32 @@ Predis is not a Composer dependency; cluster mode is disabled in application con
 **Findings:** the S0-T02 `vite.config.js` font configuration (`bunny('Instrument Sans')`) downloads font files from `fonts.bunny.net` during the build and serves them from `public/build`; the build also notes that optional `fontaine` is absent (font-fallback optimisation skipped). Neither is changed by S0-T05.
 
 **Deferred:** panel providers and themes (S1-T04); Pest, Larastan, Pint (S0-T06); Boost and Blueprint (S0-T07); CI (S0-T08).
+
+### 11.20 Quality tooling and test harness acceptance (S0-T06)
+
+**Context:** S0-T06 task worktree on PHP **8.3.37** (`/Users/omarg/Library/Application Support/Herd/bin/php83`), Composer **2.10.2** (2026-12-10). Anonymous public distribution only, with isolated `HOME`, `COMPOSER_HOME` and cache directories; no credentials. Composer scripts were disabled during resolution, then run explicitly under the testing environment with in-process drivers.
+
+| Item | Value |
+| --- | --- |
+| Root constraints added (`require-dev`) | `"pestphp/pest": "^4.7.8"`, `"larastan/larastan": "^3.16.0"`, `"laravel/pint": "^1.32.3"` (the S0-T01 resolved versions as lower bounds) |
+| Command | `composer require --dev … --no-update --no-scripts`, then `composer update pestphp/pest larastan/larastan laravel/pint phpunit/phpunit --with-dependencies --no-scripts` (no `-W`; `laravel/framework` and `nunomaduro/collision` kept locked). A dry run without `phpunit/phpunit` failed: `pestphp/pest v4.7.8 conflicts with phpunit/phpunit >12.5.33` |
+| Lockfile effect | **20** additions, **1** change, **0** removals. Runtime packages 114 → 114 (unchanged); dev 29 → 49. `platform`, `platform-dev`, `minimum-stability` and `prefer-stable` unchanged |
+| Changed existing package | `phpunit/phpunit` **12.5.48 → 12.5.33**: required by Pest 4.7.8's conflict rule. The root constraint `^12.5.12` already allows it and was not edited |
+| Added | `pestphp/pest` v4.7.8, `pestphp/pest-plugin` v4.0.0, `pestphp/pest-plugin-arch` v4.0.2, `pestphp/pest-plugin-mutate` v4.0.1, `pestphp/pest-plugin-profanity` v4.2.1, `brianium/paratest` v7.20.0, `ta-tikoma/phpunit-architecture-test` 0.8.7, `larastan/larastan` v3.16.0, `phpstan/phpstan` 2.4.0, `phpstan/phpdoc-parser` 2.6.1, `iamcal/sql-parser` v0.7, `laravel/pint` v1.32.3, `phpdocumentor/reflection-common` 2.2.1, `phpdocumentor/reflection-docblock` 6.0.3, `phpdocumentor/type-resolver` 2.1.0, `doctrine/deprecations` 1.2.0, `webmozart/assert` 2.6.0, `composer/xdebug-handler` 3.1.0, `fidry/cpu-core-counter` 1.5.0, `jean85/pretty-package-versions` 2.1.1 |
+| PHP compatibility | Every added package admits PHP 8.3 (`pestphp/*` `^8.3`; `brianium/paratest` `~8.3.0 \|\| ~8.4.0 \|\| ~8.5.0`; `larastan/larastan` `^8.2`; `laravel/pint` `^8.3.0`; others `^7.x \|\| ^8.0` or wider). Licences: MIT; PHPUnit BSD-3-Clause |
+| Unchanged | `laravel/framework` v13.46.0, `filament/filament` v5.12.5, `livewire/livewire` v4.4.12 and every other runtime package; `package.json`, `package-lock.json`, `vite.config.js` |
+| Not added | `pestphp/pest-plugin-laravel` (not required: Pest runs with `Tests\TestCase` through `tests/Pest.php`, and `php artisan test` runs Pest through Collision) |
+| Composer scripts | `post-autoload-dump` (`package:discover`, `filament:upgrade`) and `post-update-cmd` (`vendor:publish --tag=laravel-assets`, no publishable resources) run explicitly with `APP_ENV=testing`, SQLite `:memory:` and in-process drivers; exit 0 |
+
+| Command (PHP 8.3) | Exit | Result |
+| --- | --- | --- |
+| `composer validate --strict` | 0 | Valid |
+| `composer check-platform-reqs` (vendor and `--lock`) | 0 | PHP 8.3.37 and required extensions satisfied |
+| `composer audit --locked` | 0 | No security vulnerability advisories (baseline before the change: none) |
+
+**S0-T06 corrective run (D39, D40, 2026-12-10).** The guard correction, count-limited analysis exceptions and formatting normalization changed no dependency: `composer.json` and `composer.lock` are byte-identical to the first S0-T06 commit, and the installed versions are unchanged (Pest 4.7.8, PHPUnit 12.5.33, Larastan 3.16.0, PHPStan 2.4.0, Pint 1.32.3). `composer audit --locked` was re-run: exit 0, no advisories.
+
+Harness, gate commands and results: [testing-and-quality-gates.md §5.5–§5.7](testing-and-quality-gates.md#55-test-harness-and-postgresql-only-test-group-s0-t06); S0-T06 verification evidence in its [specification](../issues/stage-0/S0-T06-quality-tooling-and-test-harness.md#verification-evidence).
 
 ## 8. Open validations
 

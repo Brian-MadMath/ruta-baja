@@ -1,6 +1,6 @@
 <?php
 
-use Illuminate\Support\Str;
+use App\Support\RedisConnectionDefinitions;
 
 return [
 
@@ -86,6 +86,6 @@ return [
     |
     */
 
-    'redis' => \App\Support\RedisConnectionDefinitions::configure(),
+    'redis' => RedisConnectionDefinitions::configure(),
 
 ];

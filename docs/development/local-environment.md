@@ -25,7 +25,7 @@ These are architectural targets, not installed or verified versions (TPL PROJECT
 | Filament | 5.x | VER-01 |
 | Livewire | 4.x, as resolved by Filament | VER-06 — v4.4.12 resolved by Filament v5.12.5 (S0-T05, [§11.19](dependencies-and-compatibility.md#1119-filament-and-frontend-toolchain-acceptance-s0-t05-ver-06)) |
 | Tailwind CSS | 4.x | VER-06 — 4.3.5 with Vite 8.4.2 (S0-T05, [§11.19](dependencies-and-compatibility.md#1119-filament-and-frontend-toolchain-acceptance-s0-t05-ver-06)) |
-| Pest, Larastan, Pint | Selected (SPEC L35) | S0-T06 |
+| Pest, Larastan, Pint | Pest v4.7.8 (PHPUnit 12.5.33), Larastan v3.16.0 (PHPStan 2.4.0), Pint v1.32.3 — installed as development dependencies (S0-T06, [§11.20](dependencies-and-compatibility.md#1120-quality-tooling-and-test-harness-acceptance-s0-t06)) | S0-T06 |
 | Laravel Boost, Filament Blueprint | Expected development tools | S0-T07; OQ-04 |
 
 ## 4. Data services
@@ -84,6 +84,8 @@ The heading keeps its historical name so existing links remain valid; the conten
 2. **Effective configuration inspected:** `phpunit.xml` and `phpunit.xml.dist` (including `<env force="true">` entries), forced environment variables, `.env.testing`, cached configuration, `config/database.php`, base test classes and traits, runtime connection overrides and parallel-testing configuration.
 3. **Resolution confirmed:** the default connection resolves to SQLite `:memory:`, and cache, session, queue, mail and broadcasting resolve to the in-process drivers.
 4. **Configuration cache cleared** in the task worktree when one exists (`php artisan config:clear`).
+
+Since S0-T06, items 1, 3 and the cached-configuration check are enforced automatically by the test harness before any test, migration or database operation ([testing-and-quality-gates.md §5.5](testing-and-quality-gates.md#55-test-harness-and-postgresql-only-test-group-s0-t06)); item 2 remains the agent's inspection duty.
 
 If anything resolves to PostgreSQL, Redis or another server, no test runs; command-line environment variables may set the values only when no `force="true"` entry overrides them. Committed configuration is never edited to force a connection unless the scope authorizes it. Agents never inspect a server database's identity, schema or data — not through Boost, tinker or direct queries; the schema is read from migrations and approved documentation.
 

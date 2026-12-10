@@ -13,8 +13,11 @@
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
+        "larastan/larastan": "^3.16.0",
+        "laravel/pint": "^1.32.3",
         "mockery/mockery": "^1.6",
         "nunomaduro/collision": "^8.6",
+        "pestphp/pest": "^4.7.8",
         "phpunit/phpunit": "^12.5.12"
     },
     "autoload": {
@@ -34,6 +37,31 @@
             "@php artisan config:clear --ansi @no_additional_args",
             "@php artisan test"
         ],
+        "test:arch": [
+            "@php artisan config:clear --ansi @no_additional_args",
+            "@php vendor/bin/pest --testsuite=Architecture"
+        ],
+        "analyse": [
+            "@putenv APP_ENV=testing",
+            "@putenv DB_CONNECTION=sqlite",
+            "@putenv DB_DATABASE=:memory:",
+            "@putenv DB_URL=",
+            "@putenv QUEUE_FAILED_DATABASE=sqlite",
+            "@putenv CACHE_STORE=array",
+            "@putenv SESSION_DRIVER=array",
+            "@putenv QUEUE_CONNECTION=sync",
+            "@putenv MAIL_MAILER=array",
+            "@putenv BROADCAST_CONNECTION=null",
+            "@php vendor/bin/phpstan analyse --no-progress --memory-limit=1G"
+        ],
+        "lint": "@php vendor/bin/pint --test",
+        "deps:audit": "@composer audit --locked",
+        "quality": [
+            "@deps:audit",
+            "@analyse",
+            "@test",
+            "@lint"
+        ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
             "@php artisan package:discover --ansi",
@@ -51,6 +79,14 @@
         "pre-package-uninstall": [
             "Illuminate\\Foundation\\ComposerScripts::prePackageUninstall"
         ]
+    },
+    "scripts-descriptions": {
+        "test": "Clear cached configuration, then run the complete Pest suite (SQLite :memory:, in-process drivers, fail-closed preflight).",
+        "test:arch": "Run the architecture suite only.",
+        "analyse": "Run Larastan (phpstan.neon) with a safe, in-process application bootstrap.",
+        "lint": "Check formatting with Pint without changing files.",
+        "deps:audit": "Audit the locked dependency graph for security advisories.",
+        "quality": "Run every quality gate in order: dependency audit, static analysis, tests, formatting; stops at the first failure."
     },
     "extra": {
         "laravel": {

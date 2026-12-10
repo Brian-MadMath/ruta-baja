@@ -1,6 +1,6 @@
 # Testing and Quality Gates
 
-> **Status: approved planned verification policy.** No test suite, test harness, CI pipeline or verification service exists. No application test has run, and no verification described here has passed. PRE-003 performed documentation checks only.
+> **Status: approved verification policy.** The automated test harness and the developer quality gates were established by S0-T06 (§5.5–§5.6). No CI pipeline (S0-T08) or verification service exists. The rows of §6 remain **Unverified** until their owning issues run them. PRE-003 performed documentation checks only.
 >
 > **Supersession (operator decision P-D49, recorded in [decision-traceability.md §9.1](../decisions/decision-traceability.md#91-updated-decision-gate-guidelines-p-d49)).** Automated agent verification runs only on PHP 8.3 with SQLite in-memory and Laravel's in-process drivers. PostgreSQL and Redis behaviour is verified **manually by the operator** after cherry-picking. This replaces the historical policy that required agents to run integration tests against isolated, disposable PostgreSQL and Redis services. PostgreSQL remains the only production database and Redis the production runtime service.
 
@@ -87,6 +87,82 @@ Pure unit tests need no database. Documentation-only tasks never run application
 ### 5.4 Fail-closed behaviour
 
 Running tests with in-process drivers never relaxes fail-closed authorization or integrity behaviour. Where the production behaviour depends on Redis (for example session revocation that must fail closed), the automated test proves the application's fail-closed handling with a failing fake, and the real Redis behaviour is a manual check.
+
+### 5.5 Test harness and PostgreSQL-only test group (S0-T06)
+
+The harness implements §5.1 and §5.2 in the repository. Every later issue writes its tests on top of it and never bypasses the preflight.
+
+| Component | Contract |
+| --- | --- |
+| Runner | Pest **4.7.8** on PHPUnit **12.5.33** ([dependencies-and-compatibility.md §11.20](dependencies-and-compatibility.md#1120-quality-tooling-and-test-harness-acceptance-s0-t06)). `phpunit.xml` defines the suites `Unit`, `Feature`, `Architecture` and `PostgreSql`. Class-based PHPUnit tests run unchanged under Pest; new tests may be Pest closures. `tests/Pest.php` binds closure tests in `tests/Feature` to `Tests\TestCase` |
+| Test configuration | `phpunit.xml` `<env>` entries (none forced) and the non-secret fixture `tests/fixtures/testing.env`, which `Tests\TestCase` loads instead of any application-root `.env` or `.env.testing`: `APP_ENV=testing`, `DB_CONNECTION=sqlite`, `DB_DATABASE=:memory:`, `DB_URL=` (empty), `QUEUE_FAILED_DATABASE=sqlite`, `CACHE_STORE=array`, `SESSION_DRIVER=array`, `QUEUE_CONNECTION=sync`, `MAIL_MAILER=array`, `BROADCAST_CONNECTION=null` |
+| Suite preflight | `tests/bootstrap.php` runs once per test process before any test. It requires PHP 8.3, `pdo_sqlite` and no cached configuration (`bootstrap/cache/config.php` or `APP_CONFIG_CACHE`). It installs the guards on a probe application, boots it from the fixture and checks its effective configuration. On any failure the run stops with exit status 1 and the message `No test, migration or database operation was run.` |
+| Guards, installed before bootstrap | `Tests\TestCase::createApplication()` calls `Tests\Support\TestEnvironmentPreflight::protect()` on every test application **before its kernel bootstraps**, then repeats the effective-configuration check. The guards are: (1) the effective configuration is checked as soon as it loads (`afterBootstrapping(LoadConfiguration)`), before any service provider registers or boots, and a refusal stops the bootstrap; (2) every connection is authorized by `Tests\Support\GuardedConnectionFactory` (the extended `db.factory`) before any connection object, connector or PDO exists. Only SQLite `:memory:` is authorized, plus the identified target in operator mode, so a refused connection is never cached and is refused again on every retry, including after the caller catches the exception; read/write split configurations are refused; (3) a `ConnectionEstablished` backstop covers resolvers added through `DB::extend()`: it removes the refused instance from the database manager, then refuses; (4) resolving the Redis manager (`redis`, `redis.connection`, Redis cache stores and queue connections) is refused on every attempt, and no manager or connection is ever built; (5) destructive commands (`migrate*`, `db:wipe`, `db:seed`, `schema:dump`) and migration runs are refused unless the default connection is SQLite `:memory:` (FR-07) |
+| Effective configuration checked | `app.env`; `database.default` and its connection (driver `sqlite`, database `:memory:`, empty URL — file-based SQLite and URLs refused); `queue.failed.database`; `cache.default` and its store driver; `session.driver`; `queue.default` and its connection driver; `mail.default` and its transport; `broadcasting.default`; cached configuration |
+| Inherited variables | Laravel reads `$_SERVER` before `$_ENV`, so a variable exported by the shell wins over a PHPUnit `<env force="true">` entry. The harness therefore never relies on forced entries or on the shell: any inherited override that changes a checked value makes the preflight refuse |
+| Subprocess isolation | Subprocesses (the S0-T04 Redis configuration probe and the nested negative runs) start with a scrubbed environment. Symfony Process merges the parent environment, so every inherited variable is explicitly unset and only `PATH`, `HOME`, `TMPDIR` and the case under test are passed. Server addresses in negative tests use the non-routable documentation address `192.0.2.10` (RFC 5737) and are never contacted |
+| Test-only models | `tests/Support/StrictMode` (strict-mode verification); test-local tables exist only in the SQLite in-memory database |
+
+**PostgreSQL-only group.** Tests in `tests/PostgreSql` belong to the Pest group `pgsql`. `skipUnlessPostgreSql()` (in `tests/Pest.php`) reads configuration only and skips the test unless the default connection's driver is `pgsql`. On SQLite each is reported as **skipped** with the reason, never as passed, and remains a **manual (PostgreSQL)** check. The S0-T06 group holds the S0-T03 baseline checks: PostgreSQL major version 18, the `postgis`, `vector` and `unaccent` extensions and their functions, and rejection (SQLSTATE `23505`) of a second row with the same null-bearing bucket under a `NULLS NOT DISTINCT` unique constraint (VER-03, VER-13). Later issues add their PostgreSQL-specific tests to this directory or group.
+
+**Operator PostgreSQL mode (operator only; never run by an agent).** The same group runs against PostgreSQL only when every condition holds; otherwise the preflight refuses before any test:
+
+1. `RUTABAJA_OPERATOR_PGSQL_VERIFICATION=1` is set in the process environment (it never appears in committed test configuration);
+2. the run selects only `--group=pgsql`;
+3. `DB_CONNECTION=pgsql` and no `DB_URL`;
+4. `RUTABAJA_OPERATOR_PGSQL_TARGET` names the configured target exactly as `<host>/<database>`;
+5. cache, session, queue, mail and broadcasting still resolve to the in-process drivers; Redis stays refused; destructive commands and migration runs stay refused (the group uses read-only queries and a temporary table inside a rolled-back transaction).
+
+The target must be an operator-approved disposable verification database on which the S0-T03 migrations have run ([postgresql-operator-verification.md §2](postgresql-operator-verification.md#2-application-migrations-on-empty-database-ac-02-ac-08-consolidates-s0-t02)). The target variable is a positive operator acknowledgement, not evidence of isolation (§5.3; [local-environment.md §5](local-environment.md#5-environment-separation-and-isolation)). Procedure and evidence: [postgresql-operator-verification.md §7](postgresql-operator-verification.md#7-pgsql-only-test-group-s0-t06).
+
+### 5.6 Quality gates and run procedure (S0-T06)
+
+| Tool | Installed version | Configuration |
+| --- | --- | --- |
+| Pest | 4.7.8 (PHPUnit 12.5.33) | `phpunit.xml`, `tests/Pest.php`, `tests/bootstrap.php` |
+| Larastan | 3.16.0 (PHPStan 2.4.0) | `phpstan.neon`: **level 5**, `phpVersion: 80300`, paths `app`, `bootstrap/app.php`, `bootstrap/providers.php`, `config`, `database`, `routes` |
+| Pint | 1.32.3 | `pint.json`: preset **`laravel`** |
+
+**Larastan level and exceptions (D39).** The operator approved level 5 and the `laravel` preset at the S0-T06 Decision Gate ([decision-traceability.md §8.18](../decisions/decision-traceability.md#818-static-analysis-level-formatting-preset-and-normalization-d39-d40-s0-t06)). Level 5 is the strictest level at which the accepted code shows no finding other than Larastan's `env()`-outside-configuration rule. Higher levels report findings in accepted S0-T04 code (level 6: one; levels 7–8: three more; levels 9–10: 40 in total, mostly `mixed` configuration values). Raising the level needs typed changes to that code and a new decision.
+
+Exactly two exceptions exist, each limited to the rule `larastan.noEnvCallsOutsideOfConfig`, one file and its existing number of occurrences:
+
+| File | Count | Justification |
+| --- | --- | --- |
+| `app/Support/RedisConnectionDefinitions.php` | 17 | `configure()` is called only from `config/database.php` while configuration loads, so `config:cache` captures its values |
+| `app/Support/RedisRuntimeConfigurationPolicy.php` | 1 | `env('APP_NAME')` is only the fallback of `config('app.name')`, which `config/app.php` always defines |
+
+A new `env()` call in either file is reported (`ignore.count`), as is one in any other file and an exception that stops matching. There is no baseline file and no wildcard. Tests are not analysed in S0-T06.
+
+**Pint (D40).** `composer lint` checks the whole repository without changing files. Under D40 the 28 files in accepted S0-T02…S0-T05 code that did not match the `laravel` preset were normalized once, formatting only, in S0-T06's commit. No exclusion or custom rule hides a finding. `composer lint` passes on all 63 files. From now on, files a task changes must pass `vendor/bin/pint --test <files>`, and the whole-repository check must stay green.
+
+| Command | Runs | Notes |
+| --- | --- | --- |
+| `composer test` | `php artisan config:clear`, then `php artisan test` (Pest, all suites) | The `pgsql` group is reported as skipped |
+| `composer test:arch` | `pest --testsuite=Architecture` | §5.7 rules |
+| `composer analyse` | `phpstan analyse` with the testing environment and in-process drivers set through `@putenv` | Larastan boots the application without opening a connection |
+| `composer lint` | `pint --test` | Non-mutating |
+| `composer deps:audit` | `composer audit --locked` | |
+| `composer quality` | `deps:audit`, `analyse`, `test`, `lint`, in that order | Stops at the first failure and returns its non-zero exit status; exits 0 on the S0-T06 commit |
+
+Every gate runs on PHP 8.3 (`php -v` reports 8.3.x, or the `php8.3` binary invokes Composer) with `pdo_sqlite` and no service. S0-T08 runs the same commands in CI after `composer install`; the harness refuses any other configuration.
+
+**Run procedure (FR-11).**
+
+1. Confirm PHP 8.3 and `pdo_sqlite`; run `php artisan config:clear` in the task worktree.
+2. Before changing code, run the focused baseline (`vendor/bin/pest <paths>` or `--filter`) and record pre-existing failures.
+3. After the change, run the focused tests, then `composer test`, `composer analyse`, `vendor/bin/pint --test <changed files>` and `composer deps:audit`.
+4. Report the PHP version, the effective configuration (the suite preflight accepted it; `Tests\Feature\Harness\TestEnvironmentGuardTest` asserts it), each command with its exit status, pass, fail and skip counts, every skipped test with its reason, failures verbatim, and the manual (PostgreSQL) and manual (Redis) checks for the operator (§5.3).
+
+### 5.7 Architecture rules (S0-T06)
+
+`tests/Architecture/LayerDependencyTest.php` encodes the Stage 0 layer rules of [overview.md §4.1](../architecture/overview.md#41-layer-responsibilities-and-dependency-direction):
+
+- `App\Models`, `App\States`, `App\Enums`, `App\Observers` and `App\Domain` never read the current Filament panel (`Filament\Facades\Filament`, `filament()`, `App\Filament\Support\PanelContext`).
+- `App\Actions`, `App\Domain`, `App\Models`, `App\States`, `App\Enums` and `App\Observers` never depend on `Filament` or `App\Filament`.
+- Dependency direction is inward: the model layer never uses `App\Actions`, `App\Domain`, `App\Http` or `App\Filament`; `App\Domain` never uses `App\Actions`, `App\Http` or `App\Filament`; `App\Actions` never uses `App\Http` or `App\Filament`.
+
+Each rule is declared per namespace, because with Pest 4.7.8 an expectation over an array of namespaces passes vacuously when one of them has no classes. A companion test proves the selection includes the accepted `App\Models\User`. "Resources call actions" cannot be encoded before the base resources exist; S1-T05 extends the suite. No exception is authorized.
 
 ## 6. Source-required verification matrix
 
