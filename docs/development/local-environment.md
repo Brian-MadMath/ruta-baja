@@ -40,7 +40,9 @@ These are architectural targets, not installed or verified versions (TPL PROJECT
 | In-process drivers | Agent tests only: `CACHE_STORE=array`, `SESSION_DRIVER=array`, `QUEUE_CONNECTION=sync`, `MAIL_MAILER=array`, `null` broadcaster (or the repository's equivalents). Never evidence of Redis behaviour |
 | PHP extensions | Production: `pdo_pgsql` and the Redis client selected under OQ-02. Agent tests: `pdo_sqlite` |
 
-Unresolved: PostgreSQL version and feature confirmation (**OQ-01**), Redis version and client (**OQ-02**), failed-job persistence (**OQ-31**), skeleton migration ownership (**OQ-53**), hosting and supervision (**OQ-27**).
+PostgreSQL application baseline: **18.x** with extensions **postgis**, **vector**, **unaccent** (**OQ-01** resolved at S0-T03 / D23). Live server version and extension verification remain operator manual checks ([postgresql-operator-verification.md](postgresql-operator-verification.md)).
+
+Unresolved: Redis version and client (**OQ-02**), failed-job persistence (**OQ-31**), hosting and supervision (**OQ-27**). Skeleton migration disposition (**OQ-53**) resolved at S0-T02 / D16.
 
 No database-backed substitute is introduced for a Redis-required production service. The in-process test drivers are not production substitutes.
 
@@ -112,7 +114,7 @@ VER-03 (extensions, manual (PostgreSQL)), VER-04 (test isolation: automated test
 
 Specifications citing this document (8): [S0-T01](../issues/stage-0/S0-T01-dependency-compatibility-register.md), [S0-T02](../issues/stage-0/S0-T02-laravel-application-skeleton.md), [S0-T03](../issues/stage-0/S0-T03-postgresql-baseline-and-extensions.md), [S0-T04](../issues/stage-0/S0-T04-redis-separation-and-queue-topology.md), [S0-T05](../issues/stage-0/S0-T05-filament-and-frontend-toolchain.md), [S0-T06](../issues/stage-0/S0-T06-quality-tooling-and-test-harness.md), [S0-T07](../issues/stage-0/S0-T07-boost-and-blueprint-tooling.md), [S0-T08](../issues/stage-0/S0-T08-continuous-integration.md). All specifications: [issue index](../issues/README.md); documentation map: [docs/README.md](../README.md).
 
-[testing-and-quality-gates.md](testing-and-quality-gates.md) · [dependencies-and-compatibility.md](dependencies-and-compatibility.md) · [repository-conventions.md](repository-conventions.md) · [infrastructure-and-integrations.md](../architecture/infrastructure-and-integrations.md) · [open-questions-and-risks.md](../decisions/open-questions-and-risks.md)
+[postgresql-operator-verification.md](postgresql-operator-verification.md) · [testing-and-quality-gates.md](testing-and-quality-gates.md) · [dependencies-and-compatibility.md](dependencies-and-compatibility.md) · [repository-conventions.md](repository-conventions.md) · [infrastructure-and-integrations.md](../architecture/infrastructure-and-integrations.md) · [open-questions-and-risks.md](../decisions/open-questions-and-risks.md)
 
 [spec]: <../BajaTravel — Phase 1 Architecture Specification.2.md>
 [tpl]: <../../decision-gate-template.md>

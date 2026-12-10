@@ -351,6 +351,14 @@ These corrections clarified ambiguities in the derived architecture. None select
 | OQ-52 refinement | Five independently timed components, each resolved before its own first consumer | [§3.4](open-questions-and-risks.md#34-moderation-media-and-eligibility) |
 | P-D44 ownership | Sluggable S1-T16 / S1-T17; failed jobs S0-T04 / S6-T03; strict Eloquent S0-T02 / S0-T06; identity generation at the first affected schema owner | [overview.md](../architecture/overview.md); the owning specifications |
 
+### 8.15 OQ-01 PostgreSQL baseline (D23, S0-T03)
+
+**Decision:** Operator session decision **D23** (PostgreSQL **18.x** as the application database target with PostGIS, pgvector (`vector`), and unaccent). Historical PostgreSQL 15 remains the documented minimum capability floor for `NULLS NOT DISTINCT` (VER-13); it is not the selected baseline.
+
+**Implementation:** `config/postgresql.php`; driver-guarded migration `0000_12_31_235959_enable_postgresql_baseline_extensions.php`; operator procedure [postgresql-operator-verification.md](../development/postgresql-operator-verification.md).
+
+**Verification boundary:** Automated agent tests confirm configuration and SQLite-safe migration paths only (P-D49). Extension versions, server major version, and `NULLS NOT DISTINCT` behaviour on a live server are **manual (PostgreSQL)** (VER-03, VER-13).
+
 ### 8.14 OQ-53 skeleton migration disposition (D16, S0-T02)
 
 **Decision:** Operator session decision **D16** (OQ-53 migration disposition at S0-T02). Recorded in full in [S0-T02 verification evidence — OQ-53 / D16](../issues/stage-0/S0-T02-laravel-application-skeleton.md#oq-53--d16--skeleton-migration-disposition-recorded).

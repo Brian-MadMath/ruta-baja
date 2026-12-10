@@ -223,14 +223,14 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Method stated in AC-01 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-02 | Method stated in AC-02 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-03 | Method stated in AC-03 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-04 | Method stated in AC-04 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-05 | Method stated in AC-05 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-06 | Method stated in AC-06 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-07 | Method stated in AC-07 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-08 | Method stated in AC-08 | Not run | — | — | Not yet implemented | Not applicable |
+| AC-01 | `PostgresProductionConfigurationTest`; manual `SELECT version()` | Passed (automated part) | Config declares PostgreSQL 18 baseline and sole pgsql/sqlite connections without connecting | `config/postgresql.php`; feature test output in implementation report | **manual (PostgreSQL):** server major version 18 on target environment | Not applicable |
+| AC-02 | Manual §1.4–§2.1 (`pg_available_extensions`, `pg_extension`) | manual (PostgreSQL) | Procedure complete CW#1; not executed live | [postgresql-operator-verification.md](../../development/postgresql-operator-verification.md) §1.4, §2.1 | VER-03 operator record pending | Not applicable |
+| AC-03 | `PostgreSqlExtensionMigrationTest` (SQLite); manual §3 enabler re-invoke | Passed (automated part) | SQLite double `migrate`; live idempotence via tinker enabler per §3 | Implementation report; procedure §3 | **manual (PostgreSQL):** extversion unchanged after §3 | Not applicable |
+| AC-04 | `PostgresExtensionEnablerTest`; manual §4 negative fixtures | Passed (automated part) | Unit failure names extension | `PostgresExtensionEnablerTest`; procedure §4 | **manual (PostgreSQL):** fixture A or B per §4 | Not applicable |
+| AC-05 | Manual §5 `CREATE TEMP TABLE` probe in transaction | manual (PostgreSQL) | Procedure updated CW#1; not executed live | [postgresql-operator-verification.md](../../development/postgresql-operator-verification.md) §5 | VER-13 operator record pending | Not applicable |
+| AC-06 | Review committed procedure; manual execution record | Passed (procedure review) | CW#1 complete operator procedure | `postgresql-operator-verification.md` | **manual (PostgreSQL):** operator execution evidence | Not applicable |
+| AC-07 | Agent command log / effective test config review | Passed | PHP 8.3 SQLite in-memory only; no PostgreSQL/Redis contact | Implementation report | — | — |
+| AC-08 | `PostgreSqlExtensionMigrationTest`; manual §2.2 table query | Passed (automated part) | SQLite: `migrations`, `password_reset_tokens`, `users` only | Test output | **manual (PostgreSQL):** §2.2 distinguishes extension-owned relations (e.g. `spatial_ref_sys`) | Not applicable |
 
 ## Related work
 
