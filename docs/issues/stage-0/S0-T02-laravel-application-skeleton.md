@@ -230,22 +230,35 @@ Remaining assumptions: None. An unresolved direct Class B decision component tha
 | Safe rollback boundary | Reverting the skeleton commit removes the application; no environment holds data at this point |
 | Manual operational verification | Not applicable — no deployment occurs in Stage 0 |
 
+## OQ-53 / D16 — skeleton migration disposition (recorded)
+
+Operator decision **D16** resolves **OQ-53** (recorded **Resolved** in [open-questions-and-risks.md](../../decisions/open-questions-and-risks.md) and [decision-traceability.md §8.14](../../decisions/decision-traceability.md#814-oq-53-skeleton-migration-disposition-d16-s0-t02)). Filament package migrations are not installed here (S0-T05); they will be published and reconciled when Filament integrates.
+
+| Identity | Table(s) | Class | Owner | Disposition | Reason | Verification |
+| --- | --- | --- | --- | --- | --- | --- |
+| `0001_01_01_000000_create_users_table` (adapted) | `users` | Laravel | S1-T01 reviews/extends | **retain** (adapted: `sessions` DDL removed) | Minimum identity foundation for a future Filament admin panel; Redis is the session store ([data-model.md §8](../../architecture/data-model.md#8-explicit-exclusions)) | SQLite in-memory migration run (AC-08); manual (PostgreSQL) after cherry-pick |
+| same migration | `password_reset_tokens` | Laravel | S1-T06 owns behaviour | **retain** | Password-reset persistence required by the authentication architecture; columns unchanged here | same as above |
+| stock `0001_01_01_000000` sessions block | `sessions` | Laravel | — | **omit** | Sessions are Redis-backed; no database session fallback | Migration listing (AC-07) |
+| `0001_01_01_000001_create_cache_table` | `cache`, `cache_locks` | Laravel | — | **never created** (file omitted) | Cache is Redis-backed (P-D5; [data-model.md §8](../../architecture/data-model.md#8-explicit-exclusions)) | AC-07 listing |
+| `0001_01_01_000002_create_jobs_table` | `jobs`, `job_batches`, `failed_jobs` | Laravel | S0-T04 (persistence OQ-31), S6-T03 (monitoring) | **defer** (stock migration omitted in S0-T02) | Redis-backed queues; database job/failed-job tables are not part of the skeleton. If a later owner adds them, it follows OQ-31 and the approved architecture — not a permanent prohibition | AC-07 listing; S0-T04+ |
+| Filament database notifications | `notifications` | Filament | S6-T06 | **defer** | Optional Filament feature; package not installed in S0-T02 | Documented for S0-T05/S6-T06 |
+
 ## Verification evidence
 
 Filled in only when a task authorizes it, with executed results. Allowed outcomes: **Not run**, **Passed**, **Failed**, **Unverified**, **Accepted limitation**. An agent reports a manual part as **manual (PostgreSQL)** or **manual (Redis)** — neither an automated pass nor an automated failure — and the operator later records Passed or Failed for it.
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Method stated in AC-01 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-02 | Method stated in AC-02 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-03 | Method stated in AC-03 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-04 | Method stated in AC-04 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-05 | Method stated in AC-05 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-06 | Method stated in AC-06 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-07 | Method stated in AC-07 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-08 | Method stated in AC-08 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-09 | Method stated in AC-09 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-10 | Method stated in AC-10 | Not run | — | — | Not yet implemented | Not applicable |
+| AC-01 | `php83 -v`; `composer.lock` grep `laravel/framework`; `php83 artisan about` | Passed | PHP 8.3.37; `laravel/framework` v13.46.0; `composer.json` requires `php: ^8.3` | [DEP §11.17](../../development/dependencies-and-compatibility.md#1117-application-skeleton-lockfile-audit-s0-t02-ver-01); task worktree execution | — | — |
+| AC-02 | Directory listing vs [overview §3.3](../../architecture/overview.md#33-planned-application-directory-structure) | Passed | Approved namespaces and placeholders present; only stock `User` model and framework providers | Repository tree under `app/`, `config/`, `database/`, `tests/` | Panel resource PHP classes deferred to owning issues | — |
+| AC-03 | `AppServiceProvider` review; `php83 artisan tinker` strict probes | Passed | `Model::shouldBeStrict()` enabled; `MissingAttributeException` on hydrated `User`; `preventsLazyLoading()` true | `app/Providers/AppServiceProvider.php`; tinker output in implementation report | Permanent automated strict-mode test is S0-T06's | — |
+| AC-04 | `.env.example` review; `git check-ignore` | Passed | No secrets; source-listed env keys present; `.env`, `.env.testing`, `.env.production` ignored | `.env.example`; `.gitignore` | — | — |
+| AC-05 | Search `.env.example`, production defaults; confirm `phpunit.xml` `:memory:` only; effective connection keys after bootstrap | Passed | `config/database.php` defines pgsql/sqlite; CW#5 `AppServiceProvider` removes framework-merged mysql/mariadb/sqlsrv (D21/B12) | `.env.example`; `config/database.php`; `AppServiceProvider` | — | — |
+| AC-06 | `php83 artisan config:show` with Redis/PostgreSQL driver env (no live services); FR-06 store review | Passed | CW#4: `database.default=pgsql`; cache/queue/session drivers redis; no `database` cache store or queue connection; batching/failed blocks retained for S0-T04 | `config/cache.php`, `config/queue.php`, `config/session.php`; implementation report | Redis behaviour verification is S0-T04/S0-T06 | — |
+| AC-07 | `database/migrations` listing vs D16 table above | Passed | Single adapted Laravel migration only | OQ-53 / D16 table in this specification | — | — |
+| AC-08 | Safe test suite + isolated schema test; negative probe without phpunit `DB_*` overrides (CW#5 report) | Passed | CW#3 migration safety; CW#5 negative probe exit 1 before migrate with effective `database.default=pgsql` | `SkeletonMigrationSchemaTest`; implementation report negative-probe section | **manual (PostgreSQL):** operator runs migrations on empty PostgreSQL and confirms the same table set | Not applicable |
+| AC-09 | `composer.json` require review vs [DEP §4.1](../../development/dependencies-and-compatibility.md#41-packages) | Passed | `require`: `php`, `laravel/framework`, `laravel/tinker` only; `require-dev`: Faker, Mockery, Collision, PHPUnit (boot/smoke); Pint/Pail/Pao removed (S0-T06 / not authorized) | `composer.json`; [DEP §11.17](../../development/dependencies-and-compatibility.md#1117-application-skeleton-lockfile-audit-s0-t02-ver-01) | — | — |
+| AC-10 | `composer audit --locked` in task worktree | Passed | Exit 0; no advisories | [DEP §11.17](../../development/dependencies-and-compatibility.md#1117-application-skeleton-lockfile-audit-s0-t02-ver-01) | — | — |
 
 ## Related work
 

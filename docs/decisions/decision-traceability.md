@@ -351,6 +351,12 @@ These corrections clarified ambiguities in the derived architecture. None select
 | OQ-52 refinement | Five independently timed components, each resolved before its own first consumer | [§3.4](open-questions-and-risks.md#34-moderation-media-and-eligibility) |
 | P-D44 ownership | Sluggable S1-T16 / S1-T17; failed jobs S0-T04 / S6-T03; strict Eloquent S0-T02 / S0-T06; identity generation at the first affected schema owner | [overview.md](../architecture/overview.md); the owning specifications |
 
+### 8.14 OQ-53 skeleton migration disposition (D16, S0-T02)
+
+**Decision:** Operator session decision **D16** (OQ-53 migration disposition at S0-T02). Recorded in full in [S0-T02 verification evidence — OQ-53 / D16](../issues/stage-0/S0-T02-laravel-application-skeleton.md#oq-53--d16--skeleton-migration-disposition-recorded).
+
+**Summary:** Retain adapted Laravel `users` and `password_reset_tokens` migrations; omit database sessions, cache, queue and failed-job tables; defer Filament `notifications` until package integration. Later owners extend retained tables without competing schemas (S1-T01, S1-T06).
+
 ## 9. PRE-001 workflow traceability
 
 These are the development-workflow requirements, as established by the decision-gate template and as updated by the operator's current guidelines (P-D49, §9.1). Individual PRE-001 decision wording is not available and is not reconstructed; each row cites the section of the current [TPL][tpl] that establishes the requirement. Where a row's historical form differed, §9.1 records the supersession.

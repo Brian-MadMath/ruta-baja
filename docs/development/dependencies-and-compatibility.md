@@ -166,7 +166,7 @@ S0-T01 created the live register in §10 from the §4 inventory. For every packa
 
 | Package | Source status | Source version evidence | Target constraint | Resolved version | Installation | Verification | Classification | First owner | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `laravel/framework` | V | — | `^13` | v13.46.0 | not installed | lockfile resolved (§11.3); composer audit (§11.6) | Required | S0-T02 | VER-01 |
+| `laravel/framework` | V | — | `^13` | v13.46.0 | installed (application skeleton) | lockfile resolved (§11.3); skeleton `composer audit` (§11.17) | Required | S0-T02 | VER-01 |
 | `filament/filament` | V | — | `^5` | v5.12.5 | not installed | lockfile resolved (§11.3); composer audit (§11.6) | Required | S0-T05 | VER-01, VER-06 |
 | `laravel/ai` | V | — | — | — | not installed | not run | Required | S5-T02 | VER-07; OQ-15, OQ-33 |
 | `bezhansalleh/filament-shield` | V (row "V / T") | — | — | — | not installed | not run | Required | S1-T02 | VER-05, VER-17 |
@@ -542,10 +542,43 @@ Not contacted (out of scope).
 
 Removed before commit (corrective #2): `.disposable/s0-t01-cw2-foundation/`, `.disposable/s0-t01-cw2-blueprint/`, `.disposable/s0-t01-cw2-tailwind/`. Verified: no disposable manifests, lockfiles, `vendor/`, `node_modules/`, or credential files in the task worktree.
 
+### 11.17 Application skeleton lockfile audit (S0-T02, VER-01)
+
+**Context:** Official Laravel 13.11.0 project scaffold (`laravel/laravel` v13.11.0) resolved in the S0-T02 task worktree on PHP **8.3.37** (`/Users/omarg/Library/Application Support/Herd/bin/php83`). This graph is the committed application skeleton lockfile, distinct from the S0-T01 disposable foundation graph (158 packages). **Corrective #1 (2026-12-10):** removed later-owner dev tools (`laravel/pint`, `laravel/pail`, `laravel/pao` and transitive `laravel/agent-detector`).
+
+**Root manifest (authorized S0-T02 set):**
+
+| Section | Package | Justification |
+| --- | --- | --- |
+| `require` | `php: ^8.3` | Architecture minimum (P-D49) |
+| `require` | `laravel/framework: ^13.17` | Application runtime (FR-01) |
+| `require` | `laravel/tinker` | Stock skeleton REPL; no feature inventory package |
+| `require-dev` | `fakerphp/faker` | `UserFactory` / smoke tests |
+| `require-dev` | `mockery/mockery` | PHPUnit mocks (stock scaffold) |
+| `require-dev` | `nunomaduro/collision` | PHPUnit error reporting (stock scaffold) |
+| `require-dev` | `phpunit/phpunit` | Boot and migration verification (AC-08) |
+
+**Recorded versions (application `composer.lock`):**
+
+| Package | Locked version |
+| --- | --- |
+| `laravel/framework` | v13.46.0 |
+| `laravel/tinker` | v3.2.0 |
+
+**Commands (PHP 8.3, task worktree, corrective #1):**
+
+| Command | Exit | Result |
+| --- | --- | --- |
+| `composer validate --strict` | 0 | Valid |
+| `composer check-platform-reqs` | 0 | PHP 8.3.37 and required extensions satisfied |
+| `composer audit --locked` | 0 | No security vulnerability advisories |
+
+**Difference from S0-T01 foundation graph:** The skeleton lockfile contains **107** locked packages (78 runtime + 29 dev, after corrective #1), not the full Stage 0 foundation graph that included Filament, Pest, Larastan, and Pint. `laravel/pint` remains owned by **S0-T06** and is not installed in the skeleton. Later owners add their packages under the acceptance procedure (§6).
+
 
 ## 8. Open validations
 
-From [SPEC][spec] L423: Watchdog v5 security controls and retention; exact packages for mail log, passwordless login, auth log, impersonation, environment indicator and PWA; full lockfile resolution; Bunny adapter and region availability; model-cache compatibility; provider embedding models and dimensions; GeoLite2 licensing and refresh; legal retention and transfer review. They map to OQ-29, OQ-05a…OQ-05f, VER-01, OQ-14a/VER-12, OQ-25, OQ-15, OQ-26 and OQ-34 (with OQ-20a) in [open-questions-and-risks.md](../decisions/open-questions-and-risks.md). No application Composer install or deployment has been performed in the repository; S0-T01 recorded foundation disposable resolution evidence (§11).
+From [SPEC][spec] L423: Watchdog v5 security controls and retention; exact packages for mail log, passwordless login, auth log, impersonation, environment indicator and PWA; full lockfile resolution; Bunny adapter and region availability; model-cache compatibility; provider embedding models and dimensions; GeoLite2 licensing and refresh; legal retention and transfer review. They map to OQ-29, OQ-05a…OQ-05f, VER-01, OQ-14a/VER-12, OQ-25, OQ-15, OQ-26 and OQ-34 (with OQ-20a) in [open-questions-and-risks.md](../decisions/open-questions-and-risks.md). S0-T02 committed the application skeleton and lockfile with installed dependencies in the task worktree (`vendor/` is ignored). S0-T01 foundation disposable resolution evidence remains in §11.3–§11.8.
 
 ## 9. Related documents
 

@@ -91,7 +91,7 @@ Every entry below has status **Open — unresolved**. Proposals previously discu
 | OQ-32 | Abuse-protection package privacy behaviour (disposable email, honeypot) | SPEC L371 ("no IP persistence"), L134 | No unapproved persistent IP or user-agent storage | IDN, PRV | S1-T06 | C | Verified before S1-T06 acceptance | — | Open |
 | OQ-35 | Consent-gated analytics provider selection | SPEC L373, L306 | No tracker without valid consent | INF | S6-T10 | B | Ready: S6-T10 | OQ-44b-ANA | Open |
 | OQ-38 | Feature-flag mechanism | SPEC L380 | Analytics, auth and security plugins enabled one at a time behind flags | OVR, INF, DEP | S1-T06, S1-T07, S1-T08, S1-T09, S6-T10 | B | Ready: S1-T06 (first affected) | — | Open |
-| OQ-53 | Laravel skeleton migration ownership (users, password reset, notifications, failed jobs, cache/queue/session tables) | SPEC L111, L293; DM §7.6 | Cache, queue and sessions are Redis-backed; no database replacement | OVR, DM, ENV | S0-T02, S0-T04, S1-T01, S1-T06 | B | Ready: S0-T02 (first affected) | OQ-31 | Open |
+| OQ-53 | Laravel skeleton migration ownership (users, password reset, notifications, failed jobs, cache/queue/session tables) | SPEC L111, L293; DM §7.6 | Cache, queue and sessions are Redis-backed; no database replacement | OVR, DM, ENV | S0-T02 (disposition recorded), S0-T04, S1-T01, S1-T06 | B | **Resolved (D16, S0-T02):** [decision-traceability.md §8.14](decision-traceability.md#814-oq-53-skeleton-migration-disposition-d16-s0-t02); [S0-T02 OQ-53 / D16 matrix](../issues/stage-0/S0-T02-laravel-application-skeleton.md#oq-53--d16--skeleton-migration-disposition-recorded) | OQ-31 | Resolved |
 
 ### 3.2 Identity and access
 
@@ -239,14 +239,13 @@ Generated from the register tables above; it lists only **direct** dependence. A
 <!-- issue-index:start -->
 | Issue | Direct open questions |
 | --- | --- |
-| S0-T02 | OQ-53 |
 | S0-T03 | OQ-01 |
-| S0-T04 | OQ-02, OQ-31, OQ-53 |
+| S0-T04 | OQ-02, OQ-31 |
 | S0-T07 | OQ-04 |
 | S0-T08 | OQ-03 |
-| S1-T01 | OQ-53, OQ-55a, OQ-55h |
+| S1-T01 | OQ-55a, OQ-55h |
 | S1-T03 | OQ-45 |
-| S1-T06 | OQ-32 *(C, acceptance only)*, OQ-38, OQ-53, OQ-36, OQ-46, OQ-42 |
+| S1-T06 | OQ-32 *(C, acceptance only)*, OQ-38, OQ-36, OQ-46, OQ-42 |
 | S1-T07 | OQ-38, OQ-07 |
 | S1-T08 | OQ-38 |
 | S1-T09 | OQ-05b, OQ-38, OQ-42 |
