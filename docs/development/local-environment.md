@@ -52,7 +52,7 @@ No database-backed substitute is introduced for a Redis-required production serv
 | --- | --- |
 | Local development (operator) | Own database, Redis instance or database set, storage roots, application key and credentials |
 | Automated agent tests | PHP 8.3; SQLite in-memory and in-process drivers only; no network database or cache server is contacted |
-| CI (automated) | PHP 8.3 with SQLite in-memory and in-process drivers, as for agent tests (S0-T08; platform under OQ-03) |
+| CI (automated) | GitHub Actions on GitHub-hosted Linux runners (OQ-03, D45): `.github/workflows/ci.yml` runs PHP 8.3 with SQLite in-memory and in-process drivers, as for agent tests; no database or cache service, no secret and no deployment (D46; [testing-and-quality-gates.md §5.8](testing-and-quality-gates.md#58-continuous-integration-s0-t08)) |
 | Operator manual verification | A PostgreSQL and Redis verification environment the operator approves, after cherry-picking; destructive checks only where the operator has approved it as disposable |
 | Staging, production | Never used by development or tests; never reached from a worktree |
 
@@ -185,7 +185,7 @@ An earlier discovery observed PHP 8.4.16, Node 24.14.0 and PostgreSQL and Redis 
 
 ## 11. Planned verification
 
-VER-03 (extensions, manual (PostgreSQL)), VER-04 (test isolation: automated tests never reach Redis; manual (Redis) environment isolation), VER-06 (Livewire/Tailwind), VER-13 (`NULLS NOT DISTINCT`, manual (PostgreSQL)), established by S0-T02…S0-T08. VER-06 was verified by S0-T05 ([dependencies-and-compatibility.md §11.19](dependencies-and-compatibility.md#1119-filament-and-frontend-toolchain-acceptance-s0-t05-ver-06)); the manual PostgreSQL and Redis parts of VER-03, VER-04 and VER-13 remain pending.
+VER-03 (extensions, manual (PostgreSQL)), VER-04 (test isolation: automated tests never reach Redis; manual (Redis) environment isolation), VER-06 (Livewire/Tailwind), VER-13 (`NULLS NOT DISTINCT`, manual (PostgreSQL)), established by S0-T02…S0-T08. VER-06 was verified by S0-T05 ([dependencies-and-compatibility.md §11.19](dependencies-and-compatibility.md#1119-filament-and-frontend-toolchain-acceptance-s0-t05-ver-06)); the manual PostgreSQL and Redis parts of VER-03, VER-04 and VER-13 remain pending. S0-T08 adds the CI part of VER-04's automated isolation (no CI job defines or reaches Redis; [testing-and-quality-gates.md §5.8](testing-and-quality-gates.md#58-continuous-integration-s0-t08)); actual hosted CI runs are recorded by the operator.
 
 ## 12. Related documents
 

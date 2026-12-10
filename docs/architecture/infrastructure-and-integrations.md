@@ -28,7 +28,7 @@ Owns the runtime stack contract, PostgreSQL and Redis responsibilities, queues a
 | Livewire, Tailwind | as resolved by Filament (expected 4.x) | VER-06 |
 | PostgreSQL | with PostGIS, pgvector, unaccent | Version OQ-01; extensions VER-03; NULLS NOT DISTINCT VER-13 |
 | Redis | — | Version/client OQ-02; verification-environment isolation VER-04 |
-| CI | — | OQ-03 |
+| CI | GitHub Actions, GitHub-hosted Linux runners (D45) | OQ-03 resolved; hosted runs pending operator verification |
 | Boost / Blueprint | expected dev tools | OQ-04 |
 
 Dependency status codes from [SPEC][spec] §17 (V/T/H) are **documentation findings, not resolution results** (L340). No Composer resolution, `composer audit` or install has occurred (L423). Acceptance gates (L380): disposable-project resolution with PHP 8.3 (P-D49), `composer why-not`, `composer audit`, maintainer/licence/transitive/migration/sensitive-action review, verification on real PostgreSQL and Redis — performed by the operator's manual checks after cherry-picking, while agent tests run on SQLite in-memory and never count as PostgreSQL or Redis evidence (P-D49), no blind installer scripts, reject abandoned/unsafe packages, a native replacement that changes a decision needs approval, enable analytics/auth/security plugins one at a time behind feature flags. `parallax/filament-comments` must not be installed alongside `happenv-com/filament-comments` (L378).

@@ -1,0 +1,89 @@
+# RutaBaja continuous integration (S0-T08; decisions D45-D48).
+#
+# One quality job on a GitHub-hosted Linux runner: PHP 8.3, SQLite :memory:
+# and Laravel's in-process drivers only. No database or cache service, no
+# secret, no deployment. PostgreSQL and Redis behaviour remains the operator's
+# manual verification (docs/development/testing-and-quality-gates.md §5.3, §5.8).
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  quality:
+    name: Quality gates (PHP 8.3, SQLite in-memory)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up PHP 8.3
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.3'
+          extensions: ctype, dom, fileinfo, iconv, intl, mbstring, openssl, pdo_sqlite, redis, simplexml, sqlite3, tokenizer, xml, xmlreader, xmlwriter, zip
+          coverage: none
+          tools: composer:2.10.2@sha256:5ee7125f8a30a34d246cefdc0bc85b8a783b28f2aec968994118512350d28027
+        env:
+          fail-fast: true
+
+      - name: Assert PHP 8.3 runtime and clean workspace
+        run: |
+          php -v
+          composer --version
+          php -r 'if (PHP_MAJOR_VERSION !== 8 || PHP_MINOR_VERSION !== 3) { fwrite(STDERR, "PHP 8.3 is required; found ".PHP_VERSION.PHP_EOL); exit(1); }'
+          for extension in pdo_sqlite redis; do
+            php -r "exit(extension_loaded('${extension}') ? 0 : 1);" || { echo "::error::Required PHP extension ${extension} is not loaded."; exit 1; }
+          done
+          if [ -e .env ]; then echo "::error::An application-root .env must not exist in CI."; exit 1; fi
+          if [ -e bootstrap/cache/config.php ]; then echo "::error::Cached application configuration must not exist in CI."; exit 1; fi
+
+      - name: Validate Composer manifest and lockfile
+        run: composer validate --strict
+
+      - name: Install locked dependencies
+        # Composer's post-autoload-dump hooks (package:discover, filament:upgrade) boot the
+        # application; they run under the testing environment with in-process drivers.
+        env:
+          APP_ENV: testing
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ':memory:'
+          DB_URL: ''
+          QUEUE_FAILED_DATABASE: sqlite
+          CACHE_STORE: array
+          SESSION_DRIVER: array
+          QUEUE_CONNECTION: sync
+          MAIL_MAILER: array
+          BROADCAST_CONNECTION: 'null'
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Check platform requirements
+        run: |
+          composer check-platform-reqs
+          composer check-platform-reqs --lock
+
+      - name: Test-environment preflight (fail-closed)
+        # Runs the S0-T06 preflight in its own process, before any other test or migration, against the
+        # committed configuration: PHP 8.3, pdo_sqlite, no cached configuration, SQLite :memory: and
+        # in-process drivers. Inside `composer quality` the analyse script's @putenv values also reach the
+        # test script, so this standalone step is the one that proves the committed test configuration.
+        run: composer test -- tests/Feature/TestingEnvironmentConfigurationTest.php
+
+      - name: Run quality gates (audit, Larastan, Pest, Pint)
+        # deps:audit, analyse, test (fail-closed preflight, all suites; pgsql group skipped), lint.
+        run: composer quality

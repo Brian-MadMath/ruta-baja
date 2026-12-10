@@ -1,6 +1,6 @@
 # Testing and Quality Gates
 
-> **Status: approved verification policy.** The automated test harness and the developer quality gates were established by S0-T06 (§5.5–§5.6). No CI pipeline (S0-T08) or verification service exists. The rows of §6 remain **Unverified** until their owning issues run them. PRE-003 performed documentation checks only.
+> **Status: approved verification policy.** The automated test harness and the developer quality gates were established by S0-T06 (§5.5–§5.6). S0-T08 established the GitHub Actions CI workflow (§5.8); its hosted runs are verified by the operator, and no verification service exists. The rows of §6 remain **Unverified** until their owning issues run them. PRE-003 performed documentation checks only.
 >
 > **Supersession (operator decision P-D49, recorded in [decision-traceability.md §9.1](../decisions/decision-traceability.md#91-updated-decision-gate-guidelines-p-d49)).** Automated agent verification runs only on PHP 8.3 with SQLite in-memory and Laravel's in-process drivers. PostgreSQL and Redis behaviour is verified **manually by the operator** after cherry-picking. This replaces the historical policy that required agents to run integration tests against isolated, disposable PostgreSQL and Redis services. PostgreSQL remains the only production database and Redis the production runtime service.
 
@@ -145,7 +145,7 @@ A new `env()` call in either file is reported (`ignore.count`), as is one in any
 | `composer deps:audit` | `composer audit --locked` | |
 | `composer quality` | `deps:audit`, `analyse`, `test`, `lint`, in that order | Stops at the first failure and returns its non-zero exit status; exits 0 on the S0-T06 commit |
 
-Every gate runs on PHP 8.3 (`php -v` reports 8.3.x, or the `php8.3` binary invokes Composer) with `pdo_sqlite` and no service. S0-T08 runs the same commands in CI after `composer install`; the harness refuses any other configuration.
+Every gate runs on PHP 8.3 (`php -v` reports 8.3.x, or the `php8.3` binary invokes Composer) with `pdo_sqlite` and no service. S0-T08 runs the same commands in CI after `composer install` (§5.8); the harness refuses any other configuration.
 
 **Run procedure (FR-11).**
 
@@ -163,6 +163,77 @@ Every gate runs on PHP 8.3 (`php -v` reports 8.3.x, or the `php8.3` binary invok
 - Dependency direction is inward: the model layer never uses `App\Actions`, `App\Domain`, `App\Http` or `App\Filament`; `App\Domain` never uses `App\Actions`, `App\Http` or `App\Filament`; `App\Actions` never uses `App\Http` or `App\Filament`.
 
 Each rule is declared per namespace, because with Pest 4.7.8 an expectation over an array of namespaces passes vacuously when one of them has no classes. A companion test proves the selection includes the accepted `App\Models\User`. "Resources call actions" cannot be encoded before the base resources exist; S1-T05 extends the suite. No exception is authorized.
+
+### 5.8 Continuous integration (S0-T08)
+
+The CI platform is **GitHub Actions** on GitHub-hosted Linux runners (OQ-03, decision D45; [decision-traceability.md §8.21](../decisions/decision-traceability.md#821-continuous-integration-platform-and-verification-boundary-d45d48-s0-t08)). CI runs the same gates as §5.6 in the same environment as agent tests (D46): PHP 8.3, SQLite `:memory:` and Laravel's in-process drivers. A CI pass is never PostgreSQL or Redis evidence; those checks stay the operator's (§5.3).
+
+**Workflow.** `.github/workflows/ci.yml`, workflow `CI`, a single job `quality` named "Quality gates (PHP 8.3, SQLite in-memory)".
+
+| Topic | Configuration |
+| --- | --- |
+| Triggers | `pull_request` (every pull request, from the repository's own branches and from forks) and `push` to `main`. No manual, scheduled, release or `pull_request_target` trigger |
+| Runner | `ubuntu-24.04` (GitHub-hosted); `timeout-minutes: 20`; no matrix, no job container, no service containers |
+| Runtime | `shivammathur/setup-php` with `php-version: '8.3'`, `coverage: none`, the `fail-fast` flag, and extensions `ctype, dom, fileinfo, iconv, intl, mbstring, openssl, pdo_sqlite, redis, simplexml, sqlite3, tokenizer, xml, xmlreader, xmlwriter, zip` (the locked graph's `ext-*` requirements, `pdo_sqlite` for the harness, PhpRedis per D27; nothing connects to Redis) |
+| Composer | 2.10.2, pinned with its SHA-256 checksum (`5ee7125f…d28027`, the published `composer.phar.sha256sum`), the version agents verify with |
+| Shell | `bash` for every `run` step (`bash --noprofile --norc -eo pipefail`) |
+| Caching | None. Dependencies are downloaded on every run from the public registries |
+| Frontend | No `npm ci` or `npm run build`: the S0-T08 scope freeze does not add a frontend build check, and the test suite needs no built assets |
+
+**Steps, in order.** Each step must succeed before the next runs.
+
+| # | Step | Command or action | Fails when |
+| --- | --- | --- | --- |
+| 1 | Check out repository | `actions/checkout`, `persist-credentials: false` | Checkout fails |
+| 2 | Set up PHP 8.3 | `shivammathur/setup-php` (above) | PHP, an extension or Composer cannot be set up, or the Composer checksum does not match |
+| 3 | Assert PHP 8.3 runtime and clean workspace | `php -v`, `composer --version`; PHP major.minor must be 8.3; `pdo_sqlite` and `redis` loaded; no application-root `.env`; no `bootstrap/cache/config.php` | Any assertion fails |
+| 4 | Validate Composer manifest and lockfile | `composer validate --strict` | The manifest is invalid or the lockfile is out of date |
+| 5 | Install locked dependencies | `composer install --no-interaction --no-progress --prefer-dist`, with step environment `APP_ENV=testing`, `DB_CONNECTION=sqlite`, `DB_DATABASE=:memory:`, `DB_URL=` (empty), `QUEUE_FAILED_DATABASE=sqlite`, `CACHE_STORE=array`, `SESSION_DRIVER=array`, `QUEUE_CONNECTION=sync`, `MAIL_MAILER=array`, `BROADCAST_CONNECTION=null` | A locked package cannot be installed, or a `post-autoload-dump` hook (`package:discover`, `filament:upgrade`) fails |
+| 6 | Check platform requirements | `composer check-platform-reqs` and `composer check-platform-reqs --lock` | The runtime does not satisfy the installed or locked graph |
+| 7 | Test-environment preflight (fail-closed) | `composer test -- tests/Feature/TestingEnvironmentConfigurationTest.php` | The S0-T06 bootstrap preflight refuses (§5.5) or the effective-configuration assertion fails |
+| 8 | Run quality gates | `composer quality`: `deps:audit`, `analyse`, `test`, `lint` (§5.6) | Any gate returns non-zero |
+
+**Test isolation.** No step defines or contacts a PostgreSQL, Redis or other database or cache server. The step 5 environment exists only so that the Composer hooks, which boot the application, run under the testing environment with in-process drivers (the S0-T06 and S0-T07 install procedure, [dependencies-and-compatibility.md §11.20](dependencies-and-compatibility.md#1120-quality-tooling-and-test-harness-acceptance-s0-t06)); it is not set for any later step. Steps 7 and 8 use only the committed test configuration: `phpunit.xml` `<env>` entries (which take precedence over `tests/fixtures/testing.env`), the fixture, and the harness guards. The four `pgsql`-group tests are reported as skipped; they are manual (PostgreSQL) checks. The operator PostgreSQL mode (`RUTABAJA_OPERATOR_PGSQL_VERIFICATION`) is never set in CI. No application-root `.env` is created and nothing persists after the job: there is no cache, no artefact and no database file.
+
+**Preflight placement.** Step 7 runs the preflight in its own process before any other test or migration. It is needed because, inside `composer quality`, the `analyse` script's `@putenv` values (the same safe testing values) remain in Composer's environment and reach the subsequent `test` script, overriding a misconfigured test environment instead of letting the preflight refuse it. That interaction only ever forces the safe configuration; step 7 is the check that proves the committed configuration itself.
+
+**Failure behaviour.** Every step fails the job on a non-zero exit status; there is no `continue-on-error` or other suppression. `composer quality` stops at its first failing gate and returns that gate's status. `composer audit --locked` fails on any security advisory and, with Composer 2.10's default policy, on abandoned packages; no advisory is ignored (no `audit.ignore` configuration exists). The job is the only job, so its result is the workflow conclusion. A timeout cancels and fails the run.
+
+**Security boundaries.**
+
+- `permissions: contents: read` at workflow level; no job widens it. The automatic `GITHUB_TOKEN` is therefore read-only. It is not persisted in the checkout (`persist-credentials: false`) and is otherwise used only by `setup-php` for its downloads (the action's default `github-token` input).
+- No repository, organization or environment secret or variable is used. CI variables documented here: **none**. No credential is shared with development, staging or production.
+- No workflow expression (`${{ … }}`) appears in the workflow, so no pull-request metadata is interpolated into a shell command. Pull requests run with the `pull_request` event's restricted fork permissions; `pull_request_target` is not used.
+- Every action is pinned to a full commit SHA with its release in a comment; Composer is pinned to a version and checksum. Pins at S0-T08:
+
+| Action | Release | Commit SHA | Provenance check |
+| --- | --- | --- | --- |
+| `actions/checkout` | v7.0.1 (2026-07-20) | `3d3c42e5aac5ba805825da76410c181273ba90b1` | Lightweight tag → commit; GitHub reports the commit signature as verified |
+| `shivammathur/setup-php` | 2.40.0 (2026-10-08) | `eb7c497e18156a6bbabfef1d3a82760b9eda3962` | Annotated tag → commit; GitHub reports the commit signature as verified |
+
+- No deployment, release, publishing or artefact-upload step, no external reporting and no telemetry integration.
+
+**Hosted verification procedure (operator).** Agents never push, open pull requests or dispatch workflows (D47). After the gate authorizes integration:
+
+1. Integrate the accepted commit into `main` and push it. The push to `main` starts the `CI` workflow.
+2. In the repository's Actions tab, open the run and record: run ID and URL; the commit SHA it reports; the runner image and version printed in the "Set up job" step; the PHP and Composer versions from step 3; step 5's install summary; step 7's preflight result; the step 8 output for the audit (`No security vulnerability advisories found.`), Larastan (`[OK] No errors`), Pest (pass and skip counts, with the four `pgsql` skips) and Pint (`PASS` with the number of files checked); and the workflow conclusion.
+3. Deliberately failing runs (S0-T08 AC-03, AC-04) use a scratch branch and a pull request against `main`, never `main` itself, and are closed without merging. For AC-03, change one `<env>` value in `phpunit.xml` to a server store (for example `DB_CONNECTION` to `pgsql`); step 7 must fail with `[S0-T06 test preflight] … No test, migration or database operation was run.` For AC-04, add a Pint violation to a PHP file; step 8 must fail at `lint`. Delete the scratch branch afterwards.
+4. Record the evidence in the S0-T08 specification's verification evidence table.
+
+**Troubleshooting.**
+
+| Symptom | Likely cause and action |
+| --- | --- |
+| Step 2 fails on the Composer checksum | The pinned phar changed or the pin was edited; never remove the checksum to make it pass |
+| Step 3 reports a PHP version other than 8.3 | The `php-version` input or the runner image changed; restore PHP 8.3 (no version matrix) |
+| Step 4 reports the lock file is not up to date | `composer.json` changed without an approved lockfile update; fix it in the owning task, never by running `composer update` in CI |
+| Step 5 asks for credentials or receives HTTP 401/403 | A private or licensed repository (for example Blueprint) entered the graph; this violates FR-08 and needs a decision, never CI credentials |
+| Step 7 prints `[S0-T06 test preflight]` | The committed test configuration no longer resolves to SQLite `:memory:` and in-process drivers; fix the configuration, never the harness |
+| Step 8 fails in `deps:audit` | A new advisory or an abandoned package; assess it under VER-01 and update through an approved dependency decision |
+| Step 8 fails in `analyse`, `test` or `lint` | Reproduce locally with the same `composer` script on PHP 8.3 (§5.6) |
+| An action needs updating | Resolve the new release tag to its commit SHA from the action's own repository, review the release, and update the pin and comment together |
+
+Reproducing CI locally means running the step 3–8 commands in the task worktree on PHP 8.3 (§5.6 run procedure); no workflow emulator or container is used.
 
 ## 6. Source-required verification matrix
 
