@@ -1,6 +1,6 @@
 # Dependencies and Compatibility
 
-> **Status: live compatibility register with planned inventory snapshot.** No application `composer.json`, `composer.lock`, `package.json`, or installed dependency set exists in the repository. The live register is [§10](#10-live-compatibility-register-s0-t01) with S0-T01 evidence in [§11](#11-s0-t01-verification-evidence). §4 retains the approved starting inventory snapshot.
+> **Status: live compatibility register with planned inventory snapshot.** The application manifests and lockfiles (`composer.json`, `composer.lock`, `package.json`, `package-lock.json`) are committed; `vendor/`, `node_modules/` and build output are not. The live register is [§10](#10-live-compatibility-register-s0-t01) with S0-T01 evidence in [§11](#11-s0-t01-verification-evidence) and later owner evidence in §11.17 onward. §4 retains the approved starting inventory snapshot.
 
 ## 1. Purpose and scope
 
@@ -167,7 +167,7 @@ S0-T01 created the live register in §10 from the §4 inventory. For every packa
 | Package | Source status | Source version evidence | Target constraint | Resolved version | Installation | Verification | Classification | First owner | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `laravel/framework` | V | — | `^13` | v13.46.0 | installed (application skeleton) | lockfile resolved (§11.3); skeleton `composer audit` (§11.17) | Required | S0-T02 | VER-01 |
-| `filament/filament` | V | — | `^5` | v5.12.5 | not installed | lockfile resolved (§11.3); composer audit (§11.6) | Required | S0-T05 | VER-01, VER-06 |
+| `filament/filament` | V | — | `^5` | v5.12.5 | installed (S0-T05; no panel) | lockfile resolved (§11.3); composer audit (§11.6); application lockfile, platform check and audit (§11.19) | Required | S0-T05 | VER-01, VER-06 |
 | `laravel/ai` | V | — | — | — | not installed | not run | Required | S5-T02 | VER-07; OQ-15, OQ-33 |
 | `bezhansalleh/filament-shield` | V (row "V / T") | — | — | — | not installed | not run | Required | S1-T02 | VER-05, VER-17 |
 | `spatie/laravel-permission` | T (row "V / T") | — | — | — | not installed | not run | Required | S1-T02 | VER-02 |
@@ -227,8 +227,8 @@ S0-T01 created the live register in §10 from the §4 inventory. For every packa
 
 | Tooling | Source status | Source version evidence | Target constraint | Resolved version | Installation | Verification | Classification | First owner | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Livewire 4.x | TPL; SPEC L29 | — | 4.x | v4.4.12 | not installed | lockfile resolved via Filament graph (§11.7); VER-06 input only | Tooling | S0-T05 | VER-06 |
-| Tailwind CSS 4.x | TPL | — | 4.x | 4.3.5 | not installed | npm lockfile resolved (§11.8) | Tooling | S0-T05 | VER-06 |
+| Livewire 4.x | TPL; SPEC L29 | — | 4.x | v4.4.12 | installed (S0-T05; transitive via `filament/support` `^4.4.9`, no direct constraint) | lockfile resolved via Filament graph (§11.7); application lockfile (§11.19); VER-06 verified | Tooling | S0-T05 | VER-06 |
+| Tailwind CSS 4.x | TPL | — | 4.x | 4.3.5 | installed (S0-T05; with `@tailwindcss/vite` 4.3.5, Vite 8.4.2) | npm lockfile resolved (§11.8); application `package-lock.json`, `npm ci`, production build (§11.19); VER-06 verified | Tooling | S0-T05 | VER-06 |
 | Pest | SPEC L35 | — | — | v4.7.8 | not installed | lockfile resolved in joint foundation graph (§11.3, §11.5) | Tooling | S0-T06 | — |
 | Larastan | SPEC L35 | — | — | v3.16.0 | not installed | lockfile resolved (§11.3); composer audit (§11.6) | Tooling | S0-T06 | — |
 | Pint | SPEC L35 | — | — | v1.32.3 | not installed | lockfile resolved (§11.3); composer audit (§11.6) | Tooling | S0-T06 | — |
@@ -586,6 +586,53 @@ Removed before commit (corrective #2): `.disposable/s0-t01-cw2-foundation/`, `.d
 | Redis server version | Not claimed (no server contact) | Manual `INFO server` |
 
 Predis is not a Composer dependency; cluster mode is disabled in application configuration (`REDIS_CLUSTER=false`).
+
+### 11.19 Filament and frontend toolchain acceptance (S0-T05, VER-06)
+
+**Context:** S0-T05 task worktree on PHP **8.3.37** (`/Users/omarg/Library/Application Support/Herd/bin/php83`), Composer **2.10.2**, Node.js **v22.23.2**, npm **10.9.8** (2026-12-10). Anonymous public distribution only (Packagist metadata with `api.github.com` dist archives, as for the existing lockfile; `registry.npmjs.org`), isolated `COMPOSER_HOME` and npm user configuration; no credentials.
+
+**Composer (scoped installation):**
+
+| Item | Value |
+| --- | --- |
+| Root constraint added | `"filament/filament": "^5"` (canonical target constraint; no direct Livewire constraint) |
+| Command | `composer require 'filament/filament:^5' --no-update`, then `composer update filament/filament --with-dependencies --no-scripts` (no `-W`; root `laravel/framework` kept locked) |
+| Lockfile effect | **36** additions, **0** updates, **0** removals (runtime 78 → 114; dev 29 unchanged); `platform` `php: ^8.3` and `minimum-stability: stable` unchanged |
+| `laravel/framework` | **v13.46.0** (unchanged) |
+| `filament/filament` | **v5.12.5** (stable; matches S0-T01 §11.3) with `filament/actions`, `forms`, `infolists`, `notifications`, `query-builder`, `schemas`, `support`, `tables`, `widgets` at v5.12.5 |
+| `livewire/livewire` | **v4.4.12** — satisfies the 4.x target; required by `filament/support` `^4.4.9` (matches S0-T01 §11.7) |
+| PHP compatibility | Every added package admits PHP 8.3 (`filament/*` `^8.2`; `league/csv` `^8.3.0`; `openspout/openspout` `~8.3.0 \|\| …`) |
+| Composer scripts | Installed with `--no-scripts`, then run explicitly under safe testing configuration: `post-autoload-dump` (`package:discover`, `filament:upgrade`) and `post-update-cmd` (`vendor:publish --tag=laravel-assets`, no publishable resources) |
+| Filament integration | Equivalent of `filament:install` without `--panels` or `--scaffold`: `@php artisan filament:upgrade` appended to `post-autoload-dump`; `/public/css/filament`, `/public/fonts/filament`, `/public/js/filament` added to `.gitignore`. `filament:upgrade` publishes the precompiled Filament assets (`filament:assets`) and clears file-based configuration, route and view caches only |
+| Package migrations | `filament/actions` offers publishable `create_imports_table`, `create_exports_table`, `create_failed_import_rows_table`; not auto-loaded, not published, not adopted (first import/export owner reviews them under VER-02) |
+
+| Command (PHP 8.3) | Exit | Result |
+| --- | --- | --- |
+| `composer validate --strict` | 0 | Valid |
+| `composer check-platform-reqs` (vendor and `--lock`) | 0 | PHP 8.3.37 and required extensions (including `ext-intl`, `ext-zip`) satisfied |
+| `composer audit --locked` | 0 | No security vulnerability advisories (baseline before the change: none) |
+
+**Frontend (npm):**
+
+| Item | Value |
+| --- | --- |
+| Manifest | Existing S0-T02 `package.json` unchanged: `tailwindcss ^4.0.0`, `@tailwindcss/vite ^4.0.0`, `vite ^8.0.0`, `laravel-vite-plugin ^3.1`, `concurrently ^10.0.3`; optional `@laravel/multiplex ^0.4.1` |
+| Lockfile | `package-lock.json` (lockfileVersion 3, 139 entries) generated with `npm install --package-lock-only`; all `resolved` URLs on `registry.npmjs.org` |
+| Resolved versions | `tailwindcss` **4.3.5**, `@tailwindcss/vite` **4.3.5**, `vite` **8.4.2**, `laravel-vite-plugin` **3.2.1** (bundler `rolldown` 1.4.0, `lightningcss` 1.33.0) |
+| Engine requirements | Strictest: `@laravel/multiplex` `>=22.13.0` (optional), `vite`/`laravel-vite-plugin`/`rolldown` `^20.19.0 \|\| >=22.12.0`, `concurrently` `>=22`; Node v22.23.2 satisfies all |
+| Lifecycle scripts | Only `fsevents` declares an install script; repository `.npmrc` sets `ignore-scripts=true` |
+| `npm ci` | Exit 0 (97 packages); a clean reinstall leaves `package-lock.json` byte-identical (SHA-256 unchanged) |
+| `npm audit` | Exit 0; 0 vulnerabilities |
+
+**Production build:** `npm run build` (`vite build`) exit **0**. `public/build/manifest.json` lists the entries `resources/css/app.css` → `assets/app-*.css` (Tailwind CSS v4.3.5 banner) and `resources/js/app.js` → `assets/app-*.js`, plus the self-hosted font assets; every referenced file exists. Build output (`/public/build`) and published Filament assets stay Git-ignored and are regenerated from the committed lockfiles (`composer install` runs `filament:upgrade`; `npm ci && npm run build`).
+
+**Negative check (S0-T05 AC-04):** a temporary `@import './s0-t05-negative-check-missing.css';` in `resources/css/app.css` made `npm run build` exit **1** (`Can't resolve './s0-t05-negative-check-missing.css'`); the file was restored byte-identical before commit.
+
+**Filament theme pipeline:** no panel exists, so no custom theme is registered. A supplementary, uncommitted check compiled `vendor/filament/filament/resources/css/theme.css` with the installed `@tailwindcss/vite` and Vite (exit 0, Tailwind CSS v4.3.5 output) to confirm that S1-T04 can add a panel theme on this toolchain.
+
+**Findings:** the S0-T02 `vite.config.js` font configuration (`bunny('Instrument Sans')`) downloads font files from `fonts.bunny.net` during the build and serves them from `public/build`; the build also notes that optional `fontaine` is absent (font-fallback optimisation skipped). Neither is changed by S0-T05.
+
+**Deferred:** panel providers and themes (S1-T04); Pest, Larastan, Pint (S0-T06); Boost and Blueprint (S0-T07); CI (S0-T08).
 
 ## 8. Open validations
 

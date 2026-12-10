@@ -219,14 +219,14 @@ Filled in only when a task authorizes it, with executed results. Allowed outcome
 
 | Criterion | Command or manual procedure | Outcome | Result detail | Evidence reference | Remaining limitation | Limitation decision |
 | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | Method stated in AC-01 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-02 | Method stated in AC-02 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-03 | Method stated in AC-03 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-04 | Method stated in AC-04 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-05 | Method stated in AC-05 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-06 | Method stated in AC-06 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-07 | Method stated in AC-07 | Not run | — | — | Not yet implemented | Not applicable |
-| AC-08 | Method stated in AC-08 | Not run | — | — | Not yet implemented | Not applicable |
+| AC-01 | `composer.lock` inspection; `composer validate --strict`, `check-platform-reqs`, `audit --locked` (PHP 8.3.37) | Passed | Exactly one `filament/filament` entry, **v5.12.5** (stable), matching the S0-T01 record; validate, platform and audit exit 0 | [DEP §11.19](../../development/dependencies-and-compatibility.md#1119-filament-and-frontend-toolchain-acceptance-s0-t05-ver-06); S0-T05 implementation report | — | — |
+| AC-02 | `composer.lock` and `composer.json` inspection | Passed | `livewire/livewire` **v4.4.12** satisfies 4.x; required by `filament/support` `^4.4.9`; `composer.json` adds only `filament/filament: ^5` (no Livewire constraint) | [DEP §11.19](../../development/dependencies-and-compatibility.md#1119-filament-and-frontend-toolchain-acceptance-s0-t05-ver-06) | — | — |
+| AC-03 | `npm ci`; `npm run build` | Passed | Exit 0; `tailwindcss` 4.3.5, `@tailwindcss/vite` 4.3.5, `vite` 8.4.2 from `package-lock.json`; manifest entries for `resources/css/app.css` and `resources/js/app.js` exist | [DEP §11.19](../../development/dependencies-and-compatibility.md#1119-filament-and-frontend-toolchain-acceptance-s0-t05-ver-06) | Build downloads the S0-T02 Bunny font files from `fonts.bunny.net` | Reported in implementation report |
+| AC-04 | Temporary missing `@import` in `resources/css/app.css`; `npm run build` | Passed | Exit 1 (`Can't resolve './s0-t05-negative-check-missing.css'`); file restored byte-identical before commit | [DEP §11.19](../../development/dependencies-and-compatibility.md#1119-filament-and-frontend-toolchain-acceptance-s0-t05-ver-06); implementation report | — | — |
+| AC-05 | `artisan route:list`; bootstrap probe; `app/Filament`, `app/Providers` and `bootstrap/providers.php` inspection | Passed | 0 Filament panels; no `PanelProvider`; only `.gitkeep` files under `app/Filament`; new routes are package routes only (Livewire endpoints, `filament/actions` import/export downloads), no panel route | S0-T05 implementation report | — | — |
+| AC-06 | `composer.json` review against [DEP §4.1](../../development/dependencies-and-compatibility.md#41-selected-packages) | Passed | `require` adds only `filament/filament`; no feature-owned Filament plugin | S0-T05 implementation report | — | — |
+| AC-07 | Full diff file list review | Passed | Committed: `composer.json`, `composer.lock`, `package-lock.json`, `.gitignore`, documentation. Generated and excluded: `vendor/`, `node_modules/`, `public/build`, published Filament assets (Git-ignored); no panel, scaffold or migration file generated | S0-T05 implementation report | — | — |
+| AC-08 | Documentation review | Passed | Register §10.1 and §10.3 rows record Filament v5.12.5, Livewire v4.4.12, Tailwind CSS 4.3.5 with evidence in §11.19 | [DEP §10](../../development/dependencies-and-compatibility.md#10-live-compatibility-register-s0-t01), [§11.19](../../development/dependencies-and-compatibility.md#1119-filament-and-frontend-toolchain-acceptance-s0-t05-ver-06) | — | — |
 
 ## Related work
 
